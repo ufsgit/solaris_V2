@@ -94,6 +94,33 @@ LOCK TABLES `companies` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `companyurl`
+--
+
+DROP TABLE IF EXISTS `companyurl`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `companyurl` (
+  `companyurl_id` int NOT NULL AUTO_INCREMENT,
+  `company_code` varchar(100) NOT NULL,
+  `company_url` varchar(500) NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`companyurl_id`),
+  UNIQUE KEY `uq_companyurl_code` (`company_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `companyurl`
+--
+
+LOCK TABLES `companyurl` WRITE;
+/*!40000 ALTER TABLE `companyurl` DISABLE KEYS */;
+/*!40000 ALTER TABLE `companyurl` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `countries`
 --
 
@@ -781,4 +808,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-01 14:22:18
+-- Dump completed on 2026-12-01 14:47:25
