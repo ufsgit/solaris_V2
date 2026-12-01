@@ -10,9 +10,10 @@ let server;
 
 async function startServer() {
   try {
-    await `connectDB`();
+    await connectDB();
     server = app.listen(PORT, () => {
       console.log(`Server running in ${NODE_ENV} mode on port ${PORT}`);
+      console.log(`Swagger docs available at http://localhost:${PORT}/api-docs`);
     });
   } catch (error) {
     console.error('Failed to start server:', error.message);
