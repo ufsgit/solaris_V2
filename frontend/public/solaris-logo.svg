@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="solarisGrad" x1="12" y1="12" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#003542" />
+      <stop offset="55%" stop-color="#007b94" />
+      <stop offset="100%" stop-color="#00d4ff" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="104" height="104" rx="28" fill="url(#solarisGrad)" />
+  <circle cx="60" cy="60" r="24" fill="#ffffff" fill-opacity="0.16" />
+  <path
+    d="M73 46.5C73 41.8 67.8 38.5 60 38.5C52.2 38.5 47 42.1 47 47.2C47 52.8 52.8 55.2 60.5 57.2C68.6 59.3 75 62.1 75 69.5C75 76.2 68.7 81.5 60 81.5C51.2 81.5 45 76.6 44.5 70.5"
+    stroke="#ffffff"
+    stroke-width="8"
+    stroke-linecap="round"
+  />
+  <circle cx="82" cy="36" r="6" fill="#00e5ff" />
+</svg>
