@@ -26,6 +26,8 @@ CREATE TABLE `companyurl` (
   `companyurl_id` int NOT NULL AUTO_INCREMENT,
   `company_code` varchar(100) NOT NULL,
   `company_url` varchar(500) NOT NULL,
+  `company_name` varchar(255) NOT NULL,
+  `company_logo` varchar(500) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`companyurl_id`),
@@ -39,6 +41,10 @@ CREATE TABLE `companyurl` (
 
 LOCK TABLES `companyurl` WRITE;
 /*!40000 ALTER TABLE `companyurl` DISABLE KEYS */;
+INSERT INTO `companyurl` (`company_code`, `company_url`, `company_name`, `company_logo`, `is_active`, `is_deleted`)
+VALUES
+  ('1', 'http://localhost:5000/api', 'Solaris Demo Company', 'solaris-logo.svg', 1, 0),
+  ('SOLARIS', 'http://localhost:5000/api', 'Solaris Energy Pvt Ltd', 'solaris-logo.svg', 1, 0);
 /*!40000 ALTER TABLE `companyurl` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;

@@ -61,13 +61,13 @@ import { AuthService } from '../../services/auth.service';
         <div class="form-box company">
           <form (ngSubmit)="onCompanySubmit()" novalidate>
             <h1>Company Code</h1>
-            <p class="form-subtitle">Enter your company code to access your workspace</p>
+            
 
             <div class="input-box">
               <input
                 name="companyCodeInput"
                 type="text"
-                placeholder="e.g. COMP01"
+                placeholder=" Company Code "
                 [(ngModel)]="companyCodeInput"
                 autocomplete="organization"
                 [disabled]="loading()"
@@ -512,6 +512,7 @@ export class LoginComponent implements OnInit {
       .subscribe({
         next: (res) => {
           void this.alertService.success(res?.message || 'Login successful.');
+          void this.router.navigate(['/dashboard']);
         },
         error: () => {
           // Global error alert is handled by ApiService

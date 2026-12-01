@@ -1,14 +1,27 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AlertService } from './alert.service';
 
+const COMPANY_URL_STORAGE_KEY = 'solaris_company_url';
+const TOKEN_STORAGE_KEY = 'solaris_auth_token';
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly alertService = inject(AlertService);
-  private readonly baseUrl = environment.apiUrl;
+
+  private getBaseUrl(): string {
+    const companyUrl = sessionStorage.getItem(COMPANY_URL_STORAGE_KEY)?.trim();
+    const raw = companyUrl || environment.apiUrl;
+    return raw.replace(/\/+$/, '');
+  }
+
+  private getHeaders(): HttpHeaders {
+    const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    return token ? new HttpHeaders({ Authorization: `Bearer ${token}` }) : new HttpHeaders();
+  }
 
   get<T>(endpoint: string, params?: Record<string, string | number | boolean>): Observable<T> {
     let httpParams = new HttpParams();
@@ -18,25 +31,34 @@ export class ApiService {
       }
     }
     return this.http
-      .get<T>(`${this.baseUrl}${endpoint}`, { params: httpParams })
+      .get<T>(`${this.getBaseUrl()}${endpoint}`, {
+        params: httpParams,
+        headers: this.getHeaders(),
+      })
       .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
   }
 
   post<T>(endpoint: string, body: unknown): Observable<T> {
     return this.http
-      .post<T>(`${this.baseUrl}${endpoint}`, body)
+      .post<T>(`${this.getBaseUrl()}${endpoint}`, body, {
+        headers: this.getHeaders(),
+      })
       .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
   }
 
   put<T>(endpoint: string, body: unknown): Observable<T> {
     return this.http
-      .put<T>(`${this.baseUrl}${endpoint}`, body)
+      .put<T>(`${this.getBaseUrl()}${endpoint}`, body, {
+        headers: this.getHeaders(),
+      })
       .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
   }
 
   delete<T>(endpoint: string): Observable<T> {
     return this.http
-      .delete<T>(`${this.baseUrl}${endpoint}`)
+      .delete<T>(`${this.getBaseUrl()}${endpoint}`, {
+        headers: this.getHeaders(),
+      })
       .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
   }
 

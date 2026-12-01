@@ -1,5 +1,6 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, delay, of, switchMap, tap, throwError } from 'rxjs';
+import { Observable, catchError, map, of, delay, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { MOCK_COMPANIES, MOCK_USERS } from '../mocks/auth.mock';
 import { AlertService } from './alert.service';
@@ -7,8 +8,21 @@ import { ApiService } from './api.service';
 
 export interface CompanyInfo {
   code: string;
+  companyUrl?: string;
   name?: string;
   logoUrl?: string;
+}
+
+interface CompanyUrlApiResponse {
+  success: boolean;
+  message?: string;
+  data: {
+    companyurl_id: number;
+    company_code: string;
+    company_url: string;
+    company_name?: string | null;
+    company_logo?: string | null;
+  };
 }
 
 export interface LoginPayload {
@@ -22,17 +36,25 @@ export interface LoginResponse {
   user: {
     id: number | string;
     username: string;
+    userName?: string;
     companyCode: string;
+    companyName?: string;
+    role?: string;
   };
 }
 
 const COMPANY_STORAGE_KEY = 'solaris_company_code';
+const COMPANY_URL_STORAGE_KEY = 'solaris_company_url';
 const COMPANY_NAME_STORAGE_KEY = 'solaris_company_name';
 const COMPANY_LOGO_STORAGE_KEY = 'solaris_company_logo';
 const TOKEN_STORAGE_KEY = 'solaris_auth_token';
+const USER_STORAGE_KEY = 'solaris_auth_user';
+
+export type AuthUser = LoginResponse['user'];
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly http = inject(HttpClient);
   private readonly api = inject(ApiService);
   private readonly alertService = inject(AlertService);
 
@@ -43,48 +65,48 @@ export class AuthService {
       : undefined;
 
   readonly companyCode = signal<string | null>(this.initialCode);
+  readonly companyUrl = signal<string | null>(sessionStorage.getItem(COMPANY_URL_STORAGE_KEY));
   readonly companyName = signal<string | null>(
     sessionStorage.getItem(COMPANY_NAME_STORAGE_KEY) ?? this.initialMockCompany?.name ?? null
   );
   readonly companyLogo = signal<string | null>(
     sessionStorage.getItem(COMPANY_LOGO_STORAGE_KEY) ?? this.initialMockCompany?.logoUrl ?? null
   );
+  readonly currentUser = signal<AuthUser | null>(this.readStoredUser());
+  readonly token = signal<string | null>(sessionStorage.getItem(TOKEN_STORAGE_KEY));
 
   verifyCompanyCode(code: string): Observable<{ data: CompanyInfo; message?: string }> {
-    const normalized = code.trim().toUpperCase();
+    const trimmed = code.trim();
+    const endpoint = `${environment.companyApiUrl}/company/${encodeURIComponent(trimmed)}`;
 
-    if (environment.useMock) {
-      return of(null).pipe(
-        delay(350),
-        switchMap(() => {
-          const match = MOCK_COMPANIES.find(
-            (c) => c.code.toUpperCase() === normalized
-          );
-          if (!match) {
-            void this.alertService.error(`Invalid company code "${normalized}".`);
-            return throwError(() => new Error('Invalid company code'));
-          }
-          return of({
-            data: { code: match.code, name: match.name, logoUrl: match.logoUrl },
-            message: 'Company verified',
-          });
-        }),
-        tap((res) => {
-          this.setCompanyCode(res.data.code, res.data.name ?? null, res.data.logoUrl ?? null);
-        })
-      );
-    }
-
-    return this.api
-      .post<{ data: CompanyInfo; message?: string }>('/company/verify', {
-        companyCode: normalized,
+    return this.http.get<CompanyUrlApiResponse>(endpoint).pipe(
+      map((res) => ({
+        data: {
+          code: res.data.company_code,
+          companyUrl: res.data.company_url,
+          name: res.data.company_name ?? undefined,
+          logoUrl: res.data.company_logo ?? undefined,
+        },
+        message: res.message || 'Company verified.',
+      })),
+      tap((res) => {
+        this.setCompanyCode(
+          res.data.code,
+          res.data.name ?? null,
+          res.data.logoUrl ?? null,
+          res.data.companyUrl ?? null
+        );
+      }),
+      catchError((error: HttpErrorResponse) => {
+        const message =
+          error.error?.message ||
+          (error.status === 0
+            ? 'Unable to connect to the company service. Please check that company_backend is running.'
+            : `Company verification failed (${error.status}).`);
+        void this.alertService.error(message);
+        return throwError(() => error);
       })
-      .pipe(
-        tap((res) => {
-          const verifiedCode = res?.data?.code || normalized;
-          this.setCompanyCode(verifiedCode, res?.data?.name ?? null, res?.data?.logoUrl ?? null);
-        })
-      );
+    );
   }
 
   login(payload: LoginPayload): Observable<{ data: LoginResponse; message?: string }> {
@@ -115,7 +137,7 @@ export class AuthService {
           });
         }),
         tap((res) => {
-          sessionStorage.setItem(TOKEN_STORAGE_KEY, res.data.token);
+          this.persistSession(res.data);
         })
       );
     }
@@ -125,14 +147,52 @@ export class AuthService {
       .pipe(
         tap((res) => {
           if (res?.data?.token) {
-            sessionStorage.setItem(TOKEN_STORAGE_KEY, res.data.token);
+            this.persistSession(res.data);
           }
         })
       );
   }
 
-  setCompanyCode(code: string, name: string | null = null, logoUrl: string | null = null): void {
+  isAuthenticated(): boolean {
+    return !!this.token();
+  }
+
+  logout(): void {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(USER_STORAGE_KEY);
+    this.token.set(null);
+    this.currentUser.set(null);
+  }
+
+  private persistSession(data: LoginResponse): void {
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+    sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+    this.token.set(data.token);
+    this.currentUser.set(data.user);
+  }
+
+  private readStoredUser(): AuthUser | null {
+    const raw = sessionStorage.getItem(USER_STORAGE_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as AuthUser;
+    } catch {
+      return null;
+    }
+  }
+
+  setCompanyCode(
+    code: string,
+    name: string | null = null,
+    logoUrl: string | null = null,
+    companyUrl: string | null = null
+  ): void {
     sessionStorage.setItem(COMPANY_STORAGE_KEY, code);
+    if (companyUrl) {
+      sessionStorage.setItem(COMPANY_URL_STORAGE_KEY, companyUrl);
+    } else {
+      sessionStorage.removeItem(COMPANY_URL_STORAGE_KEY);
+    }
     if (name) {
       sessionStorage.setItem(COMPANY_NAME_STORAGE_KEY, name);
     } else {
@@ -144,15 +204,18 @@ export class AuthService {
       sessionStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
     }
     this.companyCode.set(code);
+    this.companyUrl.set(companyUrl);
     this.companyName.set(name);
     this.companyLogo.set(logoUrl);
   }
 
   clearCompanyCode(): void {
     sessionStorage.removeItem(COMPANY_STORAGE_KEY);
+    sessionStorage.removeItem(COMPANY_URL_STORAGE_KEY);
     sessionStorage.removeItem(COMPANY_NAME_STORAGE_KEY);
     sessionStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
     this.companyCode.set(null);
+    this.companyUrl.set(null);
     this.companyName.set(null);
     this.companyLogo.set(null);
   }
