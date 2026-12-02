@@ -6,6 +6,7 @@ const swaggerSpec = require('./config/swagger');
 const authRoutes = require('./modules/auth/auth.routes');
 const dashboardRoutes = require('./modules/dashboard/dashboard.routes');
 const companyRoutes = require('./modules/company/company.routes');
+const usersRoutes = require('./modules/users/users.routes');
 
 const app = express();
 
@@ -18,5 +19,6 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/auth', authRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/company', companyRoutes);
+app.use('/api/users', usersRoutes);
 
 module.exports = app;

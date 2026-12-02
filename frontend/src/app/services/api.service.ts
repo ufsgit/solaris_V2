@@ -54,6 +54,14 @@ export class ApiService {
       .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
   }
 
+  patch<T>(endpoint: string, body: unknown): Observable<T> {
+    return this.http
+      .patch<T>(`${this.getBaseUrl()}${endpoint}`, body, {
+        headers: this.getHeaders(),
+      })
+      .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
+  }
+
   delete<T>(endpoint: string): Observable<T> {
     return this.http
       .delete<T>(`${this.getBaseUrl()}${endpoint}`, {

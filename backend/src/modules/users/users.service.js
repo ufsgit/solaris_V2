@@ -1,0 +1,687 @@
+const crypto = require('crypto');
+const { pool } = require('../../../db');
+
+const VALID_ROLES = ['Admin', 'Manager', 'Operator', 'Viewer'];
+
+const MENU_MODULES = [
+  { key: 'dashboard', label: 'Dashboard Overview', order: 1 },
+  { key: 'users', label: 'User Management', order: 2 },
+  { key: 'branches', label: 'Company & Branches', order: 3 },
+  { key: 'customers', label: 'Customer Directory', order: 4 },
+  { key: 'billing', label: 'Billing & Invoices', order: 5 },
+  { key: 'reports', label: 'Reports & Analytics', order: 6 },
+  { key: 'audit', label: 'Audit Logs', order: 7 },
+  { key: 'settings', label: 'System Settings', order: 8 },
+];
+
+const MENU_KEY_BY_NAME = new Map(
+  MENU_MODULES.map((m) => [m.label.toLowerCase(), m.key])
+);
+
+function hashPassword(plainPassword) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plainPassword, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function normalizeRole(role) {
+  return VALID_ROLES.includes(role) ? role : 'Operator';
+}
+
+function buildDefaultPermissions(role) {
+  const normalized = normalizeRole(role);
+  const map = {};
+  for (const mod of MENU_MODULES) {
+    if (normalized === 'Admin') {
+      map[mod.key] = { view: true, save: true, edit: true, delete: true };
+    } else if (normalized === 'Manager') {
+      const canManage = mod.key !== 'settings' && mod.key !== 'audit';
+      map[mod.key] = {
+        view: true,
+        save: canManage,
+        edit: canManage,
+        delete: mod.key === 'customers' || mod.key === 'billing',
+      };
+    } else if (normalized === 'Operator') {
+      const isOperational =
+        mod.key === 'dashboard' ||
+        mod.key === 'customers' ||
+        mod.key === 'billing' ||
+        mod.key === 'reports';
+      map[mod.key] = {
+        view: isOperational,
+        save: mod.key === 'customers' || mod.key === 'billing',
+        edit: mod.key === 'customers',
+        delete: false,
+      };
+    } else {
+      map[mod.key] = {
+        view: mod.key === 'dashboard' || mod.key === 'reports',
+        save: false,
+        edit: false,
+        delete: false,
+      };
+    }
+  }
+  return map;
+}
+
+function statusToFlags(status) {
+  if (status === 'Pending') {
+    return { isActive: 0, allowAppLogin: 0 };
+  }
+  if (status === 'Inactive') {
+    return { isActive: 0, allowAppLogin: 1 };
+  }
+  return { isActive: 1, allowAppLogin: 1 };
+}
+
+function flagsToStatus(isActive, allowAppLogin) {
+  if (Number(isActive) === 1) {
+    return 'Active';
+  }
+  return Number(allowAppLogin) === 0 ? 'Pending' : 'Inactive';
+}
+
+function formatDateLabel(dateValue) {
+  if (!dateValue) {
+    return '—';
+  }
+  const dt = new Date(dateValue);
+  if (Number.isNaN(dt.getTime())) {
+    return '—';
+  }
+  return dt.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatUpdatedLabel(dateValue) {
+  if (!dateValue) {
+    return 'Just now';
+  }
+  const dt = new Date(dateValue);
+  if (Number.isNaN(dt.getTime())) {
+    return 'Just now';
+  }
+  return dt.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+async function ensureCompany(conn, companyCode) {
+  if (companyCode) {
+    const [matched] = await conn.query(
+      'SELECT company_id, company_name FROM companies WHERE company_code = ? AND is_deleted = 0 LIMIT 1',
+      [companyCode]
+    );
+    if (matched.length > 0) {
+      return matched[0];
+    }
+  }
+
+  const [existing] = await conn.query(
+    'SELECT company_id, company_name FROM companies WHERE is_deleted = 0 ORDER BY company_id ASC LIMIT 1'
+  );
+  if (existing.length > 0) {
+    return existing[0];
+  }
+
+  const code = companyCode || '1';
+  const name = 'Solaris Demo Company';
+  const [result] = await conn.query(
+    'INSERT INTO companies (company_name, company_code, is_active, is_deleted) VALUES (?, ?, 1, 0)',
+    [name, code]
+  );
+  return { company_id: result.insertId, company_name: name };
+}
+
+async function ensureBranch(conn, company, branchName) {
+  const cleanName = (branchName || '').trim() || 'Main Branch';
+  const [existing] = await conn.query(
+    'SELECT branch_id, branch_name FROM branches WHERE company_id = ? AND LOWER(branch_name) = LOWER(?) AND is_deleted = 0 LIMIT 1',
+    [company.company_id, cleanName]
+  );
+  if (existing.length > 0) {
+    return existing[0];
+  }
+
+  const [result] = await conn.query(
+    'INSERT INTO branches (branch_name, company_id, company_name, is_active, is_deleted) VALUES (?, ?, ?, 1, 0)',
+    [cleanName, company.company_id, company.company_name]
+  );
+  return { branch_id: result.insertId, branch_name: cleanName };
+}
+
+async function ensureDepartment(conn, company, branch, departmentName) {
+  const cleanName = (departmentName || '').trim() || 'General';
+  const [existing] = await conn.query(
+    'SELECT department_id, department_name FROM departments WHERE company_id = ? AND branch_id = ? AND LOWER(department_name) = LOWER(?) AND is_deleted = 0 LIMIT 1',
+    [company.company_id, branch.branch_id, cleanName]
+  );
+  if (existing.length > 0) {
+    return existing[0];
+  }
+
+  const [result] = await conn.query(
+    'INSERT INTO departments (department_name, company_id, company_name, branch_id, branch_name, is_active, is_deleted) VALUES (?, ?, ?, ?, ?, 1, 0)',
+    [
+      cleanName,
+      company.company_id,
+      company.company_name,
+      branch.branch_id,
+      branch.branch_name,
+    ]
+  );
+  return { department_id: result.insertId, department_name: cleanName };
+}
+
+async function ensureRoleAndType(conn, roleName) {
+  const normalizedRole = normalizeRole(roleName);
+  const [existingRoles] = await conn.query(
+    'SELECT role_id, role_name FROM user_roles WHERE LOWER(role_name) = LOWER(?) LIMIT 1',
+    [normalizedRole]
+  );
+
+  let roleRow;
+  if (existingRoles.length > 0) {
+    roleRow = existingRoles[0];
+  } else {
+    const [inserted] = await conn.query(
+      'INSERT INTO user_roles (role_name) VALUES (?)',
+      [normalizedRole]
+    );
+    roleRow = { role_id: inserted.insertId, role_name: normalizedRole };
+  }
+
+  const targetTypeName = normalizedRole === 'Admin' ? 'Admin' : 'Staff';
+  const [typeRows] = await conn.query(
+    'SELECT user_type_id, user_type_name FROM user_type WHERE delete_status = 0 AND LOWER(user_type_name) = LOWER(?) LIMIT 1',
+    [targetTypeName]
+  );
+
+  let typeRow = typeRows[0];
+  if (!typeRow) {
+    const [fallbackTypes] = await conn.query(
+      'SELECT user_type_id, user_type_name FROM user_type WHERE delete_status = 0 ORDER BY user_type_id ASC LIMIT 1'
+    );
+    typeRow = fallbackTypes[0] || { user_type_id: 2, user_type_name: 'Staff' };
+  }
+
+  return { roleRow, typeRow };
+}
+
+async function ensureMenus(conn) {
+  const [existing] = await conn.query(
+    'SELECT menu_id, menu_name, menu_order, menu_order_sub FROM menus WHERE is_deleted = 0 ORDER BY menu_order ASC, menu_id ASC'
+  );
+  const byName = new Map(
+    existing.map((m) => [m.menu_name.toLowerCase(), m])
+  );
+
+  const [[maxRow]] = await conn.query(
+    'SELECT COALESCE(MAX(menu_id), 0) AS maxId FROM menus'
+  );
+  let nextMenuId = Number(maxRow?.maxId || 0) + 1;
+
+  for (const mod of MENU_MODULES) {
+    if (!byName.has(mod.label.toLowerCase())) {
+      const menuId = nextMenuId++;
+      await conn.query(
+        'INSERT INTO menus (menu_id, menu_name, menu_order, is_view, is_save, is_edit, is_delete, is_active, is_deleted) VALUES (?, ?, ?, 1, 1, 1, 1, 1, 0)',
+        [menuId, mod.label, mod.order]
+      );
+      byName.set(mod.label.toLowerCase(), {
+        menu_id: menuId,
+        menu_name: mod.label,
+        menu_order: mod.order,
+        menu_order_sub: null,
+      });
+    }
+  }
+  return byName;
+}
+
+async function saveUserMenuSelections(conn, userId, roleName, menuPermissions) {
+  const menusByName = await ensureMenus(conn);
+  const permissions = menuPermissions || buildDefaultPermissions(roleName);
+
+  for (const mod of MENU_MODULES) {
+    const menu = menusByName.get(mod.label.toLowerCase());
+    if (!menu) {
+      continue;
+    }
+    const entry = permissions[mod.key] || {
+      view: false,
+      save: false,
+      edit: false,
+      delete: false,
+    };
+
+    await conn.query(
+      `INSERT INTO user_menu_selection
+        (menu_id, menu_name, menu_order, menu_order_sub, user_id, is_view, is_save, is_edit, is_delete)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+        menu_name = VALUES(menu_name),
+        menu_order = VALUES(menu_order),
+        is_view = VALUES(is_view),
+        is_save = VALUES(is_save),
+        is_edit = VALUES(is_edit),
+        is_delete = VALUES(is_delete)`,
+      [
+        menu.menu_id,
+        menu.menu_name,
+        menu.menu_order ?? mod.order,
+        menu.menu_order_sub ?? null,
+        userId,
+        entry.view ? 1 : 0,
+        entry.save ? 1 : 0,
+        entry.edit ? 1 : 0,
+        entry.delete ? 1 : 0,
+      ]
+    );
+  }
+}
+
+function mapUserListRow(row) {
+  const role = normalizeRole(row.role_name);
+  const status = flagsToStatus(row.is_active, row.allow_app_login);
+
+  return {
+    id: row.user_id,
+    fullName: row.user_name,
+    username: row.username,
+    email: row.email || '',
+    role,
+    department: row.department_name || '—',
+    branch: row.branch_name || '—',
+    status,
+    lastActive:
+      status === 'Pending'
+        ? 'Invite sent'
+        : formatUpdatedLabel(row.updated_at || row.created_at),
+  };
+}
+
+function mapUserDetailRow(row) {
+  return {
+    ...mapUserListRow(row),
+    phone: row.phone || '—',
+  };
+}
+
+async function fetchPermissionsMapForUsers(userIds) {
+  const map = new Map();
+  if (!userIds || userIds.length === 0) {
+    return map;
+  }
+
+  const [rows] = await pool.query(
+    'SELECT user_id, menu_name, is_view, is_save, is_edit, is_delete FROM user_menu_selection WHERE user_id IN (?)',
+    [userIds]
+  );
+
+  for (const row of rows) {
+    const moduleKey = MENU_KEY_BY_NAME.get((row.menu_name || '').toLowerCase());
+    if (!moduleKey) {
+      continue;
+    }
+    if (!map.has(row.user_id)) {
+      map.set(row.user_id, {});
+    }
+    map.get(row.user_id)[moduleKey] = {
+      view: Number(row.is_view) === 1,
+      save: Number(row.is_save) === 1,
+      edit: Number(row.is_edit) === 1,
+      delete: Number(row.is_delete) === 1,
+    };
+  }
+
+  // Ensure every module key exists for users that have saved permissions
+  for (const [userId, perms] of map.entries()) {
+    for (const mod of MENU_MODULES) {
+      if (!perms[mod.key]) {
+        perms[mod.key] = { view: false, save: false, edit: false, delete: false };
+      }
+    }
+    map.set(userId, perms);
+  }
+
+  return map;
+}
+
+async function listUsers() {
+  const [rows] = await pool.query(
+    `SELECT user_id, user_name, username, email,
+            branch_name, department_name, role_name,
+            allow_app_login, is_active, created_at, updated_at
+     FROM users
+     WHERE is_deleted = 0
+     ORDER BY user_id DESC`
+  );
+
+  return rows.map((row) => mapUserListRow(row));
+}
+
+async function getUserById(userId) {
+  const [rows] = await pool.query(
+    `SELECT user_id, user_name, username, email, phone,
+            branch_name, department_name, role_name,
+            allow_app_login, is_active, created_at, updated_at
+     FROM users
+     WHERE user_id = ? AND is_deleted = 0
+     LIMIT 1`,
+    [userId]
+  );
+  if (rows.length === 0) {
+    return null;
+  }
+  return mapUserDetailRow(rows[0]);
+}
+
+async function getUserListRowById(userId) {
+  const [rows] = await pool.query(
+    `SELECT user_id, user_name, username, email,
+            branch_name, department_name, role_name,
+            allow_app_login, is_active, created_at, updated_at
+     FROM users
+     WHERE user_id = ? AND is_deleted = 0
+     LIMIT 1`,
+    [userId]
+  );
+  if (rows.length === 0) {
+    return null;
+  }
+  return mapUserListRow(rows[0]);
+}
+
+async function getUserPermissions(userId) {
+  const [rows] = await pool.query(
+    'SELECT user_id, user_name, role_name FROM users WHERE user_id = ? AND is_deleted = 0 LIMIT 1',
+    [userId]
+  );
+  if (rows.length === 0) {
+    return null;
+  }
+  const role = normalizeRole(rows[0].role_name);
+  const permsMap = await fetchPermissionsMapForUsers([userId]);
+  return {
+    userId: rows[0].user_id,
+    fullName: rows[0].user_name,
+    menuPermissions: permsMap.get(userId) || buildDefaultPermissions(role),
+  };
+}
+
+async function getUserSummary() {
+  const [rows] = await pool.query(
+    `SELECT
+       COUNT(*) AS totalUsers,
+       SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS activeAccounts,
+       SUM(CASE WHEN role_name = 'Admin' THEN 1 ELSE 0 END) AS administrators,
+       SUM(CASE WHEN is_active = 0 AND allow_app_login = 0 THEN 1 ELSE 0 END) AS pendingInvites,
+       SUM(CASE WHEN role_name = 'Manager' THEN 1 ELSE 0 END) AS managers,
+       SUM(CASE WHEN role_name = 'Operator' OR role_name IS NULL THEN 1 ELSE 0 END) AS operators,
+       SUM(CASE WHEN role_name = 'Viewer' THEN 1 ELSE 0 END) AS viewers
+     FROM users
+     WHERE is_deleted = 0`
+  );
+
+  const row = rows[0] || {};
+  const totalUsers = Number(row.totalUsers || 0);
+  const administrators = Number(row.administrators || 0);
+  const managers = Number(row.managers || 0);
+  const operators = Number(row.operators || 0);
+  const viewers = Number(row.viewers || 0);
+
+  return {
+    totalUsers,
+    activeAccounts: Number(row.activeAccounts || 0),
+    administrators,
+    pendingInvites: Number(row.pendingInvites || 0),
+    roleCounts: {
+      All: totalUsers,
+      Admin: administrators,
+      Manager: managers,
+      Operator: operators,
+      Viewer: viewers,
+    },
+  };
+}
+
+async function getLookups() {
+  const [branchRows] = await pool.query(
+    'SELECT DISTINCT branch_name FROM branches WHERE is_deleted = 0 AND is_active = 1 ORDER BY branch_name ASC'
+  );
+  const [deptRows] = await pool.query(
+    'SELECT DISTINCT department_name FROM departments WHERE is_deleted = 0 AND is_active = 1 ORDER BY department_name ASC'
+  );
+
+  return {
+    branches: branchRows.map((r) => r.branch_name),
+    departments: deptRows.map((r) => r.department_name),
+  };
+}
+
+async function createUser(payload) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [dupRows] = await conn.query(
+      'SELECT user_id FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1',
+      [payload.username.trim()]
+    );
+    if (dupRows.length > 0) {
+      const err = new Error('A user with this username already exists.');
+      err.statusCode = 409;
+      throw err;
+    }
+
+    const company = await ensureCompany(conn, payload.companyCode);
+    const branch = await ensureBranch(conn, company, payload.branch);
+    const department = await ensureDepartment(
+      conn,
+      company,
+      branch,
+      payload.department
+    );
+    const { roleRow, typeRow } = await ensureRoleAndType(conn, payload.role);
+    const { isActive, allowAppLogin } = statusToFlags(payload.status);
+    const hashedPassword = hashPassword(payload.password);
+
+    const [insertResult] = await conn.query(
+      `INSERT INTO users (
+        user_name, username, password, email, phone,
+        company_id, company_name, branch_id, branch_name,
+        department_id, department_name, user_type_id, user_type_name,
+        role_id, role_name, allow_app_login, is_active, is_deleted
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      [
+        payload.fullName.trim(),
+        payload.username.trim(),
+        hashedPassword,
+        payload.email.trim(),
+        payload.phone ? payload.phone.trim() : null,
+        company.company_id,
+        company.company_name,
+        branch.branch_id,
+        branch.branch_name,
+        department.department_id,
+        department.department_name,
+        typeRow.user_type_id,
+        typeRow.user_type_name,
+        roleRow.role_id,
+        roleRow.role_name,
+        allowAppLogin,
+        isActive,
+      ]
+    );
+
+    await saveUserMenuSelections(
+      conn,
+      insertResult.insertId,
+      roleRow.role_name,
+      payload.menuPermissions
+    );
+
+    await conn.commit();
+    return await getUserListRowById(insertResult.insertId);
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+
+async function updateUser(userId, payload) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [existingRows] = await conn.query(
+      'SELECT user_id, company_id FROM users WHERE user_id = ? AND is_deleted = 0 LIMIT 1',
+      [userId]
+    );
+    if (existingRows.length === 0) {
+      return null;
+    }
+
+    const [dupRows] = await conn.query(
+      'SELECT user_id FROM users WHERE LOWER(username) = LOWER(?) AND user_id <> ? LIMIT 1',
+      [payload.username.trim(), userId]
+    );
+    if (dupRows.length > 0) {
+      const err = new Error('A user with this username already exists.');
+      err.statusCode = 409;
+      throw err;
+    }
+
+    const company = await ensureCompany(conn, payload.companyCode);
+    const branch = await ensureBranch(conn, company, payload.branch);
+    const department = await ensureDepartment(
+      conn,
+      company,
+      branch,
+      payload.department
+    );
+    const { roleRow, typeRow } = await ensureRoleAndType(conn, payload.role);
+    const { isActive, allowAppLogin } = statusToFlags(payload.status);
+
+    const fields = [
+      'user_name = ?',
+      'username = ?',
+      'email = ?',
+      'phone = ?',
+      'branch_id = ?',
+      'branch_name = ?',
+      'department_id = ?',
+      'department_name = ?',
+      'user_type_id = ?',
+      'user_type_name = ?',
+      'role_id = ?',
+      'role_name = ?',
+      'allow_app_login = ?',
+      'is_active = ?',
+    ];
+    const params = [
+      payload.fullName.trim(),
+      payload.username.trim(),
+      payload.email.trim(),
+      payload.phone ? payload.phone.trim() : null,
+      branch.branch_id,
+      branch.branch_name,
+      department.department_id,
+      department.department_name,
+      typeRow.user_type_id,
+      typeRow.user_type_name,
+      roleRow.role_id,
+      roleRow.role_name,
+      allowAppLogin,
+      isActive,
+    ];
+
+    if (payload.password && payload.password.trim()) {
+      fields.push('password = ?');
+      params.push(hashPassword(payload.password));
+    }
+
+    params.push(userId);
+    await conn.query(
+      `UPDATE users SET ${fields.join(', ')} WHERE user_id = ? AND is_deleted = 0`,
+      params
+    );
+
+    await conn.commit();
+    return await getUserListRowById(userId);
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+
+async function updateUserStatus(userId, status) {
+  const { isActive, allowAppLogin } = statusToFlags(status);
+  const [result] = await pool.query(
+    'UPDATE users SET is_active = ?, allow_app_login = ? WHERE user_id = ? AND is_deleted = 0',
+    [isActive, allowAppLogin, userId]
+  );
+  if (result.affectedRows === 0) {
+    return null;
+  }
+  return await getUserListRowById(userId);
+}
+
+async function updateUserPermissions(userId, menuPermissions) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [rows] = await conn.query(
+      'SELECT user_id, role_name FROM users WHERE user_id = ? AND is_deleted = 0 LIMIT 1',
+      [userId]
+    );
+    if (rows.length === 0) {
+      await conn.rollback();
+      return null;
+    }
+
+    await saveUserMenuSelections(conn, userId, rows[0].role_name, menuPermissions);
+    await conn.commit();
+    return await getUserPermissions(userId);
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+
+async function deleteUser(userId) {
+  const [result] = await pool.query(
+    'UPDATE users SET is_deleted = 1, is_active = 0 WHERE user_id = ? AND is_deleted = 0',
+    [userId]
+  );
+  return result.affectedRows > 0;
+}
+
+module.exports = {
+  listUsers,
+  getUserById,
+  getUserPermissions,
+  getUserSummary,
+  getLookups,
+  createUser,
+  updateUser,
+  updateUserStatus,
+  updateUserPermissions,
+  deleteUser,
+};

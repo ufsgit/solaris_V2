@@ -15,7 +15,17 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     loadComponent: () =>
-      import('./modules/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      import('./modules/dashboard/dashboard.component').then(
+        (m) => m.DashboardComponent
+      ),
   },
+  {
+    path: 'user-management',
+    loadComponent: () =>
+      import('./modules/user-management/user-management.component').then(
+        (m) => m.UserManagementComponent
+      ),
+  },
+  { path: 'users', redirectTo: 'user-management', pathMatch: 'full' },
   { path: '**', redirectTo: 'company-code' },
 ];
