@@ -1,0 +1,111 @@
+// Single source of truth for all application colors, navbar, tabs, surfaces, charts, and states.
+:root {
+  // Brand & Primary
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: #eff6ff;
+  --color-primary-border: #bfdbfe;
+  --color-primary-ring: rgba(37, 99, 235, 0.14);
+  --color-primary-glow: rgba(37, 99, 235, 0.045);
+
+  // Secondary / Neutral
+  --color-secondary-bg: #e2e8f0;
+  --color-secondary-hover: #cbd5e1;
+  --color-secondary-text: #0f172a;
+
+  // Navbar
+  --color-navbar-bg: #0f172a;
+  --color-navbar-glass: rgba(255, 255, 255, 0.9);
+  --color-navbar-text: #f8fafc;
+  --color-navbar-muted: #94a3b8;
+  --color-navbar-border: #1e293b;
+  --color-navbar-active-bg: #1e293b;
+  --color-navbar-active-text: #ffffff;
+  --color-avatar-bg: linear-gradient(135deg, #0f172a, #334155);
+
+  // Tabs
+  --color-tab-bg: transparent;
+  --color-tab-text: #64748b;
+  --color-tab-hover-text: #0f172a;
+  --color-tab-hover-bg: #f1f5f9;
+  --color-tab-active-text: var(--color-primary);
+  --color-tab-active-border: var(--color-primary);
+  --color-tab-active-bg: var(--color-primary-soft);
+
+  // Page & Card Surfaces
+  --color-bg: #f9fafb;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f8fafc;
+  --color-surface-muted: #f1f5f9;
+  --color-table-header: #f8fafc;
+  --color-border: #e2e8f0;
+  --color-border-hover: #cbd5e1;
+  --color-input-border: #cbd5e1;
+
+  // Typography
+  --color-text: #0f172a;
+  --color-text-secondary: #1e293b;
+  --color-text-subtle: #334155;
+  --color-text-muted: #64748b;
+  --color-text-faint: #94a3b8;
+  --color-on-primary: #ffffff;
+
+  // Status & KPI Accents
+  --color-success: #10b981;
+  --color-success-soft: #ecfdf5;
+  --color-success-text: #059669;
+
+  --color-error: #ef4444;
+  --color-error-soft: #fef2f2;
+  --color-error-text: #dc2626;
+
+  --color-warning: #f59e0b;
+  --color-warning-soft: #fffbeb;
+  --color-warning-text: #d97706;
+
+  --color-violet: #8b5cf6;
+  --color-violet-soft: #f5f3ff;
+  --color-violet-text: #7c3aed;
+
+  --color-cyan: #06b6d4;
+  --color-cyan-soft: #ecfeff;
+  --color-cyan-text: #0891b2;
+
+  --color-pink: #ec4899;
+
+  --color-info: var(--color-primary);
+  --color-info-soft: #dbeafe;
+  --color-info-text: #1d4ed8;
+
+  // Chart Palette (Single source of truth for all graphs, donuts, and bars)
+  --chart-color-1: var(--color-primary);
+  --chart-color-2: var(--color-success);
+  --chart-color-3: var(--color-warning);
+  --chart-color-4: var(--color-violet);
+  --chart-color-5: var(--color-cyan);
+  --chart-color-6: var(--color-pink);
+  --chart-color-danger: var(--color-error);
+  --chart-grid: #f1f5f9;
+
+  // Auth / Login Theme
+  --color-auth-card-bg: #ffffff;
+  --color-auth-input-bg: #eeeeee;
+  --color-auth-input-focus-bg: #f7faff;
+  --color-auth-accent: #1951fc;
+  --color-auth-gradient: linear-gradient(90deg, #03195b, #0b2cb1 35%, #1951fc 70%, #3781fc);
+  --color-auth-panel-gradient: linear-gradient(135deg, #03195b, #0b2cb1 45%, #1951fc 85%, #3781fc);
+
+  // Overlays & Shadows
+  --color-overlay: rgba(255, 255, 255, 0.8);
+  --color-backdrop: rgba(15, 23, 42, 0.55);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -10px rgba(15, 23, 42, 0.05);
+  --shadow-card-hover: 0 2px 4px rgba(15, 23, 42, 0.04), 0 12px 28px -8px rgba(15, 23, 42, 0.07);
+  --shadow-popover: 0 14px 34px rgba(15, 23, 42, 0.12);
+  --shadow-modal: 0 20px 45px rgba(15, 23, 42, 0.25);
+
+  // Radii
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 9999px;
+}

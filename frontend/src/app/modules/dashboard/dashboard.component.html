@@ -1,46 +1,11 @@
 <div class="dash-shell">
-  <!-- Top Navigation Bar -->
-  <header class="dash-navbar">
-    <div class="nav-left">
-      <div class="nav-brand">
-        <img src="solaris-logo.svg" alt="Solaris" class="brand-logo" />
-        <div class="brand-meta">
-          <strong>{{ companyName() || 'Solaris CRM' }}</strong>
-          @if (companyCode()) {
-            <span>{{ companyCode() }}</span>
-          }
-        </div>
-      </div>
-
-      <nav class="nav-links" aria-label="Dashboard sections">
-        <button
-          type="button"
-          class="nav-link-btn"
-          [class.active]="activeSection() === 'overview'"
-          (click)="setSection('overview')"
-        >
-          Overview
-        </button>
-        <button
-          type="button"
-          class="nav-link-btn"
-          [class.active]="activeSection() === 'statuses'"
-          (click)="setSection('statuses')"
-        >
-          Status &amp; Types
-        </button>
-        <button
-          type="button"
-          class="nav-link-btn"
-          [class.active]="activeSection() === 'followups'"
-          (click)="setSection('followups')"
-        >
-          Follow-ups
-        </button>
-      </nav>
-    </div>
-
-    <div class="nav-right">
+  <!-- Shared Top Navigation Bar -->
+  <app-navbar
+    [navItems]="navItems"
+    [activeId]="activeSection()"
+    (navSelect)="onNavSelect($event)"
+  >
+    <ng-container navbar-actions>
       <div class="nav-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8" />
@@ -80,23 +45,17 @@
       <button
         type="button"
         class="nav-icon-btn"
+        [class.spinning]="loading()"
         title="Refresh dashboard"
         (click)="loadDashboard()"
       >
-        ↻
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+          <polyline points="21 3 21 9 15 9" />
+        </svg>
       </button>
-
-      <div class="nav-user-pill">
-        <span
-          class="nav-avatar"
-          [title]="currentUser()?.userName || currentUser()?.username || 'User'"
-        >
-          {{ userInitials() }}
-        </span>
-        <button type="button" class="nav-logout-btn" (click)="logout()">Sign out</button>
-      </div>
-    </div>
-  </header>
+    </ng-container>
+  </app-navbar>
 
   <!-- Main Workspace -->
   <main class="dash-main">
@@ -105,7 +64,7 @@
       <div class="subbar-title">
         @if (activeSection() === 'overview') {
           <h1>Pipeline Overview</h1>
-          <p>Real-time metrics across leads, follow-ups, statuses, and view types</p>
+          <!-- <p>Real-time analytics across leads, follow-ups, statuses, and view types</p> -->
         } @else if (activeSection() === 'statuses') {
           <h1>Status &amp; Taxonomy</h1>
           <p>Distribution across status, status_types, and status_view_types</p>
@@ -155,12 +114,19 @@
       @if (summary(); as data) {
         <!-- OVERVIEW -->
         @if (activeSection() === 'overview') {
-          <!-- 1. Minimal KPI Strip -->
+          <!-- 1. Executive KPI Strip -->
           <section class="kpi-strip">
             <div class="m-card kpi-tile">
               <div class="kpi-top">
                 <span>Total Leads</span>
-                <span class="kpi-dot" style="background: #2563eb"></span>
+                <span class="kpi-icon blue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </span>
               </div>
               <div class="kpi-val">{{ animKpis().totalLeads }}</div>
               <div class="kpi-sub">
@@ -172,7 +138,12 @@
             <div class="m-card kpi-tile" style="animation-delay: 0.04s">
               <div class="kpi-top">
                 <span>Won / Lost</span>
-                <span class="kpi-dot" style="background: #10b981"></span>
+                <span class="kpi-icon green">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                </span>
               </div>
               <div class="kpi-val">{{ animKpis().wonLeads }}</div>
               <div class="kpi-sub">
@@ -184,7 +155,11 @@
             <div class="m-card kpi-tile" style="animation-delay: 0.08s">
               <div class="kpi-top">
                 <span>Total Follow-ups</span>
-                <span class="kpi-dot" style="background: #8b5cf6"></span>
+                <span class="kpi-icon violet">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                  </svg>
+                </span>
               </div>
               <div class="kpi-val">{{ animKpis().totalFollowups }}</div>
               <div class="kpi-sub">
@@ -196,7 +171,12 @@
             <div class="m-card kpi-tile" style="animation-delay: 0.12s">
               <div class="kpi-top">
                 <span>Follow Pipeline</span>
-                <span class="kpi-dot" style="background: #f59e0b"></span>
+                <span class="kpi-icon amber">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </span>
               </div>
               <div class="kpi-val">{{ data.kpis.followEnabledLeads }}</div>
               <div class="kpi-sub">
@@ -212,7 +192,13 @@
             <div class="m-card kpi-tile" style="animation-delay: 0.16s">
               <div class="kpi-top">
                 <span>Status Master</span>
-                <span class="kpi-dot" style="background: #06b6d4"></span>
+                <span class="kpi-icon cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                    <polyline points="2 17 12 22 22 17" />
+                    <polyline points="2 12 12 17 22 12" />
+                  </svg>
+                </span>
               </div>
               <div class="kpi-val">{{ animKpis().activeStatuses }}<small class="kpi-denom">/{{ data.kpis.totalStatuses }}</small></div>
               <div class="kpi-sub">
@@ -229,26 +215,30 @@
               <div class="m-card-head">
                 <span class="m-card-title">Leads &amp; Follow-ups Trend</span>
                 <div class="chart-legend">
-                  <span class="legend-item"><i style="background: #2563eb"></i>Leads</span>
-                  <span class="legend-item"><i style="background: #10b981"></i>Follow-ups</span>
-                  <span class="legend-item"><i style="background: #f59e0b"></i>Won</span>
+                  <span class="legend-item"><i style="background: var(--chart-color-1)"></i>Leads</span>
+                  <span class="legend-item"><i style="background: var(--chart-color-2)"></i>Follow-ups</span>
+                  <span class="legend-item"><i style="background: var(--chart-color-3)"></i>Won</span>
                 </div>
               </div>
 
               <div class="svg-chart-box" (mouseleave)="hoveredPointIndex.set(null)">
                 @if (chartVersion() > 0) {
                   <svg class="chart-svg" viewBox="0 0 320 110" preserveAspectRatio="none">
-                    <line class="grid-line" x1="8" y1="25" x2="312" y2="25" />
-                    <line class="grid-line" x1="8" y1="55" x2="312" y2="55" />
-                    <line class="grid-line" x1="8" y1="85" x2="312" y2="85" />
+                    <text class="y-tick-label" x="2" y="13">{{ chartPaths().maxVal }}</text>
+                    <text class="y-tick-label" x="2" y="58">{{ chartPaths().midVal }}</text>
+                    <text class="y-tick-label" x="2" y="103">0</text>
+
+                    <line class="grid-line" x1="24" y1="10" x2="312" y2="10" />
+                    <line class="grid-line" x1="24" y1="56" x2="312" y2="56" />
+                    <line class="grid-line" x1="24" y1="102" x2="312" y2="102" />
 
                     <path
                       class="anim-line"
                       pathLength="100"
                       [attr.d]="chartPaths().leadsLine"
                       fill="none"
-                      stroke="#2563eb"
-                      stroke-width="2.3"
+                      stroke="var(--chart-color-1)"
+                      stroke-width="2.2"
                       stroke-linecap="round"
                     />
                     <path
@@ -256,7 +246,7 @@
                       pathLength="100"
                       [attr.d]="chartPaths().followupsLine"
                       fill="none"
-                      stroke="#10b981"
+                      stroke="var(--chart-color-2)"
                       stroke-width="2.1"
                       stroke-linecap="round"
                       style="animation-delay: 0.12s"
@@ -266,7 +256,7 @@
                       pathLength="100"
                       [attr.d]="chartPaths().wonLine"
                       fill="none"
-                      stroke="#f59e0b"
+                      stroke="var(--chart-color-3)"
                       stroke-width="1.9"
                       stroke-linecap="round"
                       style="animation-delay: 0.24s"
@@ -284,16 +274,16 @@
                       @if (hoveredPointIndex() === idx) {
                         <line
                           [attr.x1]="pt.x"
-                          y1="6"
+                          y1="8"
                           [attr.x2]="pt.x"
                           y2="102"
-                          stroke="#cbd5e1"
+                          stroke="var(--color-border-hover)"
                           stroke-dasharray="2 2"
                           stroke-width="1"
                         />
-                        <circle [attr.cx]="pt.x" [attr.cy]="pt.leadsY" r="3.5" fill="#2563eb" />
-                        <circle [attr.cx]="pt.x" [attr.cy]="pt.followupsY" r="3.5" fill="#10b981" />
-                        <circle [attr.cx]="pt.x" [attr.cy]="pt.wonY" r="3.5" fill="#f59e0b" />
+                        <circle [attr.cx]="pt.x" [attr.cy]="pt.leadsY" r="3.5" fill="var(--chart-color-1)" />
+                        <circle [attr.cx]="pt.x" [attr.cy]="pt.followupsY" r="3.5" fill="var(--chart-color-2)" />
+                        <circle [attr.cx]="pt.x" [attr.cy]="pt.wonY" r="3.5" fill="var(--chart-color-3)" />
                       }
                     }
                   </svg>
@@ -321,10 +311,10 @@
               <div class="m-card-head">
                 <span class="m-card-title">Pipeline Area Graph</span>
                 <div class="chart-legend">
-                  <span class="legend-item"><i style="background: #2563eb"></i>Leads</span>
-                  <span class="legend-item"><i style="background: #10b981"></i>Follows</span>
-                  <span class="legend-item"><i style="background: #f59e0b"></i>Won</span>
-                  <span class="legend-item"><i style="background: #ef4444"></i>Lost</span>
+                  <span class="legend-item"><i style="background: var(--chart-color-1)"></i>Leads</span>
+                  <span class="legend-item"><i style="background: var(--chart-color-2)"></i>Follows</span>
+                  <span class="legend-item"><i style="background: var(--chart-color-3)"></i>Won</span>
+                  <span class="legend-item"><i style="background: var(--chart-color-danger)"></i>Lost</span>
                 </div>
               </div>
 
@@ -333,26 +323,30 @@
                   <svg class="chart-svg" viewBox="0 0 360 115" preserveAspectRatio="none">
                     <defs>
                       <linearGradient id="gradLeads" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#2563eb" stop-opacity="0.28" />
-                        <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
+                        <stop offset="0%" stop-color="var(--chart-color-1)" stop-opacity="0.26" />
+                        <stop offset="100%" stop-color="var(--chart-color-1)" stop-opacity="0.01" />
                       </linearGradient>
                       <linearGradient id="gradFollow" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#10b981" stop-opacity="0.26" />
-                        <stop offset="100%" stop-color="#10b981" stop-opacity="0.01" />
+                        <stop offset="0%" stop-color="var(--chart-color-2)" stop-opacity="0.24" />
+                        <stop offset="100%" stop-color="var(--chart-color-2)" stop-opacity="0.01" />
                       </linearGradient>
                       <linearGradient id="gradWon" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.25" />
-                        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.01" />
+                        <stop offset="0%" stop-color="var(--chart-color-3)" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="var(--chart-color-3)" stop-opacity="0.01" />
                       </linearGradient>
                       <linearGradient id="gradLost" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stop-color="#ef4444" stop-opacity="0.2" />
-                        <stop offset="100%" stop-color="#ef4444" stop-opacity="0.01" />
+                        <stop offset="0%" stop-color="var(--chart-color-danger)" stop-opacity="0.18" />
+                        <stop offset="100%" stop-color="var(--chart-color-danger)" stop-opacity="0.01" />
                       </linearGradient>
                     </defs>
 
-                    <line class="grid-line" x1="8" y1="28" x2="352" y2="28" />
-                    <line class="grid-line" x1="8" y1="60" x2="352" y2="60" />
-                    <line class="grid-line" x1="8" y1="92" x2="352" y2="92" />
+                    <text class="y-tick-label" x="2" y="13">{{ areaPaths().maxVal }}</text>
+                    <text class="y-tick-label" x="2" y="61">{{ areaPaths().midVal }}</text>
+                    <text class="y-tick-label" x="2" y="108">0</text>
+
+                    <line class="grid-line" x1="24" y1="10" x2="352" y2="10" />
+                    <line class="grid-line" x1="24" y1="58" x2="352" y2="58" />
+                    <line class="grid-line" x1="24" y1="107" x2="352" y2="107" />
 
                     <path class="anim-area" [attr.d]="areaPaths().leadsArea" fill="url(#gradLeads)" />
                     <path
@@ -379,7 +373,7 @@
                       pathLength="100"
                       [attr.d]="areaPaths().leadsLine"
                       fill="none"
-                      stroke="#2563eb"
+                      stroke="var(--chart-color-1)"
                       stroke-width="2"
                     />
                     <path
@@ -387,7 +381,7 @@
                       pathLength="100"
                       [attr.d]="areaPaths().followupsLine"
                       fill="none"
-                      stroke="#10b981"
+                      stroke="var(--chart-color-2)"
                       stroke-width="2"
                       style="animation-delay: 0.1s"
                     />
@@ -396,7 +390,7 @@
                       pathLength="100"
                       [attr.d]="areaPaths().wonLine"
                       fill="none"
-                      stroke="#f59e0b"
+                      stroke="var(--chart-color-3)"
                       stroke-width="1.8"
                       style="animation-delay: 0.2s"
                     />
@@ -405,7 +399,7 @@
                       pathLength="100"
                       [attr.d]="areaPaths().lostLine"
                       fill="none"
-                      stroke="#ef4444"
+                      stroke="var(--chart-color-danger)"
                       stroke-width="1.6"
                       style="animation-delay: 0.3s"
                     />
@@ -428,24 +422,24 @@
 
               <div class="donut-wrap">
                 <div class="donut-ring">
-                  <svg class="donut-svg" viewBox="0 0 124 124">
+                  <svg class="donut-svg" viewBox="0 0 132 132">
                     <circle
-                      cx="62"
-                      cy="62"
-                      r="46"
+                      cx="66"
+                      cy="66"
+                      r="49"
                       fill="none"
-                      stroke="#f1f5f9"
-                      stroke-width="12"
+                      stroke="var(--color-surface-muted)"
+                      stroke-width="13"
                     />
                     @for (slice of donutSlices(); track slice.label; let i = $index) {
                       <circle
                         class="donut-arc"
-                        cx="62"
-                        cy="62"
-                        r="46"
+                        cx="66"
+                        cy="66"
+                        r="49"
                         fill="none"
                         [attr.stroke]="slice.color"
-                        [attr.stroke-width]="hoveredSliceIndex() === i ? 15 : 12"
+                        [attr.stroke-width]="hoveredSliceIndex() === i ? 16 : 13"
                         [attr.stroke-dasharray]="slice.dashArray"
                         [attr.stroke-dashoffset]="slice.dashOffset"
                         (mouseenter)="hoveredSliceIndex.set(i)"
@@ -523,13 +517,14 @@
               <div class="v-bars-wrap">
                 @for (b of data.branches.slice(0, 5); track b.name; let i = $index) {
                   <div class="v-bar-col" [title]="b.name + ': ' + b.leadCount + ' leads'">
+                    <span class="v-bar-num">{{ b.leadCount }}</span>
                     <div
                       class="v-bar"
                       [style.height.%]="barPercent(b.leadCount, maxBranchLeads())"
                       [style.background]="paletteColor(i)"
                       [style.animation-delay]="i * 0.08 + 's'"
                     ></div>
-                    <span>{{ b.name }}</span>
+                    <span class="v-bar-lbl">{{ b.name }}</span>
                   </div>
                 }
                 @if (data.branches.length === 0) {
@@ -560,7 +555,10 @@
                   <li>
                     <span class="feed-left">
                       <i [style.background]="paletteColor(i, item.color)"></i>
-                      <strong>{{ item.leadName }}</strong>
+                      <span class="feed-text">
+                        <strong>{{ item.leadName }}</strong>
+                        <small>{{ item.byUserName || 'System' }} · {{ item.entryDateTime | date:'shortTime' }}</small>
+                      </span>
                     </span>
                     <span class="feed-pill">{{ item.statusName }}</span>
                   </li>

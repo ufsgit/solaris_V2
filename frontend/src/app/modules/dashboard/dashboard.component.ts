@@ -8,9 +8,11 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthService } from '../../services/auth.service';
+import {
+  AppNavItem,
+  AppNavbarComponent,
+} from '../../../../centralized/app-navbar.component';
 import {
   DashboardPeriod,
   DashboardService,
@@ -46,6 +48,8 @@ interface DonutSlice {
 }
 
 interface ChartSeriesPaths {
+  maxVal: number;
+  midVal: number;
   leadsLine: string;
   leadsArea: string;
   followupsLine: string;
@@ -64,13 +68,13 @@ interface ChartSeriesPaths {
   }>;
 }
 
-const MODERN_PALETTE = [
-  '#2563eb',
-  '#10b981',
-  '#f59e0b',
-  '#8b5cf6',
-  '#06b6d4',
-  '#ec4899',
+const CHART_PALETTE = [
+  'var(--chart-color-1)',
+  'var(--chart-color-2)',
+  'var(--chart-color-3)',
+  'var(--chart-color-4)',
+  'var(--chart-color-5)',
+  'var(--chart-color-6)',
 ];
 
 const ZERO_KPIS: AnimatedKpis = {
@@ -91,15 +95,19 @@ const ZERO_KPIS: AnimatedKpis = {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AppNavbarComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
-  private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly navItems: AppNavItem[] = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'statuses', label: 'Status & Types' },
+    { id: 'followups', label: 'Follow-ups' },
+  ];
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -125,20 +133,6 @@ export class DashboardComponent implements OnInit {
     { value: 'all', label: 'All Time' },
   ];
 
-  readonly currentUser = this.authService.currentUser;
-  readonly companyName = this.authService.companyName;
-  readonly companyCode = this.authService.companyCode;
-
-  readonly userInitials = computed(() => {
-    const u = this.currentUser();
-    const name = (u?.userName || u?.username || 'U').trim();
-    const parts = name.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  });
-
   readonly periodLabel = computed(() => {
     const found = this.periodOptions.find((p) => p.value === this.period());
     return found ? found.label : 'Last 30 Days';
@@ -151,7 +145,7 @@ export class DashboardComponent implements OnInit {
     const nonZero = data.statuses.filter((s) => s.leadCount > 0);
     const source = nonZero.length > 0 ? nonZero.slice(0, 6) : data.statuses.slice(0, 5);
     const total = source.reduce((acc, s) => acc + s.leadCount, 0);
-    const circumference = 2 * Math.PI * 46; // r = 46
+    const circumference = 2 * Math.PI * 49; // r = 49
 
     const uniqueColors = new Set(source.map((s) => (s.color || '').toLowerCase()));
     const usePaletteFallback = uniqueColors.size <= 1;
@@ -161,8 +155,8 @@ export class DashboardComponent implements OnInit {
         label: s.statusName,
         count: 0,
         color: usePaletteFallback
-          ? MODERN_PALETTE[idx % MODERN_PALETTE.length]
-          : s.color || MODERN_PALETTE[idx % MODERN_PALETTE.length],
+          ? CHART_PALETTE[idx % CHART_PALETTE.length]
+          : s.color || CHART_PALETTE[idx % CHART_PALETTE.length],
         percent: 0,
         dashArray: `0 ${circumference.toFixed(2)}`,
         dashOffset: 0,
@@ -174,8 +168,8 @@ export class DashboardComponent implements OnInit {
       const pct = (s.leadCount / total) * 100;
       const segLen = (s.leadCount / total) * circumference;
       const color = usePaletteFallback
-        ? MODERN_PALETTE[idx % MODERN_PALETTE.length]
-        : s.color || MODERN_PALETTE[idx % MODERN_PALETTE.length];
+        ? CHART_PALETTE[idx % CHART_PALETTE.length]
+        : s.color || CHART_PALETTE[idx % CHART_PALETTE.length];
       const slice: DonutSlice = {
         label: s.statusName,
         count: s.leadCount,
@@ -271,6 +265,12 @@ export class DashboardComponent implements OnInit {
     this.activeSection.set(section);
   }
 
+  onNavSelect(item: AppNavItem): void {
+    if (item.id === 'overview' || item.id === 'statuses' || item.id === 'followups') {
+      this.activeSection.set(item.id);
+    }
+  }
+
   selectPeriod(p: DashboardPeriod): void {
     this.periodMenuOpen.set(false);
     if (this.period() === p) return;
@@ -295,11 +295,6 @@ export class DashboardComponent implements OnInit {
     this.periodMenuOpen.update((open) => !open);
   }
 
-  logout(): void {
-    this.authService.logout();
-    void this.router.navigate(['/login']);
-  }
-
   barPercent(value: number, max: number): number {
     if (max <= 0 || value <= 0) return 6;
     return Math.max(8, Math.min(100, Math.round((value / max) * 100)));
@@ -308,7 +303,7 @@ export class DashboardComponent implements OnInit {
   paletteColor(index: number, dbColor?: string | null): string {
     const c = (dbColor || '').trim().toLowerCase();
     if (!c || c === '#000000' || c === '#000' || c === '#3b82f6') {
-      return MODERN_PALETTE[index % MODERN_PALETTE.length];
+      return CHART_PALETTE[index % CHART_PALETTE.length];
     }
     return dbColor!;
   }
@@ -374,17 +369,20 @@ export class DashboardComponent implements OnInit {
     width: number,
     height: number
   ): ChartSeriesPaths {
-    const padX = 8;
+    const padLeft = 24;
+    const padRight = 8;
     const padTop = 10;
     const padBottom = 8;
-    const innerW = width - padX * 2;
+    const innerW = width - padLeft - padRight;
     const innerH = height - padTop - padBottom;
     const baseY = padTop + innerH;
 
     if (timeline.length === 0) {
-      const flat = `M ${padX} ${baseY} L ${width - padX} ${baseY}`;
-      const flatArea = `${flat} L ${width - padX} ${baseY} L ${padX} ${baseY} Z`;
+      const flat = `M ${padLeft} ${baseY} L ${width - padRight} ${baseY}`;
+      const flatArea = `${flat} L ${width - padRight} ${baseY} L ${padLeft} ${baseY} Z`;
       return {
+        maxVal: 0,
+        midVal: 0,
         leadsLine: flat,
         leadsArea: flatArea,
         followupsLine: flat,
@@ -397,16 +395,18 @@ export class DashboardComponent implements OnInit {
       };
     }
 
-    const maxVal = Math.max(
+    const rawMax = Math.max(
       1,
       ...timeline.flatMap((p) => [p.leads, p.followups, p.won, p.lost])
     );
+    const maxVal = rawMax <= 4 ? rawMax : Math.ceil(rawMax / 2) * 2;
+    const midVal = Math.round(maxVal / 2);
 
     const pts = timeline.map((d, i) => {
       const x =
         timeline.length === 1
-          ? width / 2
-          : padX + (i / (timeline.length - 1)) * innerW;
+          ? padLeft + innerW / 2
+          : padLeft + (i / (timeline.length - 1)) * innerW;
       const yFor = (v: number) => baseY - (v / maxVal) * innerH;
       return {
         x,
@@ -449,6 +449,8 @@ export class DashboardComponent implements OnInit {
     const lostLine = toSmooth(lostCoords);
 
     return {
+      maxVal,
+      midVal,
       leadsLine,
       leadsArea: toArea(leadsLine, leadsCoords),
       followupsLine,

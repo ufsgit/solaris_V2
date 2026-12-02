@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { BRANDING } from '../../../../centralized/branding.config';
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 
@@ -114,7 +115,7 @@ import { AuthService } from '../../services/auth.service';
           <div class="toggle-panel toggle-right">
             <div class="illustration-card">
               <img
-                src="soloar.png"
+                [src]="loginIllustration"
                 alt="Solar home illustration"
                 class="panel-illustration"
               />
@@ -185,18 +186,18 @@ import { AuthService } from '../../services/auth.service';
       .input-box input {
         width: 100%;
         padding: 13px 46px 13px 18px;
-        background: #eee;
+        background: var(--color-auth-input-bg);
         border-radius: 8px;
         border: 1.5px solid transparent;
         outline: none;
         font-size: 14.5px;
-        color: #333;
+        color: var(--color-text-secondary);
         font-weight: 500;
         transition: border-color 0.2s, background-color 0.2s;
       }
 
-      .input-box input::placeholder { color: #888; font-weight: 400; }
-      .input-box input:focus { background: #f7faff; border-color: #1951fc; }
+      .input-box input::placeholder { color: var(--color-text-muted); font-weight: 400; }
+      .input-box input:focus { background: var(--color-auth-input-focus-bg); border-color: var(--color-auth-accent); }
       .input-box input:disabled,
       .submit-btn:disabled { opacity: 0.7; cursor: not-allowed; }
 
@@ -216,11 +217,11 @@ import { AuthService } from '../../services/auth.service';
         height: 46px;
         border-radius: 999px;
         border: none;
-        background: linear-gradient(90deg, #03195b, #0b2cb1 35%, #1951fc 70%, #3781fc);
+        background: var(--color-auth-gradient);
         box-shadow: 0 4px 16px rgba(25, 81, 252, 0.32);
         cursor: pointer;
         font-size: 15px;
-        color: #fff;
+        color: var(--color-on-primary);
         font-weight: 600;
         transition: transform 0.15s, filter 0.2s;
       }
@@ -260,7 +261,7 @@ import { AuthService } from '../../services/auth.service';
         left: -250%;
         width: 300%;
         height: 100%;
-        background: linear-gradient(135deg, #3781fc, #1951fc 38%, #0b2cb1 72%, #03195b);
+        background: var(--color-auth-panel-gradient);
         border-radius: 150px;
         z-index: 2;
         transition: 1.8s ease-in-out;
@@ -423,6 +424,7 @@ export class LoginComponent implements OnInit {
   readonly companyCode = this.authService.companyCode;
   readonly companyName = this.authService.companyName;
   readonly companyLogo = this.authService.companyLogo;
+  readonly loginIllustration = BRANDING.loginIllustration;
   readonly loading = signal(false);
   readonly isCompanyMode = signal(true);
 

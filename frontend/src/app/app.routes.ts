@@ -1,11 +1,21 @@
 import { Routes } from '@angular/router';
-import { DashboardComponent } from './modules/dashboard/dashboard.component';
-import { LoginComponent } from './modules/login/login.component';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'companycode', pathMatch: 'full' },
-  { path: 'companycode', component: LoginComponent },
-  { path: 'login', component: LoginComponent },
-  { path: 'dashboard', component: DashboardComponent },
-  { path: '**', redirectTo: 'companycode' },
+  { path: '', redirectTo: 'company-code', pathMatch: 'full' },
+  {
+    path: 'company-code',
+    loadComponent: () =>
+      import('./modules/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./modules/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'dashboard',
+    loadComponent: () =>
+      import('./modules/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+  },
+  { path: '**', redirectTo: 'company-code' },
 ];
