@@ -1,0 +1,484 @@
+<div class="dash-shell">
+  <app-navbar [navItems]="navItems" activeId="companies">
+    <ng-container navbar-actions>
+      <div class="nav-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Search companies, code, GSTIN..."
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchChange()"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="btn-primary-sm"
+        (click)="startCreate()"
+      >
+        + Register Company
+      </button>
+    </ng-container>
+  </app-navbar>
+
+  <main class="dash-main">
+    <div class="dash-subbar">
+      <div class="subbar-title">
+        <h1>Company Management</h1>
+        <!-- <p>Multi-company registration, general settings, GST compliance, and financial years</p> -->
+      </div>
+
+      <div class="segmented-tabs">
+        <button
+          type="button"
+          class="seg-tab"
+          [class.active]="statusFilter() === 'all'"
+          (click)="setStatusFilter('all')"
+        >
+          All ({{ totalCount() }})
+        </button>
+        <button
+          type="button"
+          class="seg-tab"
+          [class.active]="statusFilter() === 'active'"
+          (click)="setStatusFilter('active')"
+        >
+          Active
+        </button>
+        <button
+          type="button"
+          class="seg-tab"
+          [class.active]="statusFilter() === 'inactive'"
+          (click)="setStatusFilter('inactive')"
+        >
+          Inactive
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary KPI Strip -->
+    <section class="cm-kpi-row">
+      <div class="m-card kpi-tile">
+        <div class="kpi-top">
+          <span>Registered Companies</span>
+          <span class="kpi-icon blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l8-4v18" />
+              <path d="M19 21V11l-6-4" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-val">{{ totalCount() }}</div>
+      </div>
+
+      <div class="m-card kpi-tile">
+        <div class="kpi-top">
+          <span>Active Companies</span>
+          <span class="kpi-icon green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-val">{{ activeCount() }}</div>
+      </div>
+
+      <div class="m-card kpi-tile">
+        <div class="kpi-top">
+          <span>GST Enabled</span>
+          <span class="kpi-icon amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-val">{{ gstCount() }}</div>
+      </div>
+
+      <div class="m-card kpi-tile">
+        <div class="kpi-top">
+          <span>Financial Years</span>
+          <span class="kpi-icon violet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-val">{{ fyTotalCount() }}</div>
+      </div>
+    </section>
+
+    <!-- Workspace: Left Company List + Right Configuration Panel -->
+    <section class="cm-workspace">
+      <!-- Company Directory -->
+      <aside class="m-card cm-list-card">
+        <div class="m-card-head">
+          <span class="m-card-title">Companies Directory</span>
+          <span class="m-card-meta">{{ companies().length }} shown</span>
+        </div>
+
+        <div class="cm-list">
+          @for (c of companies(); track c.companyId) {
+            <button
+              type="button"
+              class="cm-list-item"
+              [class.selected]="selectedId() === c.companyId && !isCreating()"
+              (click)="selectCompany(c.companyId)"
+            >
+              <div class="cm-item-top">
+                <strong>{{ c.companyName }}</strong>
+                <span class="code-pill">{{ c.companyCode }}</span>
+              </div>
+              <div class="cm-item-sub">
+                <span>{{ c.currencyCode }} · {{ c.gstEnabled ? c.gstType : 'No GST' }}</span>
+                <span class="status-dot" [class.active]="c.isActive">
+                  {{ c.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </div>
+            </button>
+          }
+          @if (companies().length === 0 && !loading()) {
+            <div class="m-card-meta empty-msg">No companies found.</div>
+          }
+        </div>
+      </aside>
+
+      <!-- Company Details & Configuration -->
+      <section class="m-card cm-detail-card">
+        @if (!selectedId() && !isCreating()) {
+          <div class="empty-detail">
+            <p>Select a company from the directory or click <strong>+ Register Company</strong>.</p>
+          </div>
+        } @else {
+          <div class="cm-detail-header">
+            <div>
+              <h2>
+                {{ isCreating() ? 'Register New Company' : profileForm.companyName }}
+              </h2>
+              <span class="m-card-meta">
+                {{ isCreating() ? 'Create profile and initialize settings & GST' : profileForm.companyCode }}
+              </span>
+            </div>
+
+            <div class="segmented-tabs">
+              <button
+                type="button"
+                class="seg-tab"
+                [class.active]="activeTab() === 'profile'"
+                (click)="setTab('profile')"
+              >
+                Profile
+              </button>
+              <button
+                type="button"
+                class="seg-tab"
+                [class.active]="activeTab() === 'settings'"
+                (click)="setTab('settings')"
+              >
+                Settings
+              </button>
+              <button
+                type="button"
+                class="seg-tab"
+                [class.active]="activeTab() === 'gst'"
+                (click)="setTab('gst')"
+              >
+                GST Config
+              </button>
+              <button
+                type="button"
+                class="seg-tab"
+                [class.active]="activeTab() === 'fy'"
+                (click)="setTab('fy')"
+              >
+                Financial Years
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 1: Company Profile -->
+          @if (activeTab() === 'profile') {
+            <form class="cm-form" (ngSubmit)="saveProfile()">
+              <div class="form-grid">
+                <label class="field">
+                  <span>Company Name *</span>
+                  <input name="companyName" [(ngModel)]="profileForm.companyName" required />
+                </label>
+                <label class="field">
+                  <span>Company Code *</span>
+                  <input name="companyCode" [(ngModel)]="profileForm.companyCode" required />
+                </label>
+                <label class="field">
+                  <span>Legal Name</span>
+                  <input name="legalName" [(ngModel)]="profileForm.legalName" />
+                </label>
+                <label class="field">
+                  <span>GST Number</span>
+                  <input name="gstNumber" [(ngModel)]="profileForm.gstNumber" placeholder="22AAAAA0000A1Z5" />
+                </label>
+                <label class="field">
+                  <span>Email</span>
+                  <input name="email" type="email" [(ngModel)]="profileForm.email" />
+                </label>
+                <label class="field">
+                  <span>Phone</span>
+                  <input name="phone" [(ngModel)]="profileForm.phone" />
+                </label>
+                <label class="field span-2">
+                  <span>Logo URL</span>
+                  <input name="logo" [(ngModel)]="profileForm.logo" placeholder="https://... or /uploads/..." />
+                </label>
+                <label class="field span-2">
+                  <span>Registered Address</span>
+                  <textarea name="address" rows="2" [(ngModel)]="profileForm.address"></textarea>
+                </label>
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" name="isActive" [(ngModel)]="profileForm.isActive" />
+                <span>Company is active</span>
+              </label>
+
+              <div class="form-actions">
+                @if (selectedId()) {
+                  <button
+                    type="button"
+                    class="btn-danger-outline"
+                    [disabled]="saving()"
+                    (click)="deleteSelectedCompany()"
+                  >
+                    Delete Company
+                  </button>
+                }
+                <button type="submit" class="btn-primary" [disabled]="saving()">
+                  {{ saving() ? 'Saving...' : isCreating() ? 'Register Company' : 'Save Profile' }}
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- TAB 2: Settings & Configurations -->
+          @if (activeTab() === 'settings') {
+            <form class="cm-form" (ngSubmit)="saveSettings()">
+              <div class="form-grid">
+                <label class="field">
+                  <span>Currency Code</span>
+                  <input name="currencyCode" [(ngModel)]="settingsForm.currencyCode" />
+                </label>
+                <label class="field">
+                  <span>Currency Symbol</span>
+                  <input name="currencySymbol" [(ngModel)]="settingsForm.currencySymbol" />
+                </label>
+                <label class="field">
+                  <span>Timezone</span>
+                  <input name="timezone" [(ngModel)]="settingsForm.timezone" />
+                </label>
+                <label class="field">
+                  <span>Date Format</span>
+                  <select name="dateFormat" [(ngModel)]="settingsForm.dateFormat">
+                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                    <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Decimal Places</span>
+                  <input name="decimalPlaces" type="number" min="0" max="4" [(ngModel)]="settingsForm.decimalPlaces" />
+                </label>
+                <label class="field">
+                  <span>Default Country Code</span>
+                  <input name="defaultCountryCode" [(ngModel)]="settingsForm.defaultCountryCode" />
+                </label>
+                <label class="field">
+                  <span>Invoice Prefix</span>
+                  <input name="invoicePrefix" [(ngModel)]="settingsForm.invoicePrefix" />
+                </label>
+                <label class="field">
+                  <span>Lead Prefix</span>
+                  <input name="leadPrefix" [(ngModel)]="settingsForm.leadPrefix" />
+                </label>
+              </div>
+
+              <div class="checks-stack">
+                <label class="check-row">
+                  <input type="checkbox" name="autoAssignLeads" [(ngModel)]="settingsForm.autoAssignLeads" />
+                  <span>Auto-assign incoming leads</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" name="enableFollowupReminders" [(ngModel)]="settingsForm.enableFollowupReminders" />
+                  <span>Enable follow-up reminder notifications</span>
+                </label>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-primary" [disabled]="saving()">
+                  {{ saving() ? 'Saving...' : 'Save Settings' }}
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- TAB 3: GST Configuration -->
+          @if (activeTab() === 'gst') {
+            <form class="cm-form" (ngSubmit)="saveGst()">
+              <label class="check-row">
+                <input type="checkbox" name="gstEnabled" [(ngModel)]="gstForm.gstEnabled" />
+                <span>Enable GST Billing &amp; Tax Calculation</span>
+              </label>
+
+              <div class="form-grid">
+                <label class="field">
+                  <span>GSTIN</span>
+                  <input name="gstin" [(ngModel)]="gstForm.gstin" placeholder="22AAAAA0000A1Z5" />
+                </label>
+                <label class="field">
+                  <span>GST Registration Type</span>
+                  <select name="gstType" [(ngModel)]="gstForm.gstType">
+                    <option value="Regular">Regular</option>
+                    <option value="Composition">Composition</option>
+                    <option value="Unregistered">Unregistered</option>
+                    <option value="SEZ">SEZ</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>State Name</span>
+                  <input name="stateName" [(ngModel)]="gstForm.stateName" />
+                </label>
+                <label class="field">
+                  <span>State Code</span>
+                  <input name="stateCode" [(ngModel)]="gstForm.stateCode" placeholder="32" />
+                </label>
+                <label class="field">
+                  <span>Default CGST (%)</span>
+                  <input name="defaultCgstRate" type="number" step="0.01" [(ngModel)]="gstForm.defaultCgstRate" />
+                </label>
+                <label class="field">
+                  <span>Default SGST (%)</span>
+                  <input name="defaultSgstRate" type="number" step="0.01" [(ngModel)]="gstForm.defaultSgstRate" />
+                </label>
+                <label class="field">
+                  <span>Default IGST (%)</span>
+                  <input name="defaultIgstRate" type="number" step="0.01" [(ngModel)]="gstForm.defaultIgstRate" />
+                </label>
+                <label class="field">
+                  <span>Default HSN / SAC</span>
+                  <input name="hsnSacDefault" [(ngModel)]="gstForm.hsnSacDefault" />
+                </label>
+              </div>
+
+              <div class="checks-stack">
+                <label class="check-row">
+                  <input type="checkbox" name="reverseChargeApplicable" [(ngModel)]="gstForm.reverseChargeApplicable" />
+                  <span>Reverse charge applicable</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" name="eInvoiceEnabled" [(ngModel)]="gstForm.eInvoiceEnabled" />
+                  <span>E-Invoice integration enabled</span>
+                </label>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-primary" [disabled]="saving()">
+                  {{ saving() ? 'Saving...' : 'Save GST Configuration' }}
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- TAB 4: Financial Year Configuration -->
+          @if (activeTab() === 'fy') {
+            <form class="cm-form fy-form" (ngSubmit)="saveFy()">
+              <div class="form-grid">
+                <label class="field">
+                  <span>Financial Year Name *</span>
+                  <input name="fyName" [(ngModel)]="fyForm.fyName" placeholder="FY 2026-27" required />
+                </label>
+                <label class="field">
+                  <span>FY Code</span>
+                  <input name="fyCode" [(ngModel)]="fyForm.fyCode" placeholder="FY26-27" />
+                </label>
+                <label class="field">
+                  <span>Start Date *</span>
+                  <input name="startDate" type="date" [(ngModel)]="fyForm.startDate" required />
+                </label>
+                <label class="field">
+                  <span>End Date *</span>
+                  <input name="endDate" type="date" [(ngModel)]="fyForm.endDate" required />
+                </label>
+              </div>
+
+              <div class="checks-row">
+                <label class="check-row">
+                  <input type="checkbox" name="fyIsCurrent" [(ngModel)]="fyForm.isCurrent" />
+                  <span>Set as current FY</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" name="fyIsLocked" [(ngModel)]="fyForm.isLocked" />
+                  <span>Lock period</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" name="fyIsActive" [(ngModel)]="fyForm.isActive" />
+                  <span>Active</span>
+                </label>
+              </div>
+
+              <div class="form-actions">
+                @if (editingFyId()) {
+                  <button type="button" class="nav-pill-btn" (click)="resetFyForm()">Cancel</button>
+                }
+                <button type="submit" class="btn-primary" [disabled]="saving()">
+                  {{ editingFyId() ? 'Update Financial Year' : '+ Add Financial Year' }}
+                </button>
+              </div>
+            </form>
+
+            <div class="fy-table-wrap">
+              <table class="dash-table">
+                <thead>
+                  <tr>
+                    <th>Financial Year</th>
+                    <th>Code</th>
+                    <th>Period</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (fy of financialYears(); track fy.fyId) {
+                    <tr>
+                      <td><strong>{{ fy.fyName }}</strong></td>
+                      <td>{{ fy.fyCode || '—' }}</td>
+                      <td>{{ fy.startDate }} → {{ fy.endDate }}</td>
+                      <td>
+                        @if (fy.isCurrent) { <span class="fy-badge current">Current</span> }
+                        @if (fy.isLocked) { <span class="fy-badge locked">Locked</span> }
+                        @if (!fy.isActive) { <span class="fy-badge inactive">Inactive</span> }
+                      </td>
+                      <td class="fy-actions">
+                        <button type="button" class="link-btn" (click)="editFy(fy)">Edit</button>
+                        <button type="button" class="link-btn danger" (click)="deleteFy(fy)">Delete</button>
+                      </td>
+                    </tr>
+                  }
+                  @if (financialYears().length === 0) {
+                    <tr>
+                      <td colspan="5" class="m-card-meta">No financial years configured for this company yet.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      </section>
+    </section>
+  </main>
+</div>

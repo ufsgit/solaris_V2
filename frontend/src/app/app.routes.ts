@@ -47,5 +47,12 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./modules/leads/lead-detail/lead-detail.component').then((m) => m.LeadDetailComponent),
   },
+  {
+    path: 'companies',
+    loadComponent: () =>
+      import('./modules/companies/company-management.component').then(
+        (m) => m.CompanyManagementComponent
+      ),
+  },
   { path: '**', redirectTo: 'company-code' },
 ];

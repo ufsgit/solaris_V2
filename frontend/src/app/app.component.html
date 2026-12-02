@@ -1,2 +1,65 @@
 <router-outlet></router-outlet>
 <app-alert-modal></app-alert-modal>
+
+<!-- Inline SVG filter & mask for organic ink-bleed theme transition -->
+<svg
+  aria-hidden="true"
+  style="position: fixed; width: 0; height: 0; overflow: hidden; pointer-events: none"
+>
+  <defs>
+    <filter
+      id="ink-bleed-filter"
+      x="-30%"
+      y="-30%"
+      width="160%"
+      height="160%"
+      color-interpolation-filters="sRGB"
+    >
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.012"
+        numOctaves="4"
+        seed="7"
+        result="noise"
+      />
+      <feDisplacementMap
+        id="ink-bleed-disp"
+        in="SourceGraphic"
+        in2="noise"
+        scale="120"
+        xChannelSelector="R"
+        yChannelSelector="G"
+        result="displaced"
+      />
+      <feGaussianBlur in="displaced" stdDeviation="1" result="blurred" />
+      <feComponentTransfer in="blurred">
+        <feFuncA type="linear" slope="22" intercept="-10" />
+      </feComponentTransfer>
+    </filter>
+
+    <mask
+      id="ink-bleed-mask"
+      maskUnits="userSpaceOnUse"
+      maskContentUnits="userSpaceOnUse"
+    >
+      <!-- Slower trailing stain layer + primary ink bleed layer -->
+      <g filter="url(#ink-bleed-filter)">
+        <circle
+          id="ink-bleed-stain"
+          cx="0"
+          cy="0"
+          r="0"
+          fill="#d4d4d8"
+          opacity="0.7"
+        />
+        <circle
+          id="ink-bleed-circle"
+          cx="0"
+          cy="0"
+          r="0"
+          fill="#ffffff"
+        />
+      </g>
+    </mask>
+  </defs>
+</svg>

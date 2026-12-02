@@ -18,27 +18,9 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-app.use(
-  '/api-docs',
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    swaggerOptions: {
-      docExpansion: 'none',
-    },
-  })
-);
-// Shared routes
-app.use('/api/shared/companyconfig', sharedCompanyConfigRoutes);
-
-// Web routes
-app.use('/api/web/auth', webAuthRoutes);
-app.use('/api/web/dashboard', webDashboardRoutes);
-app.use('/api/web/leads', webLeadsRoutes);
-app.use('/api/web/users', webUsersRoutes);
-
-// Mobile routes
-app.use('/api/mobile/auth', mobileAuthRoutes);
-
-
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use('/api/auth', authRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/company', companyRoutes);
 
 module.exports = app;

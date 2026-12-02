@@ -10,6 +10,7 @@ import {
 import { Router } from '@angular/router';
 import { BRANDING } from './branding.config';
 import { AuthService } from '../src/app/services/auth.service';
+import { ThemeToggleComponent } from '../src/app/shared/components/theme-toggle/theme-toggle.component';
 
 export interface AppNavItem {
   id: string;
@@ -20,7 +21,7 @@ export interface AppNavItem {
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ThemeToggleComponent],
   template: `
     <header class="dash-navbar">
       <div class="nav-left">
@@ -56,6 +57,8 @@ export interface AppNavItem {
 
       <div class="nav-right">
         <ng-content select="[navbar-actions]" />
+
+        <app-theme-toggle />
 
         <div class="nav-user-pill">
           <span

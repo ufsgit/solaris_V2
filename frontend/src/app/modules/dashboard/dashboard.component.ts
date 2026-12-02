@@ -107,6 +107,7 @@ export class DashboardComponent implements OnInit {
     { id: 'overview', label: 'Overview' },
     { id: 'statuses', label: 'Status & Types' },
     { id: 'followups', label: 'Follow-ups' },
+    { id: 'companies', label: 'Companies', route: '/companies' },
   ];
 
   readonly loading = signal(true);
