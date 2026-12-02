@@ -27,5 +27,25 @@ export const routes: Routes = [
       ),
   },
   { path: 'users', redirectTo: 'user-management', pathMatch: 'full' },
+  {
+    path: 'leads',
+    loadComponent: () =>
+      import('./modules/leads/lead-list/lead-list.component').then((m) => m.LeadListComponent),
+  },
+  {
+    path: 'leads/add',
+    loadComponent: () =>
+      import('./modules/leads/add-lead/add-lead.component').then((m) => m.AddLeadComponent),
+  },
+  {
+    path: 'leads/edit/:id',
+    loadComponent: () =>
+      import('./modules/leads/add-lead/add-lead.component').then((m) => m.AddLeadComponent),
+  },
+  {
+    path: 'leads/:id',
+    loadComponent: () =>
+      import('./modules/leads/lead-detail/lead-detail.component').then((m) => m.LeadDetailComponent),
+  },
   { path: '**', redirectTo: 'company-code' },
 ];

@@ -1,0 +1,275 @@
+const {
+  getLeads,
+  getLeadById,
+  getLeadOptions,
+  createLead,
+  updateLead,
+  deleteLead,
+} = require('./leads.service');
+
+function sanitizeLeadPayload(body = {}) {
+  const rawPhone =
+    typeof body.phone === 'string'
+      ? body.phone
+      : typeof body.phoneNumber === 'string'
+      ? body.phoneNumber
+      : '';
+  const rawPriority =
+    typeof body.priorityName === 'string'
+      ? body.priorityName
+      : typeof body.priority === 'string'
+      ? body.priority
+      : '';
+  const rawAssignedTo =
+    typeof body.assignedToName === 'string'
+      ? body.assignedToName
+      : typeof body.assignedTo === 'string'
+      ? body.assignedTo
+      : '';
+  const rawEnquiryFor =
+    typeof body.enquiryForName === 'string'
+      ? body.enquiryForName
+      : typeof body.enquiryFor === 'string'
+      ? body.enquiryFor
+      : '';
+
+  return {
+    leadName: typeof body.leadName === 'string' ? body.leadName.trim() : '',
+    countryCode: typeof body.countryCode === 'string' ? body.countryCode.trim() : '',
+    phone: rawPhone.trim(),
+    email: typeof body.email === 'string' ? body.email.trim() : '',
+    address: typeof body.address === 'string' ? body.address.trim() : '',
+    assignedToName: rawAssignedTo.trim(),
+    userList: typeof body.userList === 'string' ? body.userList.trim() : '',
+    companyName: typeof body.companyName === 'string' ? body.companyName.trim() : '',
+    branchName: typeof body.branchName === 'string' ? body.branchName.trim() : '',
+    departmentName: typeof body.departmentName === 'string' ? body.departmentName.trim() : '',
+    enquiryForName: rawEnquiryFor.trim(),
+    statusName: typeof body.statusName === 'string' ? body.statusName.trim() : '',
+    statusTypeName: typeof body.statusTypeName === 'string' ? body.statusTypeName.trim() : '',
+    priorityName: rawPriority.trim(),
+    followUpDate: typeof body.followUpDate === 'string' ? body.followUpDate.trim() : '',
+    lossReason: typeof body.lossReason === 'string' ? body.lossReason.trim() : '',
+    isFollow: typeof body.isFollow === 'boolean' ? body.isFollow : undefined,
+  };
+}
+
+function parseLeadId(rawId) {
+  const id = Number(rawId);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/**
+ * GET /api/leads
+ */
+async function listLeads(req, res) {
+  try {
+    const page = Math.max(1, Number(req.query?.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query?.limit) || 10));
+    const search = typeof req.query?.search === 'string' ? req.query.search.trim() : '';
+    const status = typeof req.query?.status === 'string' ? req.query.status.trim() : '';
+    const priority = typeof req.query?.priority === 'string' ? req.query.priority.trim() : '';
+
+    const { items, pagination } = await getLeads({
+      page,
+      limit,
+      search,
+      status,
+      priority,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Leads loaded successfully.',
+      data: items,
+      pagination,
+    });
+  } catch (error) {
+    console.error('Error fetching leads:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load leads.',
+    });
+  }
+}
+
+/**
+ * GET /api/leads/options
+ */
+async function listLeadOptions(req, res) {
+  try {
+    const data = await getLeadOptions();
+    return res.status(200).json({
+      success: true,
+      message: 'Lead options loaded successfully.',
+      data,
+    });
+  } catch (error) {
+    console.error('Error fetching lead options:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load lead options.',
+    });
+  }
+}
+
+/**
+ * GET /api/leads/:id
+ */
+async function getLead(req, res) {
+  try {
+    const leadId = parseLeadId(req.params.id);
+    if (!leadId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid lead ID.',
+      });
+    }
+
+    const data = await getLeadById(leadId);
+    if (!data) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lead not found.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Lead loaded successfully.',
+      data,
+    });
+  } catch (error) {
+    console.error('Error fetching lead:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load lead.',
+    });
+  }
+}
+
+/**
+ * POST /api/leads
+ */
+async function addLead(req, res) {
+  try {
+    const payload = sanitizeLeadPayload(req.body);
+    if (!payload.leadName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Lead name is required.',
+      });
+    }
+    if (!payload.phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number is required.',
+      });
+    }
+
+    const data = await createLead(payload);
+    return res.status(201).json({
+      success: true,
+      message: 'Lead saved successfully.',
+      data,
+    });
+  } catch (error) {
+    console.error('Error creating lead:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to save lead.',
+    });
+  }
+}
+
+/**
+ * PUT /api/leads/:id
+ */
+async function editLead(req, res) {
+  try {
+    const leadId = parseLeadId(req.params.id);
+    if (!leadId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid lead ID.',
+      });
+    }
+
+    const payload = sanitizeLeadPayload(req.body);
+    if (!payload.leadName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Lead name is required.',
+      });
+    }
+    if (!payload.phone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number is required.',
+      });
+    }
+
+    const data = await updateLead(leadId, payload);
+    if (!data) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lead not found.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Lead updated successfully.',
+      data,
+    });
+  } catch (error) {
+    console.error('Error updating lead:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to update lead.',
+    });
+  }
+}
+
+/**
+ * DELETE /api/leads/:id
+ */
+async function removeLead(req, res) {
+  try {
+    const leadId = parseLeadId(req.params.id);
+    if (!leadId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid lead ID.',
+      });
+    }
+
+    const deleted = await deleteLead(leadId);
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'Lead not found.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Lead deleted successfully.',
+    });
+  } catch (error) {
+    console.error('Error deleting lead:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete lead.',
+    });
+  }
+}
+
+module.exports = {
+  listLeads,
+  listLeadOptions,
+  getLead,
+  addLead,
+  editLead,
+  removeLead,
+};
