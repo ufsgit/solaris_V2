@@ -168,6 +168,41 @@ const swaggerSpec = {
         },
       },
     },
+    '/api/dashboard/summary': {
+      get: {
+        tags: ['Dashboard'],
+        summary: 'Dashboard Summary',
+        description: 'Aggregates KPIs, counts, time-series, and status breakdowns from leads, lead_followups, status, status_types, and status_view_types.',
+        parameters: [
+          {
+            in: 'query',
+            name: 'period',
+            schema: { type: 'string', enum: ['7d', '30d', '90d', 'all'], default: '30d' },
+          },
+          {
+            in: 'query',
+            name: 'search',
+            schema: { type: 'string' },
+          },
+          {
+            in: 'query',
+            name: 'viewInId',
+            schema: { type: 'integer' },
+          },
+        ],
+        responses: {
+          200: { description: 'Dashboard summary loaded' },
+          500: {
+            description: 'Server error',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
   },
 };
 
