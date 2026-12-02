@@ -26,13 +26,11 @@ CREATE TABLE `companyurl` (
   `companyurl_id` int NOT NULL AUTO_INCREMENT,
   `company_code` varchar(100) NOT NULL,
   `company_url` varchar(500) NOT NULL,
-  `company_name` varchar(255) NOT NULL,
-  `company_logo` varchar(500) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`companyurl_id`),
   UNIQUE KEY `uq_companyurl_code` (`company_code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -41,10 +39,7 @@ CREATE TABLE `companyurl` (
 
 LOCK TABLES `companyurl` WRITE;
 /*!40000 ALTER TABLE `companyurl` DISABLE KEYS */;
-INSERT INTO `companyurl` (`company_code`, `company_url`, `company_name`, `company_logo`, `is_active`, `is_deleted`)
-VALUES
-  ('1', 'http://localhost:5000/api', 'Solaris Demo Company', 'solaris-logo.svg', 1, 0),
-  ('SOLARIS', 'http://localhost:5000/api', 'Solaris Energy Pvt Ltd', 'solaris-logo.svg', 1, 0);
+INSERT INTO `companyurl` VALUES (1,'1','http://localhost:5000/api',1,0),(2,'SOLARIS','http://localhost:5000/api',1,0);
 /*!40000 ALTER TABLE `companyurl` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -57,4 +52,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-01 14:53:52
+-- Dump completed on 2026-12-02 11:43:57
