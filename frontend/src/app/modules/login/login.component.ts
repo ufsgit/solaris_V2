@@ -89,7 +89,7 @@ import { AuthService } from '../../services/auth.service';
         <div class="toggle-box">
           <div class="toggle-panel toggle-left">
             <div class="company-logo-box">
-              @if (companyLogo()) {
+              @if (!isCompanyMode() && companyLogo()) {
                 <img
                   [src]="companyLogo()!"
                   [alt]="(companyName() || 'Company') + ' logo'"
@@ -377,13 +377,19 @@ import { AuthService } from '../../services/auth.service';
       .toggle-panel.toggle-left { left: 0; transition-delay: 1.2s; }
       .auth-card.active .toggle-panel.toggle-left { left: -50%; transition-delay: 0.6s; }
       .toggle-panel.toggle-right {
-        right: -50%;
+        left: -50%;
+        right: auto;
         padding: 0;
         overflow: hidden;
         border-radius: 150px 0 0 150px;
-        transition-delay: 0.6s;
+        transition: left 1.1s ease-in-out;
+        transition-delay: 0.2s;
       }
-      .auth-card.active .toggle-panel.toggle-right { right: 0; transition-delay: 1.2s; }
+      .auth-card.active .toggle-panel.toggle-right {
+        left: 50%;
+        right: auto;
+        transition-delay: 0.9s;
+      }
 
       .outline-btn {
         width: 165px;

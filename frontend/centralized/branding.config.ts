@@ -5,6 +5,6 @@
 export const BRANDING = {
   appName: 'Solaris CRM',
   defaultLogo: 'solaris-logo.svg',
-  loginIllustration: 'soloar.png',
+  loginIllustration: 'assets/soloar.png',
   fallbackLogo: 'solar-3d.jpg',
 } as const;
