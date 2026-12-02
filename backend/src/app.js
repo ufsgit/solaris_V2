@@ -16,11 +16,36 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`);
+  });
+  next();
+});
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-app.use('/api/auth', authRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/company', companyRoutes);
+app.use(
+  '/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(swaggerSpec, {
+    swaggerOptions: {
+      docExpansion: 'none',
+    },
+  })
+);
+
+// Shared routes
+app.use('/api/shared/companyconfig', sharedCompanyConfigRoutes);
+
+// Web routes
+app.use('/api/web/auth', webAuthRoutes);
+app.use('/api/web/dashboard', webDashboardRoutes);
+app.use('/api/web/leads', webLeadsRoutes);
+app.use('/api/web/users', webUsersRoutes);
+
+// Mobile routes
+app.use('/api/mobile/auth', mobileAuthRoutes);
 
 module.exports = app;
