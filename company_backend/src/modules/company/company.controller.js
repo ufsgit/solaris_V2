@@ -4,7 +4,7 @@ const { getCompanyUrlByCode } = require('./company.service');
  * Looks up an active, non-deleted company URL record by company_code.
  */
 async function resolveCompanyUrl(req, res) {
-  const rawCode = req.params?.company_code;
+  const rawCode = req.body?.companyCode ?? req.body?.company_code ?? req.params?.company_code;
   const companyCode = typeof rawCode === 'string' ? rawCode.trim() : '';
 
   if (!companyCode) {

@@ -12,19 +12,28 @@ const swaggerSpec = {
     },
   ],
   paths: {
-    '/api/company/companycode/{company_code}': {
-      get: {
+    '/api/company/companycode': {
+      post: {
         summary: 'Get company URL by company code',
         tags: ['Company'],
-        parameters: [
-          {
-            in: 'path',
-            name: 'company_code',
-            required: true,
-            schema: { type: 'string' },
-            description: 'The unique company code entered by the user',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['companyCode'],
+                properties: {
+                  companyCode: {
+                    type: 'string',
+                    example: 'SOLARIS',
+                    description: 'The unique company code entered by the user',
+                  },
+                },
+              },
+            },
           },
-        ],
+        },
         responses: {
           200: {
             description: 'Active company record found',

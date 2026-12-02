@@ -77,9 +77,9 @@ export class AuthService {
 
   verifyCompanyCode(code: string): Observable<{ data: CompanyInfo; message?: string }> {
     const trimmed = code.trim();
-    const endpoint = `${environment.companyApiUrl}/company/companycode/${encodeURIComponent(trimmed)}`;
+    const endpoint = `${environment.companyApiUrl}/company/companycode`;
 
-    return this.http.get<CompanyUrlApiResponse>(endpoint).pipe(
+    return this.http.post<CompanyUrlApiResponse>(endpoint, { companyCode: trimmed }).pipe(
       map((res) => ({
         data: {
           code: res.data.company_code,

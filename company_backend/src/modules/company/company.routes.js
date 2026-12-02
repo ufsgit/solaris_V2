@@ -3,7 +3,7 @@ const { resolveCompanyUrl } = require('./company.controller');
 
 const router = express.Router();
 
-router.get('/companycode/:company_code', resolveCompanyUrl);
+router.post('/companycode', resolveCompanyUrl);
 
 module.exports = router;
 
