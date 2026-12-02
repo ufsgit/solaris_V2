@@ -135,7 +135,7 @@ export class DashboardService {
     }
 
     return this.api
-      .get<DashboardApiResponse>('/dashboard/summary', params)
+      .get<DashboardApiResponse>('/web/dashboard/summary', params)
       .pipe(map((res) => res.data));
   }
 }

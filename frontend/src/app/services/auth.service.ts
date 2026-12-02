@@ -116,14 +116,22 @@ export class AuthService {
     const baseUrl = companyUrl.replace(/\/+$/, '');
     const apiBase = baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
     const originBase = baseUrl.replace(/\/api$/, '');
-    const endpoint = `${apiBase}/company/branding/${encodeURIComponent(companyCode.trim())}`;
+    const endpoint = `${apiBase}/shared/companyconfig`;
 
     this.http
-      .get<{ success: boolean; data?: { company_name?: string; company_logo?: string | null } }>(endpoint)
+      .get<{
+        success: boolean;
+        data?: {
+          companyName?: string;
+          companyLogo?: string | null;
+          company_name?: string;
+          company_logo?: string | null;
+        };
+      }>(endpoint)
       .subscribe({
         next: (res) => {
-          const name = res?.data?.company_name ?? null;
-          const rawLogo = res?.data?.company_logo ?? null;
+          const name = res?.data?.companyName ?? res?.data?.company_name ?? null;
+          const rawLogo = res?.data?.companyLogo ?? res?.data?.company_logo ?? null;
           const logoUrl =
             rawLogo && rawLogo.startsWith('/') ? `${originBase}${rawLogo}` : rawLogo;
 
@@ -182,7 +190,7 @@ export class AuthService {
     }
 
     return this.api
-      .post<{ data: LoginResponse; message?: string }>('/auth/web_login', payload)
+      .post<{ data: LoginResponse; message?: string }>('/web/auth/web_login', payload)
       .pipe(
         tap((res) => {
           if (res?.data?.token) {

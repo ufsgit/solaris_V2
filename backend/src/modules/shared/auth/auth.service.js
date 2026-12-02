@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { pool } = require('../../../db');
+const { pool } = require('../../../../db');
 
 const TOKEN_SECRET = process.env.JWT_SECRET || 'solaris-v2-dev-secret';
 

@@ -1,4 +1,4 @@
-const { getDashboardSummary } = require('./dashboard.service');
+const { getDashboardSummary } = require('../../shared/dashboard/dashboard.service');
 
 /**
  * GET /api/dashboard/summary

@@ -1,4 +1,4 @@
-const { pool } = require('../../../db');
+const { pool } = require('../../../../db');
 
 const VALID_PERIODS = new Set(['7d', '30d', '90d', 'all']);
 

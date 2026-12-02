@@ -1,4 +1,4 @@
-const usersService = require('./users.service');
+const usersService = require('../../shared/users/users.service');
 
 async function getUsers(req, res) {
   try {

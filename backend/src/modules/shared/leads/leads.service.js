@@ -1,4 +1,4 @@
-const { pool } = require('../../../db');
+const { pool } = require('../../../../db');
 
 function formatDateAdded(value) {
   if (!value) return '';

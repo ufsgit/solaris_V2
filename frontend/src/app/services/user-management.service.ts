@@ -44,23 +44,23 @@ export class UserManagementService {
   private readonly api = inject(ApiService);
 
   getUsers(): Observable<ApiResponse<ManagedUser[]>> {
-    return this.api.get<ApiResponse<ManagedUser[]>>('/users');
+    return this.api.get<ApiResponse<ManagedUser[]>>('/web/users');
   }
 
   getUserById(userId: number | string): Observable<ApiResponse<ManagedUser>> {
-    return this.api.get<ApiResponse<ManagedUser>>(`/users/${userId}`);
+    return this.api.get<ApiResponse<ManagedUser>>(`/web/users/${userId}`);
   }
 
   getUserPermissions(
     userId: number | string
   ): Observable<ApiResponse<UserPermissionsResponse>> {
     return this.api.get<ApiResponse<UserPermissionsResponse>>(
-      `/users/${userId}/permissions`
+      `/web/users/${userId}/permissions`
     );
   }
 
   getLookups(): Observable<ApiResponse<UserLookupsData>> {
-    return this.api.get<ApiResponse<UserLookupsData>>('/users/lookups');
+    return this.api.get<ApiResponse<UserLookupsData>>('/web/users/lookups');
   }
 
   /**
@@ -68,25 +68,25 @@ export class UserManagementService {
    * and the role filter pill counts.
    */
   getUserSummary(): Observable<ApiResponse<UserSummaryData>> {
-    return this.api.get<ApiResponse<UserSummaryData>>('/users/summary');
+    return this.api.get<ApiResponse<UserSummaryData>>('/web/users/summary');
   }
 
   createUser(payload: SaveUserPayload): Observable<ApiResponse<ManagedUser>> {
-    return this.api.post<ApiResponse<ManagedUser>>('/users', payload);
+    return this.api.post<ApiResponse<ManagedUser>>('/web/users', payload);
   }
 
   updateUser(
     userId: number | string,
     payload: SaveUserPayload
   ): Observable<ApiResponse<ManagedUser>> {
-    return this.api.put<ApiResponse<ManagedUser>>(`/users/${userId}`, payload);
+    return this.api.put<ApiResponse<ManagedUser>>(`/web/users/${userId}`, payload);
   }
 
   updateUserStatus(
     userId: number | string,
     status: UserStatus
   ): Observable<ApiResponse<ManagedUser>> {
-    return this.api.patch<ApiResponse<ManagedUser>>(`/users/${userId}/status`, {
+    return this.api.patch<ApiResponse<ManagedUser>>(`/web/users/${userId}/status`, {
       status,
     });
   }
@@ -96,14 +96,14 @@ export class UserManagementService {
     menuPermissions: MenuPermissionsMap
   ): Observable<ApiResponse<UserPermissionsResponse>> {
     return this.api.put<ApiResponse<UserPermissionsResponse>>(
-      `/users/${userId}/permissions`,
+      `/web/users/${userId}/permissions`,
       { menuPermissions }
     );
   }
 
   deleteUser(userId: number | string): Observable<{ success: boolean; message?: string }> {
     return this.api.delete<{ success: boolean; message?: string }>(
-      `/users/${userId}`
+      `/web/users/${userId}`
     );
   }
 }

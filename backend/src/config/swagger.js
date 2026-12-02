@@ -11,6 +11,11 @@ const swaggerSpec = {
       description: 'Local server',
     },
   ],
+  tags: [
+    { name: 'Shared', description: 'Shared / common endpoints' },
+    { name: 'Web', description: 'Web application endpoints (/api/web/*)' },
+    { name: 'Mobile', description: 'Mobile application endpoints (/api/mobile/*)' },
+  ],
   components: {
     schemas: {
       LoginRequest: {
@@ -70,9 +75,9 @@ const swaggerSpec = {
     },
   },
   paths: {
-    '/api/auth/web_login': {
+    '/api/web/auth/web_login': {
       post: {
-        tags: ['Auth'],
+        tags: ['Web'],
         summary: 'Web Login',
         description: 'Authenticates an active, non-deleted user for web login using the web_login stored procedure.',
         requestBody: {
@@ -119,9 +124,9 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/auth/mobile_login': {
+    '/api/mobile/auth/mobile_login': {
       post: {
-        tags: ['Auth'],
+        tags: ['Mobile'],
         summary: 'Mobile Login',
         description: 'Authenticates an active, non-deleted user with app login enabled using the mobile_login stored procedure.',
         requestBody: {
@@ -168,9 +173,29 @@ const swaggerSpec = {
         },
       },
     },
+    '/api/shared/companyconfig': {
+      get: {
+        tags: ['Shared'],
+        summary: 'Get Company Config',
+        description: 'Returns company name and company logo path from backend environment configuration.',
+        responses: {
+          200: {
+            description: 'Company config loaded',
+          },
+          500: {
+            description: 'Server error',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
     '/api/dashboard/summary': {
       get: {
-        tags: ['Dashboard'],
+        tags: ['Shared'],
         summary: 'Dashboard Summary',
         description: 'Aggregates KPIs, counts, time-series, and status breakdowns from leads, lead_followups, status, status_types, and status_view_types.',
         parameters: [

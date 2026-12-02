@@ -5,7 +5,7 @@ const {
   createLead,
   updateLead,
   deleteLead,
-} = require('./leads.service');
+} = require('../../shared/leads/leads.service');
 
 function sanitizeLeadPayload(body = {}) {
   const rawPhone =
