@@ -512,7 +512,6 @@ export class LoginComponent implements OnInit {
       .subscribe({
         next: (res) => {
           void this.alertService.success(res?.message || 'Login successful.');
-          void this.router.navigate(['/dashboard']);
         },
         error: () => {
           // Global error alert is handled by ApiService

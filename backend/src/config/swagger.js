@@ -11,7 +11,164 @@ const swaggerSpec = {
       description: 'Local server',
     },
   ],
-  paths: {},
+  components: {
+    schemas: {
+      LoginRequest: {
+        type: 'object',
+        required: ['username', 'password'],
+        properties: {
+          username: {
+            type: 'string',
+            example: 'adm',
+          },
+          password: {
+            type: 'string',
+            format: 'password',
+            example: '123456',
+          },
+          companyCode: {
+            type: 'string',
+            example: 'SOLARIS',
+          },
+        },
+      },
+      LoginSuccessResponse: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: true },
+          message: { type: 'string', example: 'Login successful.' },
+          data: {
+            type: 'object',
+            properties: {
+              token: { type: 'string' },
+              user: {
+                type: 'object',
+                properties: {
+                  id: { type: 'integer', example: 1 },
+                  username: { type: 'string', example: 'adm' },
+                  userName: { type: 'string', example: 'Admin User' },
+                  email: { type: 'string', nullable: true, example: 'admin@solaris.com' },
+                  companyId: { type: 'integer', example: 1 },
+                  companyName: { type: 'string', example: 'Solaris Energy Pvt Ltd' },
+                  companyCode: { type: 'string', example: 'SOLARIS' },
+                  branchName: { type: 'string', example: 'Head Office' },
+                  departmentName: { type: 'string', example: 'Administration' },
+                  role: { type: 'string', example: 'Admin' },
+                },
+              },
+            },
+          },
+        },
+      },
+      ErrorResponse: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: false },
+          message: { type: 'string', example: 'Invalid username or password.' },
+        },
+      },
+    },
+  },
+  paths: {
+    '/api/auth/web_login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Web Login',
+        description: 'Authenticates an active, non-deleted user for web login using the web_login stored procedure.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/LoginRequest' },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Login successful',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/LoginSuccessResponse' },
+              },
+            },
+          },
+          400: {
+            description: 'Username and password are required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Invalid username or password',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          500: {
+            description: 'Server error',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/api/auth/mobile_login': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Mobile Login',
+        description: 'Authenticates an active, non-deleted user with app login enabled using the mobile_login stored procedure.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/LoginRequest' },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Login successful',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/LoginSuccessResponse' },
+              },
+            },
+          },
+          400: {
+            description: 'Username and password are required',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          401: {
+            description: 'Invalid username, password, or mobile login is not enabled',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          500: {
+            description: 'Server error',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
 };
 
 module.exports = swaggerSpec;

@@ -16,46 +16,18 @@ function createToken(payload) {
 }
 
 /**
- * Authenticates an active, non-deleted user against the solarisv2 MySQL database.
+ * Authenticates a user for web login using the web_login stored procedure.
  */
-async function loginUser({ username, password, companyCode }) {
-  const [rows] = await pool.query(
-    `SELECT
-       u.user_id,
-       u.user_name,
-       u.username,
-       u.password,
-       u.email,
-       u.company_id,
-       u.company_name,
-       u.branch_id,
-       u.branch_name,
-       u.department_id,
-       u.department_name,
-       u.user_type_id,
-       u.user_type_name,
-       u.role_id,
-       u.role_name,
-       c.company_code AS db_company_code
-     FROM users u
-     LEFT JOIN companies c ON c.company_id = u.company_id
-     WHERE u.username = ?
-       AND u.is_active = 1
-       AND u.is_deleted = 0
-     LIMIT 1`,
-    [username]
-  );
+async function webLoginUser({ username, password, companyCode }) {
+  const [results] = await pool.query('CALL web_login(?, ?)', [username, password]);
+  const rows = results[0] || [];
 
   if (rows.length === 0) {
     return null;
   }
 
   const user = rows[0];
-  if (user.password !== password) {
-    return null;
-  }
-
-  const resolvedCompanyCode = companyCode || user.db_company_code || '';
+  const resolvedCompanyCode = companyCode || user.company_code || '';
   const token = createToken({
     sub: user.user_id,
     username: user.username,
@@ -80,4 +52,41 @@ async function loginUser({ username, password, companyCode }) {
   };
 }
 
-module.exports = { loginUser };
+/**
+ * Authenticates a user for mobile login using the mobile_login stored procedure.
+ */
+async function mobileLoginUser({ username, password, companyCode }) {
+  const [results] = await pool.query('CALL mobile_login(?, ?)', [username, password]);
+  const rows = results[0] || [];
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  const user = rows[0];
+  const resolvedCompanyCode = companyCode || user.company_code || '';
+  const token = createToken({
+    sub: user.user_id,
+    username: user.username,
+    companyId: user.company_id,
+    companyCode: resolvedCompanyCode,
+  });
+
+  return {
+    token,
+    user: {
+      id: user.user_id,
+      username: user.username,
+      userName: user.user_name,
+      email: user.email,
+      companyId: user.company_id,
+      companyName: user.company_name,
+      companyCode: resolvedCompanyCode,
+      branchName: user.branch_name,
+      departmentName: user.department_name,
+      role: user.role_name || user.user_type_name,
+    },
+  };
+}
+
+module.exports = { webLoginUser, mobileLoginUser };

@@ -1,4 +1,39 @@
-call solarisv2.sp_generate_test_data(1, 1000);
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `mobile_login`(
+  IN p_username VARCHAR(100),
+  IN p_password VARCHAR(255)
+)
+BEGIN
+  SELECT
+    u.user_id,
+    u.user_name,
+    u.username,
+    u.email,
+    u.phone,
+    u.company_id,
+    u.company_name,
+    u.branch_id,
+    u.branch_name,
+    u.department_id,
+    u.department_name,
+    u.user_type_id,
+    u.user_type_name,
+    u.role_id,
+    u.role_name,
+    u.allow_app_login,
+    u.team_members,
+    u.is_active,
+    u.is_deleted
+  FROM `users` u
+  WHERE u.username = TRIM(p_username)
+    AND u.password = p_password
+    AND u.allow_app_login = 1
+    AND u.is_active = 1
+    AND u.is_deleted = 0
+  LIMIT 1;
+END$$
+DELIMITER ;
+
 DELIMITER $$
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_clear_application_data`(
   IN p_confirm INT
@@ -435,5 +470,40 @@ BEGIN
       v_custom_col_count AS populated_dynamic_custom_columns,
       'Test data generated successfully with valid foreign keys.' AS message;
   END IF;
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `web_login`(
+  IN p_username VARCHAR(100),
+  IN p_password VARCHAR(255)
+)
+BEGIN
+  SELECT
+    u.user_id,
+    u.user_name,
+    u.username,
+    u.email,
+    u.phone,
+    u.company_id,
+    u.company_name,
+    u.branch_id,
+    u.branch_name,
+    u.department_id,
+    u.department_name,
+    u.user_type_id,
+    u.user_type_name,
+    u.role_id,
+    u.role_name,
+    u.allow_app_login,
+    u.team_members,
+    u.is_active,
+    u.is_deleted
+  FROM `users` u
+  WHERE u.username = TRIM(p_username)
+    AND u.password = p_password
+    AND u.is_active = 1
+    AND u.is_deleted = 0
+  LIMIT 1;
 END$$
 DELIMITER ;

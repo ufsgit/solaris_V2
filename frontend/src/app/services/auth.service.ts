@@ -143,7 +143,7 @@ export class AuthService {
     }
 
     return this.api
-      .post<{ data: LoginResponse; message?: string }>('/auth/login', payload)
+      .post<{ data: LoginResponse; message?: string }>('/auth/web_login', payload)
       .pipe(
         tap((res) => {
           if (res?.data?.token) {
