@@ -77,7 +77,7 @@ export class AuthService {
 
   verifyCompanyCode(code: string): Observable<{ data: CompanyInfo; message?: string }> {
     const trimmed = code.trim();
-    const endpoint = `${environment.companyApiUrl}/company/${encodeURIComponent(trimmed)}`;
+    const endpoint = `${environment.companyApiUrl}/company/companycode/${encodeURIComponent(trimmed)}`;
 
     return this.http.get<CompanyUrlApiResponse>(endpoint).pipe(
       map((res) => ({
@@ -96,6 +96,9 @@ export class AuthService {
           res.data.logoUrl ?? null,
           res.data.companyUrl ?? null
         );
+        if (res.data.companyUrl) {
+          this.fetchCompanyBranding(res.data.companyUrl, res.data.code);
+        }
       }),
       catchError((error: HttpErrorResponse) => {
         const message =
@@ -107,6 +110,42 @@ export class AuthService {
         return throwError(() => error);
       })
     );
+  }
+
+  fetchCompanyBranding(companyUrl: string, companyCode: string): void {
+    const baseUrl = companyUrl.replace(/\/+$/, '');
+    const apiBase = baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
+    const originBase = baseUrl.replace(/\/api$/, '');
+    const endpoint = `${apiBase}/company/branding/${encodeURIComponent(companyCode.trim())}`;
+
+    this.http
+      .get<{ success: boolean; data?: { company_name?: string; company_logo?: string | null } }>(endpoint)
+      .subscribe({
+        next: (res) => {
+          const name = res?.data?.company_name ?? null;
+          const rawLogo = res?.data?.company_logo ?? null;
+          const logoUrl =
+            rawLogo && rawLogo.startsWith('/') ? `${originBase}${rawLogo}` : rawLogo;
+
+          this.companyName.set(name);
+          this.companyLogo.set(logoUrl);
+
+          if (name) {
+            sessionStorage.setItem(COMPANY_NAME_STORAGE_KEY, name);
+          } else {
+            sessionStorage.removeItem(COMPANY_NAME_STORAGE_KEY);
+          }
+
+          if (logoUrl) {
+            sessionStorage.setItem(COMPANY_LOGO_STORAGE_KEY, logoUrl);
+          } else {
+            sessionStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
+          }
+        },
+        error: () => {
+          // Branding is optional; keep fallback UI if unavailable
+        },
+      });
   }
 
   login(payload: LoginPayload): Observable<{ data: LoginResponse; message?: string }> {

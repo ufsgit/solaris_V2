@@ -12,7 +12,7 @@ const swaggerSpec = {
     },
   ],
   paths: {
-    '/api/company/{company_code}': {
+    '/api/company/companycode/{company_code}': {
       get: {
         summary: 'Get company URL by company code',
         tags: ['Company'],

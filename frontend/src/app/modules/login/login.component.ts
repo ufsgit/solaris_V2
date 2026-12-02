@@ -441,8 +441,12 @@ export class LoginComponent implements OnInit {
 
   ngOnInit(): void {
     const existingCode = this.companyCode();
+    const existingUrl = this.authService.companyUrl();
     if (existingCode) {
       this.companyCodeInput = existingCode;
+      if (existingUrl) {
+        this.authService.fetchCompanyBranding(existingUrl, existingCode);
+      }
     }
     const startInLogin = this.router.url.startsWith('/login') && !!existingCode;
     this.setCompanyMode(!startInLogin);
@@ -450,7 +454,7 @@ export class LoginComponent implements OnInit {
 
   setCompanyMode(active: boolean): void {
     this.isCompanyMode.set(active);
-    this.location.replaceState(active ? '/company-code' : '/login');
+    this.location.replaceState(active ? '/companycode' : '/login');
   }
 
   onSocialClick(provider: string): void {

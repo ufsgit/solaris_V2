@@ -30,8 +30,6 @@ async function resolveCompanyUrl(req, res) {
         companyurl_id: company.companyurl_id,
         company_code: company.company_code,
         company_url: company.company_url,
-        company_name: company.company_name ?? null,
-        company_logo: company.company_logo ?? null,
       },
     });
   } catch (error) {
