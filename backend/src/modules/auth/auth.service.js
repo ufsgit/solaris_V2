@@ -19,7 +19,7 @@ function createToken(payload) {
  * Authenticates a user for web login using the web_login stored procedure.
  */
 async function webLoginUser({ username, password, companyCode }) {
-  const [results] = await pool.query('CALL web_login(?, ?)', [username, password]);
+  const [results] = await pool.query('CALL login_web(?, ?)', [username, password]);
   const rows = results[0] || [];
 
   if (rows.length === 0) {
@@ -56,7 +56,7 @@ async function webLoginUser({ username, password, companyCode }) {
  * Authenticates a user for mobile login using the mobile_login stored procedure.
  */
 async function mobileLoginUser({ username, password, companyCode }) {
-  const [results] = await pool.query('CALL mobile_login(?, ?)', [username, password]);
+  const [results] = await pool.query('CALL login_mobile(?, ?)', [username, password]);
   const rows = results[0] || [];
 
   if (rows.length === 0) {
