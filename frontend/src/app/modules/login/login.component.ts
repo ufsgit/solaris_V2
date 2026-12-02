@@ -377,18 +377,18 @@ import { AuthService } from '../../services/auth.service';
       .toggle-panel.toggle-left { left: 0; transition-delay: 1.2s; }
       .auth-card.active .toggle-panel.toggle-left { left: -50%; transition-delay: 0.6s; }
       .toggle-panel.toggle-right {
-        left: -50%;
+        left: -250%;
         right: auto;
         padding: 0;
         overflow: hidden;
         border-radius: 150px 0 0 150px;
-        transition: left 1.1s ease-in-out;
-        transition-delay: 0.2s;
+        transition: left 1.8s ease-in-out;
+        transition-delay: 0s;
       }
       .auth-card.active .toggle-panel.toggle-right {
         left: 50%;
         right: auto;
-        transition-delay: 0.9s;
+        transition-delay: 0s;
       }
 
       .outline-btn {
