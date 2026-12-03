@@ -1,8 +1,8 @@
--- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
+-- MySQL dump 10.13  Distrib 8.0.45, for Win64 (x86_64)
 --
--- Host: 127.0.0.1    Database: solarisv2
+-- Host: localhost    Database: solarisv2
 -- ------------------------------------------------------
--- Server version	8.0.46
+-- Server version	8.0.45
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -152,6 +152,34 @@ INSERT INTO `countries` VALUES (1,'Country 1','C1','+91',1,0),(2,'Country 2','C2
 UNLOCK TABLES;
 
 --
+-- Table structure for table `custom_field_options`
+--
+
+DROP TABLE IF EXISTS `custom_field_options`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `custom_field_options` (
+  `option_id` int NOT NULL AUTO_INCREMENT,
+  `field_id` int NOT NULL,
+  `option_label` varchar(255) NOT NULL,
+  `sort_order` int NOT NULL DEFAULT '0',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`option_id`),
+  KEY `idx_custom_field_options_field_id` (`field_id`),
+  CONSTRAINT `fk_custom_field_options_field` FOREIGN KEY (`field_id`) REFERENCES `custom_fields` (`field_id`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `custom_field_options`
+--
+
+LOCK TABLES `custom_field_options` WRITE;
+/*!40000 ALTER TABLE `custom_field_options` DISABLE KEYS */;
+/*!40000 ALTER TABLE `custom_field_options` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `custom_field_sections`
 --
 
@@ -161,6 +189,7 @@ DROP TABLE IF EXISTS `custom_field_sections`;
 CREATE TABLE `custom_field_sections` (
   `section_id` int NOT NULL AUTO_INCREMENT,
   `section_name` varchar(150) NOT NULL,
+  `sort_order` int NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`section_id`)
@@ -173,7 +202,7 @@ CREATE TABLE `custom_field_sections` (
 
 LOCK TABLES `custom_field_sections` WRITE;
 /*!40000 ALTER TABLE `custom_field_sections` DISABLE KEYS */;
-INSERT INTO `custom_field_sections` VALUES (1,'Section 1',1,0),(2,'Section 2',1,0),(3,'Section 3',1,0),(4,'Section 4',1,0),(5,'Section 5',1,0),(6,'Section 6',1,0),(7,'Section 7',1,0),(8,'Section 8',1,0),(9,'Section 9',1,0),(10,'Section 10',1,0),(11,'Section 11',1,0),(12,'Section 12',1,0),(13,'Section 13',1,0),(14,'Section 14',1,0),(15,'Section 15',1,0),(16,'Section 16',1,0),(17,'Section 17',1,0),(18,'Section 18',1,0),(19,'Section 19',1,0),(20,'Section 20',1,0);
+INSERT INTO `custom_field_sections` VALUES (1,'Section 1',0,1,0),(2,'Section 2',0,1,0),(3,'Section 3',0,1,0),(4,'Section 4',0,1,0),(5,'Section 5',0,1,0),(6,'Section 6',0,1,0),(7,'Section 7',0,1,0),(8,'Section 8',0,1,0),(9,'Section 9',0,1,0),(10,'Section 10',0,1,0),(11,'Section 11',0,1,0),(12,'Section 12',0,1,0),(13,'Section 13',0,1,0),(14,'Section 14',0,1,0),(15,'Section 15',0,1,0),(16,'Section 16',0,1,0),(17,'Section 17',0,1,0),(18,'Section 18',0,1,0),(19,'Section 19',0,1,0),(20,'Section 20',0,1,0);
 /*!40000 ALTER TABLE `custom_field_sections` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -189,8 +218,8 @@ CREATE TABLE `custom_fields` (
   `field_name` varchar(150) NOT NULL,
   `field_label` varchar(150) NOT NULL,
   `field_type` varchar(50) NOT NULL,
-  `field_options` json DEFAULT NULL,
   `section_id` int NOT NULL,
+  `sort_order` int NOT NULL DEFAULT '0',
   `is_required` tinyint(1) NOT NULL DEFAULT '0',
   `is_duplicate_check` tinyint(1) NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
@@ -208,7 +237,7 @@ CREATE TABLE `custom_fields` (
 
 LOCK TABLES `custom_fields` WRITE;
 /*!40000 ALTER TABLE `custom_fields` DISABLE KEYS */;
-INSERT INTO `custom_fields` VALUES (1,'field_1','Field 1','text',NULL,1,0,0,1,0),(2,'field_2','Field 2','text',NULL,2,0,0,1,0),(3,'field_3','Field 3','text',NULL,3,0,0,1,0),(4,'field_4','Field 4','text',NULL,4,0,0,1,0),(5,'field_5','Field 5','text',NULL,5,0,0,1,0),(6,'field_6','Field 6','text',NULL,6,0,0,1,0),(7,'field_7','Field 7','text',NULL,7,0,0,1,0),(8,'field_8','Field 8','text',NULL,8,0,0,1,0),(9,'field_9','Field 9','text',NULL,9,0,0,1,0),(10,'field_10','Field 10','text',NULL,10,0,0,1,0),(11,'field_11','Field 11','text',NULL,11,0,0,1,0),(12,'field_12','Field 12','text',NULL,12,0,0,1,0),(13,'field_13','Field 13','text',NULL,13,0,0,1,0),(14,'field_14','Field 14','text',NULL,14,0,0,1,0),(15,'field_15','Field 15','text',NULL,15,0,0,1,0),(16,'field_16','Field 16','text',NULL,16,0,0,1,0),(17,'field_17','Field 17','text',NULL,17,0,0,1,0),(18,'field_18','Field 18','text',NULL,18,0,0,1,0),(19,'field_19','Field 19','text',NULL,19,0,0,1,0),(20,'field_20','Field 20','text',NULL,20,0,0,1,0);
+INSERT INTO `custom_fields` VALUES (1,'field_1','Field 1','text',1,0,0,0,1,0),(2,'field_2','Field 2','text',2,0,0,0,1,0),(3,'field_3','Field 3','text',3,0,0,0,1,0),(4,'field_4','Field 4','text',4,0,0,0,1,0),(5,'field_5','Field 5','text',5,0,0,0,1,0),(6,'field_6','Field 6','text',6,0,0,0,1,0),(7,'field_7','Field 7','text',7,0,0,0,1,0),(8,'field_8','Field 8','text',8,0,0,0,1,0),(9,'field_9','Field 9','text',9,0,0,0,1,0),(10,'field_10','Field 10','text',10,0,0,0,1,0),(11,'field_11','Field 11','text',11,0,0,0,1,0),(12,'field_12','Field 12','text',12,0,0,0,1,0),(13,'field_13','Field 13','text',13,0,0,0,1,0),(14,'field_14','Field 14','text',14,0,0,0,1,0),(15,'field_15','Field 15','text',15,0,0,0,1,0),(16,'field_16','Field 16','text',16,0,0,0,1,0),(17,'field_17','Field 17','text',17,0,0,0,1,0),(18,'field_18','Field 18','text',18,0,0,0,1,0),(19,'field_19','Field 19','text',19,0,0,0,1,0),(20,'field_20','Field 20','text',20,0,0,0,1,0);
 /*!40000 ALTER TABLE `custom_fields` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -825,4 +854,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-02 13:05:13
+-- Dump completed on 2026-12-03 11:09:11
