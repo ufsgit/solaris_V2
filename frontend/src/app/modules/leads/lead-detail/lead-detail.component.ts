@@ -5,11 +5,23 @@ import { finalize } from 'rxjs';
 import { AlertService } from '../../../services/alert.service';
 import { Lead } from '../lead.model';
 import { LeadService } from '../lead.service';
+import { LeadDocumentsTabComponent } from './tabs/lead-documents-tab/lead-documents-tab.component';
+import { LeadProfileTabComponent } from './tabs/lead-profile-tab/lead-profile-tab.component';
+import { LeadTasksTabComponent } from './tabs/lead-tasks-tab/lead-tasks-tab.component';
+import { LeadTimelineTabComponent } from './tabs/lead-timeline-tab/lead-timeline-tab.component';
+
+export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
 
 @Component({
   selector: 'app-lead-detail',
   standalone: true,
-  imports: [CommonModule],
+  imports: [
+    CommonModule,
+    LeadProfileTabComponent,
+    LeadTimelineTabComponent,
+    LeadDocumentsTabComponent,
+    LeadTasksTabComponent,
+  ],
   template: `
     @if (lead(); as current) {
       <div class="detail-page">
@@ -26,7 +38,7 @@ import { LeadService } from '../lead.service';
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.86 19.86 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.86 19.86 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" />
                   </svg>
-                  <span>{{ current.phoneNumber }}</span>
+                  <span>{{ current.countryCode ? current.countryCode + ' ' : '' }}{{ current.phoneNumber }}</span>
                 </div>
               </div>
             </div>
@@ -59,71 +71,77 @@ import { LeadService } from '../lead.service';
           </div>
 
           <nav class="tabs-bar" aria-label="Lead sections">
-            <button type="button" class="tab-item active">
-              Profile
+            <button
+              type="button"
+              class="tab-item"
+              [class.active]="activeTab() === 'profile'"
+              (click)="activeTab.set('profile')"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span>Profile</span>
+            </button>
+
+            <button
+              type="button"
+              class="tab-item"
+              [class.active]="activeTab() === 'timeline'"
+              (click)="activeTab.set('timeline')"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <span>Timeline</span>
+            </button>
+
+            <button
+              type="button"
+              class="tab-item"
+              [class.active]="activeTab() === 'documents'"
+              (click)="activeTab.set('documents')"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
+              <span>Documents</span>
+            </button>
+
+            <button
+              type="button"
+              class="tab-item"
+              [class.active]="activeTab() === 'tasks'"
+              (click)="activeTab.set('tasks')"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <span>Tasks</span>
+              @if (current.followUpDate || current.isFollow) {
+                <span class="tab-count">1</span>
+              }
             </button>
           </nav>
         </header>
 
         <main class="detail-body">
-          <section class="info-card">
-            <div class="profile-head">
-              <div class="profile-icon-box">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="16" rx="2" />
-                  <circle cx="9" cy="10" r="2" />
-                  <path d="M15 9h3" />
-                  <path d="M15 13h3" />
-                  <path d="M6 16c1-2 5-2 6 0" />
-                </svg>
-              </div>
-              <div>
-                <h2>Lead Basic Profile</h2>
-                <p class="card-sub">Lead background, pipeline summary, and consultation notes</p>
-              </div>
-            </div>
-
-            <div class="priority-tag">{{ current.priority }}</div>
-
-            <div class="kv-grid">
-              <div class="kv-item">
-                <span class="kv-label">ASSIGNEE / AGENT :</span>
-                <span class="kv-value">{{ current.assignedTo }}</span>
-              </div>
-              <div class="kv-item">
-                <span class="kv-label">DUE DATE :</span>
-                <span class="kv-value">{{ current.dateAdded }}</span>
-              </div>
-              <div class="kv-item">
-                <span class="kv-label">LEAD STATUS :</span>
-                <span class="kv-value">{{ current.statusName }}</span>
-              </div>
-              <div class="kv-item">
-                <span class="kv-label">LEAD ID :</span>
-                <span class="kv-value">{{ current.leadCode }}</span>
-              </div>
-              <div class="kv-item">
-                <span class="kv-label">PHONE :</span>
-                <span class="kv-value">{{ current.countryCode ? current.countryCode + ' ' : '' }}{{ current.phoneNumber }}</span>
-              </div>
-              <div class="kv-item">
-                <span class="kv-label">EMAIL :</span>
-                <span class="kv-value">{{ current.email || 'No mail' }}</span>
-              </div>
-              <div class="kv-item">
-                <span class="kv-label">ENQUIRY FOR :</span>
-                <span class="kv-value">{{ current.enquiryFor || '-' }}</span>
-              </div>
-              <div class="kv-item">
-                <span class="kv-label">BRANCH / DEPT :</span>
-                <span class="kv-value">{{ current.branchName || '-' }}{{ current.departmentName ? ' / ' + current.departmentName : '' }}</span>
-              </div>
-              <div class="kv-item full-row">
-                <span class="kv-label">ADDRESS :</span>
-                <span class="kv-value">{{ current.address || 'No address added' }}</span>
-              </div>
-            </div>
-          </section>
+          @switch (activeTab()) {
+            @case ('profile') {
+              <app-lead-profile-tab [lead]="current"></app-lead-profile-tab>
+            }
+            @case ('timeline') {
+              <app-lead-timeline-tab [lead]="current"></app-lead-timeline-tab>
+            }
+            @case ('documents') {
+              <app-lead-documents-tab [lead]="current"></app-lead-documents-tab>
+            }
+            @case ('tasks') {
+              <app-lead-tasks-tab [lead]="current"></app-lead-tasks-tab>
+            }
+          }
         </main>
 
         @if (confirmDeleteOpen()) {
@@ -177,21 +195,21 @@ import { LeadService } from '../lead.service';
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        padding: 1rem 1.75rem;
+        padding: 0.9rem 1.75rem;
         flex-wrap: wrap;
       }
       .lead-identity {
         display: flex;
         align-items: center;
-        gap: 0.9rem;
+        gap: 0.85rem;
       }
       .lead-avatar {
-        width: 44px;
-        height: 44px;
+        width: 42px;
+        height: 42px;
         border-radius: 10px;
         background: #4f46e5;
         color: #ffffff;
-        font-size: 1.15rem;
+        font-size: 1.1rem;
         font-weight: 700;
         display: flex;
         align-items: center;
@@ -205,15 +223,15 @@ import { LeadService } from '../lead.service';
       }
       .name-row h1 {
         margin: 0;
-        font-size: 1.05rem;
+        font-size: 1.02rem;
         font-weight: 700;
       }
       .role-pill {
         background: #eef2ff;
         color: #4f46e5;
-        font-size: 0.72rem;
+        font-size: 0.68rem;
         font-weight: 600;
-        padding: 0.15rem 0.5rem;
+        padding: 0.12rem 0.48rem;
         border-radius: 6px;
       }
       .phone-row {
@@ -221,27 +239,26 @@ import { LeadService } from '../lead.service';
         align-items: center;
         gap: 0.35rem;
         margin-top: 0.2rem;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         color: #64748b;
       }
       .phone-row svg,
-      .header-actions svg,
-      .card-title-row svg {
+      .header-actions svg {
         width: 14px;
         height: 14px;
       }
       .header-actions {
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: 0.55rem;
       }
       .btn-edit,
       .btn-delete,
       .btn-cancel {
-        height: 34px;
-        padding: 0 0.9rem;
+        height: 33px;
+        padding: 0 0.85rem;
         border-radius: 7px;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 600;
         display: inline-flex;
         align-items: center;
@@ -267,154 +284,50 @@ import { LeadService } from '../lead.service';
         background: #fee2e2;
       }
       .tabs-bar {
-        display: flex;
-        align-items: center;
-        gap: 0.25rem;
-        padding: 0 1.75rem;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         border-top: 1px solid #f1f5f9;
-        overflow-x: auto;
+        padding: 0 1.75rem;
       }
       .tab-item {
         background: transparent;
         border: none;
         border-bottom: 2px solid transparent;
-        padding: 0.7rem 1rem;
-        font-size: 0.8rem;
+        padding: 0.72rem 0.75rem;
+        font-size: 0.78rem;
         font-weight: 500;
         color: #64748b;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
         cursor: pointer;
         white-space: nowrap;
       }
+      .tab-item svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
       .tab-item:hover {
         color: #0f172a;
+        background: #f8fafc;
       }
       .tab-item.active {
         color: #4f46e5;
         font-weight: 600;
         border-bottom-color: #4f46e5;
       }
-      .detail-body {
-        padding: 1.5rem 1.75rem;
-        display: flex;
-        flex-direction: column;
-        gap: 1.15rem;
-      }
-      .info-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 1.35rem 1.5rem;
-      }
-      .card-title-row {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: #475569;
-        margin-bottom: 0.75rem;
-      }
-      .card-title-row h2,
-      .profile-head h2 {
-        margin: 0;
-        font-size: 0.92rem;
-        font-weight: 700;
-        color: #0f172a;
-      }
-      .priority-tag {
-        font-size: 0.76rem;
-        font-weight: 600;
-        color: #334155;
-        margin-bottom: 0.65rem;
-      }
-      .kv-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0 2.5rem;
-      }
-      .kv-item {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-        padding: 0.65rem 0;
-        border-bottom: 1px solid #f1f5f9;
-        font-size: 0.8rem;
-      }
-      .full-row {
-        grid-column: 1 / -1;
-        border-bottom: none;
-      }
-      .kv-label {
-        font-size: 0.7rem;
-        font-weight: 600;
-        color: #64748b;
-        letter-spacing: 0.03em;
-      }
-      .kv-value {
-        font-weight: 600;
-        color: #0f172a;
-      }
-      .profile-head {
-        display: flex;
-        align-items: center;
-        gap: 0.85rem;
-        margin-bottom: 1rem;
-      }
-      .profile-icon-box {
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
+      .tab-count {
         background: #eef2ff;
         color: #4f46e5;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .profile-icon-box svg {
-        width: 18px;
-        height: 18px;
-      }
-      .card-sub {
-        margin: 0.15rem 0 0;
-        font-size: 0.76rem;
-        color: #64748b;
-      }
-      .empty-summary-box {
-        border: 1px dashed #cbd5e1;
-        border-radius: 8px;
-        background: #f8fafc;
-        padding: 2rem 1rem;
-        text-align: center;
-      }
-      .doc-circle {
-        width: 38px;
-        height: 38px;
-        margin: 0 auto 0.65rem;
+        font-size: 0.66rem;
+        font-weight: 700;
+        padding: 0.08rem 0.42rem;
         border-radius: 9999px;
-        background: #e0e7ff;
-        color: #4f46e5;
-        display: flex;
-        align-items: center;
-        justify-content: center;
       }
-      .doc-circle svg {
-        width: 18px;
-        height: 18px;
-      }
-      .empty-title {
-        margin: 0;
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: #1e293b;
-      }
-      .empty-sub {
-        margin: 0.25rem 0 0;
-        font-size: 0.76rem;
-        color: #64748b;
-      }
-      .summary-notes {
-        margin: 0;
-        font-size: 0.86rem;
-        color: #1e293b;
-        text-align: left;
+      .detail-body {
+        padding: 1.25rem 1.75rem;
       }
       .confirm-backdrop {
         position: fixed;
@@ -436,12 +349,12 @@ import { LeadService } from '../lead.service';
       }
       .confirm-dialog h3 {
         margin: 0 0 0.5rem;
-        font-size: 1.05rem;
+        font-size: 1.02rem;
         font-weight: 700;
       }
       .confirm-dialog p {
         margin: 0 0 1.25rem;
-        font-size: 0.88rem;
+        font-size: 0.86rem;
         color: #475569;
       }
       .confirm-actions {
@@ -450,13 +363,13 @@ import { LeadService } from '../lead.service';
         gap: 0.6rem;
       }
       .btn-delete-solid {
-        height: 34px;
+        height: 33px;
         padding: 0 0.95rem;
         border-radius: 7px;
         border: none;
         background: #dc2626;
         color: #ffffff;
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 600;
         cursor: pointer;
       }
@@ -464,11 +377,15 @@ import { LeadService } from '../lead.service';
         background: #b91c1c;
       }
       @media (max-width: 768px) {
-        .kv-grid {
-          grid-template-columns: 1fr;
+        .tabs-bar {
+          display: flex;
+          overflow-x: auto;
+          padding: 0 1rem;
+        }
+        .tab-item {
+          flex: 1 0 auto;
         }
         .header-inner,
-        .tabs-bar,
         .detail-body {
           padding-left: 1rem;
           padding-right: 1rem;
@@ -483,6 +400,7 @@ export class LeadDetailComponent implements OnInit {
   private readonly leadService = inject(LeadService);
   private readonly alertService = inject(AlertService);
 
+  readonly activeTab = signal<LeadDetailTab>('profile');
   readonly lead = signal<Lead | undefined>(undefined);
   readonly confirmDeleteOpen = signal(false);
   readonly deleting = signal(false);

@@ -61,5 +61,24 @@ export const routes: Routes = [
         (m) => m.CompanyManagementComponent
       ),
   },
+  {
+    path: 'status',
+    loadComponent: () =>
+      import('./modules/status/status.component').then((m) => m.StatusComponent),
+  },
+  {
+    path: 'departments',
+    loadComponent: () =>
+      import('./modules/departments/department-list/department-list.component').then(
+        (m) => m.DepartmentListComponent
+      ),
+  },
+  {
+    path: 'departments/:id/custom-fields',
+    loadComponent: () =>
+      import('./modules/departments/department-custom-fields/department-custom-fields.component').then(
+        (m) => m.DepartmentCustomFieldsComponent
+      ),
+  },
   { path: '**', redirectTo: 'company-code' },
 ];

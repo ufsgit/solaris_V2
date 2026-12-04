@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../services/alert.service';
 import { LeadPriority, LeadStatus } from '../lead.model';
@@ -10,345 +10,401 @@ import { LeadService } from '../lead.service';
 @Component({
   selector: 'app-add-lead',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   template: `
-    <div class="full-page">
-      <header class="page-header">
-        <a routerLink="/leads" class="back-link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M19 12H5" />
-            <path d="m12 19-7-7 7-7" />
-          </svg>
-          <span>Back to Lead Management</span>
-        </a>
-
-        <div class="header-text">
+    <div class="lead-editor-page">
+      <header class="top-bar">
+        <div class="identity-group">
+          <div class="lead-badge-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <circle cx="9" cy="10" r="2" />
+              <path d="M15 9h3" />
+              <path d="M15 13h3" />
+              <path d="M6 16c1-2 5-2 6 0" />
+            </svg>
+          </div>
           <h1>{{ isEditMode() ? 'Edit Lead' : 'Add New Lead' }}</h1>
         </div>
+
+        <button
+          type="button"
+          class="close-btn"
+          [disabled]="saving()"
+          (click)="onCancel()"
+          aria-label="Close and return to Lead List"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
       </header>
 
       <form (ngSubmit)="onSubmit()" novalidate class="lead-form">
-        <section class="form-section">
-          <h2 class="section-title">Basic Details</h2>
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="lead_name">Lead Name <span class="req">*</span></label>
-              <input
-                id="lead_name"
-                name="lead_name"
-                type="text"
-                [class.has-error]="submitted() && !leadName.trim()"
-                placeholder="Enter lead name"
-                [(ngModel)]="leadName"
-                required
-              />
-              @if (submitted() && !leadName.trim()) {
-                <span class="error-text">Lead name is required.</span>
-              }
+        <div class="sections-wrap">
+          <section class="section-card">
+            <div class="section-banner">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.33 0-8 1.67-8 5v1h16v-1c0-3.33-4.67-5-8-5Z" />
+              </svg>
+              <h2>Basic Details</h2>
             </div>
 
-            <div class="form-field">
-              <label for="country_code">Country Code</label>
-              <input
-                id="country_code"
-                name="country_code"
-                type="text"
-                list="countryCodeOptions"
-                placeholder="e.g. +91"
-                [(ngModel)]="countryCode"
-              />
-              <datalist id="countryCodeOptions">
-                @for (c of countryOptions(); track c.name + c.phoneCode) {
-                  <option [value]="c.phoneCode">{{ c.name }} ({{ c.phoneCode }})</option>
-                }
-              </datalist>
-            </div>
-
-            <div class="form-field">
-              <label for="phone">Phone Number <span class="req">*</span></label>
-              <input
-                id="phone"
-                name="phone"
-                type="tel"
-                [class.has-error]="submitted() && !phone.trim()"
-                placeholder="Enter phone number"
-                [(ngModel)]="phone"
-                required
-              />
-              @if (submitted() && !phone.trim()) {
-                <span class="error-text">Phone number is required.</span>
-              }
-            </div>
-
-            <div class="form-field">
-              <label for="email">Email Address</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="Enter email address"
-                [(ngModel)]="email"
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="status_name">Status</label>
-              <select id="status_name" name="status_name" [(ngModel)]="statusName">
-                <option value="">Select Status</option>
-                @for (status of statusOptions(); track status) {
-                  <option [value]="status">{{ status }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="status_type_name">Status Type</label>
-              <select id="status_type_name" name="status_type_name" [(ngModel)]="statusTypeName">
-                <option value="">Select Status Type</option>
-                @for (st of statusTypeOptions(); track st) {
-                  <option [value]="st">{{ st }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="priority_name">Priority</label>
-              <select id="priority_name" name="priority_name" [(ngModel)]="priorityName">
-                <option value="">Select Priority</option>
-                @for (p of priorityOptions(); track p) {
-                  <option [value]="p">{{ p }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="assigned_to_name">Assigned To</label>
-              <select id="assigned_to_name" name="assigned_to_name" [(ngModel)]="assignedToName">
-                <option value="">Select Assignee</option>
-                @for (person of assigneeOptions(); track person) {
-                  <option [value]="person">{{ person }}</option>
-                }
-              </select>
-            </div>
-          </div>
-        </section>
-
-        <section class="form-section">
-          <h2 class="section-title">Address</h2>
-          <div class="form-grid">
-            <div class="form-field full-span">
-              <label for="address">Address</label>
-              <textarea
-                id="address"
-                name="address"
-                rows="3"
-                placeholder="Enter full address..."
-                [(ngModel)]="address"
-              ></textarea>
-            </div>
-          </div>
-        </section>
-
-        <section class="form-section">
-          <h2 class="section-title">Additional Details</h2>
-          <div class="form-grid">
-            <div class="form-field">
-              <label for="company_name">Company Name</label>
-              <input
-                id="company_name"
-                name="company_name"
-                type="text"
-                list="companyOptionsList"
-                placeholder="Enter or select company name"
-                [(ngModel)]="companyName"
-              />
-              <datalist id="companyOptionsList">
-                @for (comp of companyOptions(); track comp) {
-                  <option [value]="comp">{{ comp }}</option>
-                }
-              </datalist>
-            </div>
-
-            <div class="form-field">
-              <label for="branch_name">Branch Name</label>
-              <select id="branch_name" name="branch_name" [(ngModel)]="branchName">
-                <option value="">Select Branch</option>
-                @for (b of branchOptions(); track b) {
-                  <option [value]="b">{{ b }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="department_name">Department Name</label>
-              <select id="department_name" name="department_name" [(ngModel)]="departmentName">
-                <option value="">Select Department</option>
-                @for (d of departmentOptions(); track d) {
-                  <option [value]="d">{{ d }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="enquiry_for_name">Enquiry For</label>
-              <select id="enquiry_for_name" name="enquiry_for_name" [(ngModel)]="enquiryForName">
-                <option value="">Select Enquiry For</option>
-                @for (ef of enquiryOptions(); track ef) {
-                  <option [value]="ef">{{ ef }}</option>
-                }
-              </select>
-            </div>
-
-            <div class="form-field">
-              <label for="follow_up_date">Follow-up Date</label>
-              <input
-                id="follow_up_date"
-                name="follow_up_date"
-                type="datetime-local"
-                [(ngModel)]="followUpDate"
-              />
-            </div>
-
-            <div class="form-field">
-              <label for="user_list">User List</label>
-              <input
-                id="user_list"
-                name="user_list"
-                type="text"
-                placeholder="Enter user list"
-                [(ngModel)]="userList"
-              />
-            </div>
-
-            <div class="form-field full-span">
-              <label for="loss_reason">Loss Reason</label>
-              <textarea
-                id="loss_reason"
-                name="loss_reason"
-                rows="3"
-                placeholder="Enter loss reason (if applicable)..."
-                [(ngModel)]="lossReason"
-              ></textarea>
-            </div>
-
-            <div class="form-field full-span">
-              <label class="checkbox-label">
+            <div class="fields-grid">
+              <div class="field-item">
+                <label for="lead_name">LEAD NAME <span class="req">*</span></label>
                 <input
-                  type="checkbox"
-                  name="is_follow"
-                  [(ngModel)]="isFollow"
+                  id="lead_name"
+                  name="lead_name"
+                  type="text"
+                  [class.has-error]="submitted() && !leadName.trim()"
+                  placeholder="Enter lead name"
+                  [(ngModel)]="leadName"
+                  required
                 />
-                <span>Follow-up Required</span>
-              </label>
-            </div>
-          </div>
-        </section>
+                @if (submitted() && !leadName.trim()) {
+                  <span class="error-text">Lead name is required</span>
+                }
+              </div>
 
-        <div class="form-actions">
-          <button type="button" class="btn-secondary" [disabled]="saving()" (click)="onCancel()">
+              <div class="field-item">
+                <label for="country_code">COUNTRY CODE</label>
+                <input
+                  id="country_code"
+                  name="country_code"
+                  type="text"
+                  list="countryCodeOptions"
+                  placeholder="e.g. +91"
+                  [(ngModel)]="countryCode"
+                />
+                <datalist id="countryCodeOptions">
+                  @for (c of countryOptions(); track c.name + c.phoneCode) {
+                    <option [value]="c.phoneCode">{{ c.name }} ({{ c.phoneCode }})</option>
+                  }
+                </datalist>
+              </div>
+
+              <div class="field-item">
+                <label for="phone">PHONE NUMBER <span class="req">*</span></label>
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  [class.has-error]="submitted() && !phone.trim()"
+                  placeholder="Enter phone number"
+                  [(ngModel)]="phone"
+                  required
+                />
+                @if (submitted() && !phone.trim()) {
+                  <span class="error-text">Phone number is required</span>
+                }
+              </div>
+
+              <div class="field-item">
+                <label for="email">EMAIL ADDRESS</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="email@example.com"
+                  [(ngModel)]="email"
+                />
+              </div>
+
+              <div class="field-item">
+                <label for="status_name">STATUS</label>
+                <select id="status_name" name="status_name" [(ngModel)]="statusName">
+                  <option value="">-- Select Status --</option>
+                  @for (status of statusOptions(); track status) {
+                    <option [value]="status">{{ status }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="field-item">
+                <label for="enquiry_for_name">ENQUIRY FOR</label>
+                <select id="enquiry_for_name" name="enquiry_for_name" [(ngModel)]="enquiryForName">
+                  <option value="">-- Select Enquiry For --</option>
+                  @for (ef of enquiryOptions(); track ef) {
+                    <option [value]="ef">{{ ef }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-banner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <h2>Address</h2>
+            </div>
+
+            <div class="fields-grid">
+              <div class="field-item full-span">
+                <label for="address">ADDRESS</label>
+                <textarea
+                  id="address"
+                  name="address"
+                  rows="3"
+                  placeholder="Enter address..."
+                  [(ngModel)]="address"
+                ></textarea>
+              </div>
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-banner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M7 8h10" />
+                <path d="M7 12h10" />
+                <path d="M7 16h6" />
+              </svg>
+              <h2>Additional Details</h2>
+            </div>
+
+            <div class="fields-grid">
+              <div class="field-item">
+                <label for="company_name">COMPANY NAME</label>
+                <input
+                  id="company_name"
+                  name="company_name"
+                  type="text"
+                  list="companyOptionsList"
+                  placeholder="Enter or select company"
+                  [(ngModel)]="companyName"
+                />
+                <datalist id="companyOptionsList">
+                  @for (comp of companyOptions(); track comp) {
+                    <option [value]="comp">{{ comp }}</option>
+                  }
+                </datalist>
+              </div>
+
+              <div class="field-item">
+                <label for="assigned_to_name">ASSIGNED TO</label>
+                <select id="assigned_to_name" name="assigned_to_name" [(ngModel)]="assignedToName">
+                  <option value="">-- Select Assignee --</option>
+                  @for (person of assigneeOptions(); track person) {
+                    <option [value]="person">{{ person }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="field-item">
+                <label for="branch_name">BRANCH NAME</label>
+                <select id="branch_name" name="branch_name" [(ngModel)]="branchName">
+                  <option value="">-- Select Branch --</option>
+                  @for (b of branchOptions(); track b) {
+                    <option [value]="b">{{ b }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="field-item">
+                <label for="department_name">DEPARTMENT NAME</label>
+                <select id="department_name" name="department_name" [(ngModel)]="departmentName">
+                  <option value="">-- Select Department --</option>
+                  @for (d of departmentOptions(); track d) {
+                    <option [value]="d">{{ d }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="field-item">
+                <label for="follow_up_date">FOLLOW-UP DATE</label>
+                <input
+                  id="follow_up_date"
+                  name="follow_up_date"
+                  type="datetime-local"
+                  [(ngModel)]="followUpDate"
+                />
+              </div>
+
+              <div class="field-item full-span">
+                <label for="loss_reason">LOSS REASON / REMARKS</label>
+                <textarea
+                  id="loss_reason"
+                  name="loss_reason"
+                  rows="3"
+                  placeholder="Enter remarks or loss reason..."
+                  [(ngModel)]="lossReason"
+                ></textarea>
+              </div>
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-banner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <h2>Follow-up Required</h2>
+            </div>
+
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                name="is_follow"
+                [(ngModel)]="isFollow"
+              />
+              <span>Follow-up Required</span>
+            </label>
+          </section>
+        </div>
+
+        <footer class="bottom-bar">
+          <button
+            type="button"
+            class="btn-cancel"
+            [disabled]="saving()"
+            (click)="onCancel()"
+          >
             Cancel
           </button>
-          <button type="submit" class="btn-primary" [disabled]="saving() || loadingLead()">
-            {{ saving() ? 'Saving...' : isEditMode() ? 'Update Lead' : 'Save Lead' }}
+
+          <button
+            type="submit"
+            class="btn-save"
+            [disabled]="saving() || loadingLead()"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <span>{{ saving() ? 'Saving...' : isEditMode() ? 'Update Lead' : 'Save Lead' }}</span>
           </button>
-        </div>
+        </footer>
       </form>
     </div>
   `,
   styles: [
     `
-      .full-page {
+      .lead-editor-page {
         min-height: 100vh;
-        width: 100%;
-        background: #ffffff;
+        background: #f8fafc;
         color: #0f172a;
-        padding: 2rem 3rem;
         display: flex;
         flex-direction: column;
       }
-      .page-header {
-        padding-bottom: 1.25rem;
-        margin-bottom: 1.75rem;
+      .top-bar {
+        background: #ffffff;
         border-bottom: 1px solid #e2e8f0;
+        padding: 0.7rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
       }
-      .back-link {
+      .identity-group {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+      }
+      .lead-badge-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: #10b981;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .lead-badge-icon svg {
+        width: 18px;
+        height: 18px;
+      }
+      .identity-group h1 {
+        margin: 0;
+        font-size: 0.96rem;
+        font-weight: 700;
+      }
+      .close-btn {
+        width: 30px;
+        height: 30px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: #64748b;
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        text-decoration: none;
-        color: #64748b;
-        font-size: 0.86rem;
-        font-weight: 500;
-        margin-bottom: 0.75rem;
+        justify-content: center;
+        cursor: pointer;
       }
-      .back-link svg {
+      .close-btn:hover:not(:disabled) {
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      .close-btn svg {
         width: 16px;
         height: 16px;
       }
-      .back-link:hover {
-        color: #2563eb;
-      }
-      .header-text h1 {
-        margin: 0;
-        font-size: 1.5rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-      }
       .lead-form {
         flex: 1;
-        width: 100%;
         display: flex;
         flex-direction: column;
-        gap: 2rem;
       }
-      .form-section {
+      .sections-wrap {
+        padding: 1rem 1.5rem;
         display: flex;
         flex-direction: column;
-        gap: 1.15rem;
-        padding-bottom: 1.75rem;
-        border-bottom: 1px solid #f1f5f9;
+        gap: 0.85rem;
       }
-      .form-section:last-of-type {
-        border-bottom: none;
-        padding-bottom: 0;
+      .section-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.85rem 1rem 1rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
       }
-      .section-title {
-        margin: 0;
-        font-size: 1rem;
-        font-weight: 700;
-        color: #0f172a;
-      }
-      .form-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1.25rem 2rem;
-        width: 100%;
-      }
-      .form-field {
+      .section-banner {
         display: flex;
-        flex-direction: column;
+        align-items: center;
         gap: 0.45rem;
+        background: #f8faff;
+        border: 1px dashed #dbeafe;
+        border-radius: 8px;
+        padding: 0.42rem 0.75rem;
+        margin-bottom: 0.85rem;
+        color: #4f46e5;
+      }
+      .section-banner svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+      }
+      .section-banner h2 {
+        margin: 0;
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: #1e293b;
+      }
+      .fields-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem 1rem;
+      }
+      .field-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.28rem;
       }
       .full-span {
         grid-column: 1 / -1;
       }
       label {
-        font-size: 0.84rem;
-        font-weight: 600;
-        color: #334155;
-      }
-      .checkbox-label {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        cursor: pointer;
-      }
-      .checkbox-label input[type='checkbox'] {
-        width: 16px;
-        height: 16px;
-        padding: 0;
-        accent-color: #2563eb;
-        cursor: pointer;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        color: #64748b;
       }
       .req {
         color: #dc2626;
@@ -357,72 +413,114 @@ import { LeadService } from '../lead.service';
       select,
       textarea {
         width: 100%;
-        padding: 0.68rem 0.9rem;
-        border: 1px solid #cbd5e1;
-        border-radius: 7px;
-        font-size: 0.9rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 0.78rem;
         font-family: inherit;
         color: #0f172a;
         background: #ffffff;
         outline: none;
       }
+      input:not([type='checkbox']),
+      select {
+        height: 34px;
+        padding: 0 0.7rem;
+      }
+      textarea {
+        padding: 0.5rem 0.7rem;
+        resize: vertical;
+        min-height: 68px;
+      }
       input:not([type='checkbox']):focus,
       select:focus,
       textarea:focus {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
       }
       input.has-error {
         border-color: #dc2626;
       }
-      textarea {
-        resize: vertical;
-        min-height: 90px;
-      }
       .error-text {
-        font-size: 0.78rem;
+        font-size: 0.68rem;
         color: #dc2626;
       }
-      .form-actions {
-        margin-top: auto;
-        padding-top: 1.5rem;
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.75rem;
-        border-top: 1px solid #e2e8f0;
-      }
-      .btn-primary,
-      .btn-secondary {
-        height: 40px;
-        padding: 0 1.4rem;
-        border-radius: 7px;
-        font-size: 0.88rem;
+      .checkbox-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.48rem;
+        font-size: 0.78rem;
         font-weight: 600;
+        letter-spacing: 0;
+        color: #334155;
         cursor: pointer;
       }
-      .btn-primary {
+      .checkbox-label input[type='checkbox'] {
+        width: 14px;
+        height: 14px;
+        accent-color: #10b981;
+        cursor: pointer;
+      }
+      .bottom-bar {
+        margin-top: auto;
+        background: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        padding: 0.75rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.6rem;
+      }
+      .btn-save,
+      .btn-cancel {
+        height: 34px;
+        padding: 0 1.05rem;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        cursor: pointer;
+      }
+      .btn-save svg {
+        width: 14px;
+        height: 14px;
+      }
+      .btn-save {
         border: none;
-        background: #2563eb;
+        background: #10b981;
         color: #ffffff;
       }
-      .btn-primary:hover:not(:disabled) {
-        background: #1d4ed8;
+      .btn-save:hover:not(:disabled) {
+        background: #059669;
       }
-      .btn-secondary {
-        border: 1px solid #cbd5e1;
+      .btn-cancel {
+        border: 1px solid #e2e8f0;
         background: #ffffff;
-        color: #334155;
+        color: #475569;
       }
-      .btn-secondary:hover:not(:disabled) {
+      .btn-cancel:hover:not(:disabled) {
         background: #f8fafc;
       }
-      @media (max-width: 768px) {
-        .full-page {
-          padding: 1.5rem 1.25rem;
+      .btn-save:disabled,
+      .btn-cancel:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      @media (max-width: 960px) {
+        .fields-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-        .form-grid {
+      }
+      @media (max-width: 640px) {
+        .top-bar,
+        .sections-wrap,
+        .bottom-bar {
+          padding-left: 1rem;
+          padding-right: 1rem;
+        }
+        .fields-grid {
           grid-template-columns: 1fr;
-          gap: 1.15rem;
         }
       }
     `,
@@ -435,8 +533,6 @@ export class AddLeadComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly statusOptions = this.leadService.statusOptions;
-  readonly statusTypeOptions = this.leadService.statusTypeOptions;
-  readonly priorityOptions = this.leadService.priorityOptions;
   readonly assigneeOptions = this.leadService.assigneeOptions;
   readonly countryOptions = this.leadService.countryOptions;
   readonly companyOptions = this.leadService.companyOptions;
@@ -450,6 +546,9 @@ export class AddLeadComponent implements OnInit {
   readonly saving = signal(false);
 
   private editingId: number | null = null;
+  private preservedPriority: LeadPriority = '';
+  private preservedStatusType = '';
+  private preservedUserList = '';
 
   leadName = '';
   countryCode = '';
@@ -457,14 +556,11 @@ export class AddLeadComponent implements OnInit {
   email = '';
   address = '';
   assignedToName = '';
-  userList = '';
   companyName = '';
   branchName = '';
   departmentName = '';
   enquiryForName = '';
   statusName: LeadStatus = '';
-  statusTypeName = '';
-  priorityName: LeadPriority = '';
   followUpDate = '';
   lossReason = '';
   isFollow = false;
@@ -496,17 +592,17 @@ export class AddLeadComponent implements OnInit {
           this.email = existing.email;
           this.address = existing.address;
           this.assignedToName = existing.assignedToName || existing.assignedTo;
-          this.userList = existing.userList;
           this.companyName = existing.companyName;
           this.branchName = existing.branchName;
           this.departmentName = existing.departmentName;
           this.enquiryForName = existing.enquiryForName || existing.enquiryFor;
           this.statusName = existing.statusName;
-          this.statusTypeName = existing.statusTypeName;
-          this.priorityName = existing.priorityName || existing.priority;
           this.followUpDate = existing.followUpDate;
           this.lossReason = existing.lossReason;
           this.isFollow = existing.isFollow;
+          this.preservedPriority = existing.priorityName || existing.priority;
+          this.preservedStatusType = existing.statusTypeName;
+          this.preservedUserList = existing.userList;
         },
         error: () => {
           void this.router.navigate(['/leads']);
@@ -531,14 +627,14 @@ export class AddLeadComponent implements OnInit {
       email: this.email,
       address: this.address,
       assignedToName: this.assignedToName,
-      userList: this.userList,
+      userList: this.preservedUserList,
       companyName: this.companyName,
       branchName: this.branchName,
       departmentName: this.departmentName,
       enquiryForName: this.enquiryForName,
       statusName: this.statusName,
-      statusTypeName: this.statusTypeName,
-      priorityName: this.priorityName,
+      statusTypeName: this.preservedStatusType,
+      priorityName: this.preservedPriority,
       followUpDate: this.followUpDate,
       lossReason: this.lossReason,
       isFollow: this.isFollow,

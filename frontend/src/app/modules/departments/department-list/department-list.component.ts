@@ -1,0 +1,166 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
+import {
+  BranchOption,
+  DepartmentItem,
+  SaveDepartmentPayload,
+} from '../../../models/department.model';
+import { AlertService } from '../../../services/alert.service';
+import { DepartmentService } from '../../../services/department.service';
+import { LoaderComponent } from '../../../shared/components/loader/loader.component';
+import { AddDepartmentModalComponent } from '../add-department-modal/add-department-modal.component';
+
+@Component({
+  selector: 'app-department-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    LoaderComponent,
+    AddDepartmentModalComponent,
+  ],
+  templateUrl: './department-list.component.html',
+})
+export class DepartmentListComponent implements OnInit {
+  private readonly departmentService = inject(DepartmentService);
+  private readonly alertService = inject(AlertService);
+  private readonly router = inject(Router);
+
+  readonly departments = signal<DepartmentItem[]>([]);
+  readonly branches = signal<BranchOption[]>([]);
+  readonly searchQuery = signal('');
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+
+  readonly isModalOpen = signal(false);
+  readonly editingDepartment = signal<DepartmentItem | null>(null);
+  readonly departmentPendingDelete = signal<DepartmentItem | null>(null);
+
+  readonly filteredDepartments = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    const list = this.departments();
+    if (!query) return list;
+    return list.filter(
+      (d) =>
+        d.departmentName.toLowerCase().includes(query) ||
+        d.branchName.toLowerCase().includes(query) ||
+        d.description.toLowerCase().includes(query)
+    );
+  });
+
+  ngOnInit(): void {
+    this.loadBranches();
+    this.loadDepartments();
+  }
+
+  loadBranches(): void {
+    this.departmentService.getBranches().subscribe({
+      next: (res) => {
+        if (res.success) {
+          this.branches.set(res.data || []);
+        }
+      },
+    });
+  }
+
+  loadDepartments(): void {
+    this.loading.set(true);
+    this.departmentService
+      .getDepartments()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.departments.set(res.data || []);
+          }
+        },
+        error: () => {
+          this.alertService.error('Error', 'Failed to load departments.');
+        },
+      });
+  }
+
+  openAddModal(): void {
+    this.editingDepartment.set(null);
+    this.isModalOpen.set(true);
+  }
+
+  openEditModal(dept: DepartmentItem): void {
+    this.editingDepartment.set(dept);
+    this.isModalOpen.set(true);
+  }
+
+  closeModal(): void {
+    if (this.saving()) return;
+    this.isModalOpen.set(false);
+    this.editingDepartment.set(null);
+  }
+
+  handleModalSave(payload: SaveDepartmentPayload): void {
+    const editing = this.editingDepartment();
+    this.saving.set(true);
+
+    const request$ = editing
+      ? this.departmentService.updateDepartment(editing.departmentId, payload)
+      : this.departmentService.createDepartment(payload);
+
+    request$.pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: (res) => {
+        if (res.success) {
+          this.isModalOpen.set(false);
+          this.editingDepartment.set(null);
+          this.alertService.success(
+            editing ? 'Department Updated' : 'Department Added',
+            res.message || 'Department saved successfully.'
+          );
+          this.loadDepartments();
+        }
+      },
+      error: (err) => {
+        this.alertService.error(
+          'Save Failed',
+          err?.error?.message || 'Unable to save department.'
+        );
+      },
+    });
+  }
+
+  openChooseCustomFields(dept: DepartmentItem): void {
+    this.router.navigate(['/departments', dept.departmentId, 'custom-fields']);
+  }
+
+  confirmDelete(dept: DepartmentItem): void {
+    this.departmentPendingDelete.set(dept);
+  }
+
+  cancelDelete(): void {
+    this.departmentPendingDelete.set(null);
+  }
+
+  deleteConfirmed(): void {
+    const target = this.departmentPendingDelete();
+    if (!target) return;
+
+    this.saving.set(true);
+    this.departmentService
+      .deleteDepartment(target.departmentId)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.departmentPendingDelete.set(null);
+            this.departments.update((list) =>
+              list.filter((d) => d.departmentId !== target.departmentId)
+            );
+            this.alertService.success('Deleted', 'Department removed successfully.');
+          }
+        },
+        error: () => {
+          this.alertService.error('Error', 'Failed to delete department.');
+        },
+      });
+  }
+}

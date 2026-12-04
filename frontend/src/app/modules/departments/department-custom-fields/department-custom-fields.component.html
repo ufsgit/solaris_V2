@@ -1,0 +1,120 @@
+<div class="cf-page" [class.embedded-mode]="embedded">
+  <div class="cf-card">
+    <header class="cf-header">
+      <div class="cf-title-row">
+        <span class="cf-gear-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" />
+          </svg>
+        </span>
+        <h1>Custom Fields – {{ departmentName() }}</h1>
+      </div>
+      <p class="cf-subtitle">Select custom fields for each Enquiry For</p>
+    </header>
+
+    @if (loading()) {
+      <div class="cf-loading">
+        <app-loader></app-loader>
+      </div>
+    } @else {
+      <div class="cf-sections">
+        @for (ef of enquiryFors(); track ef.id) {
+          <section class="ef-box">
+            <div class="ef-box-header">
+              <h2>{{ ef.name }}</h2>
+              <div class="ef-picker-anchor">
+                <button
+                  type="button"
+                  class="select-fields-btn"
+                  (click)="toggleFieldPicker(ef.id)"
+                >
+                  <span>+ Select Fields</span>
+                </button>
+
+                @if (activePickerEfId() === ef.id) {
+                  <div class="field-picker-popover">
+                    <div class="picker-search-wrap">
+                      <input
+                        type="text"
+                        placeholder="Search fields..."
+                        [ngModel]="fieldSearchQuery()"
+                        (ngModelChange)="fieldSearchQuery.set($event)"
+                      />
+                      <button
+                        type="button"
+                        class="picker-done-btn"
+                        (click)="closeFieldPicker()"
+                      >
+                        Done
+                      </button>
+                    </div>
+
+                    <div class="picker-list">
+                      @for (field of filteredAvailableFields(); track field.id) {
+                        <label class="picker-option">
+                          <input
+                            type="checkbox"
+                            [checked]="isFieldSelected(ef.id, field.id)"
+                            (change)="toggleField(ef.id, field.id)"
+                          />
+                          <span>{{ field.fieldLabel || field.fieldName }}</span>
+                        </label>
+                      }
+                      @if (filteredAvailableFields().length === 0) {
+                        <div class="picker-empty">No matching fields</div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="ef-chips-wrap">
+              @for (field of getSelectedFields(ef.id); track field.id) {
+                <span class="cf-chip">
+                  <span class="cf-chip-label">{{ field.fieldLabel || field.fieldName }}</span>
+                  <button
+                    type="button"
+                    class="cf-chip-remove"
+                    (click)="removeField(ef.id, field.id)"
+                    [attr.aria-label]="'Remove ' + (field.fieldLabel || field.fieldName)"
+                  >
+                    ×
+                  </button>
+                </span>
+              }
+              @if (getSelectedFields(ef.id).length === 0) {
+                <span class="ef-empty-hint">
+                  No custom fields selected. Click "+ Select Fields" to add.
+                </span>
+              }
+            </div>
+          </section>
+        }
+
+        @if (enquiryFors().length === 0) {
+          <div class="cf-empty">No Enquiry For categories available.</div>
+        }
+      </div>
+    }
+
+    <footer class="cf-footer">
+      <button
+        type="button"
+        class="cf-btn-cancel"
+        (click)="onCancel()"
+        [disabled]="saving()"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="cf-btn-save"
+        (click)="saveChanges()"
+        [disabled]="saving() || loading()"
+      >
+        {{ saving() ? 'Saving...' : 'Save Changes' }}
+      </button>
+    </footer>
+  </div>
+</div>

@@ -1,0 +1,72 @@
+@if (isOpen) {
+  <div class="dept-modal-backdrop" (click)="onClose()">
+    <div
+      class="dept-modal"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="department ? 'Edit Department' : 'Add Department'"
+    >
+      <div class="dept-modal-header">
+        <h2>{{ department ? 'Edit Department' : 'Add Department' }}</h2>
+      </div>
+
+      <form class="dept-modal-form" (ngSubmit)="onSubmit()">
+        <div class="dept-form-row-2">
+          <div class="dept-field-group">
+            <label for="branchSelect">Branch</label>
+            <select id="branchSelect" name="branchId" [(ngModel)]="branchId">
+              <option [ngValue]="null">Select Branch</option>
+              @for (b of branches; track b.branchId) {
+                <option [ngValue]="b.branchId">{{ b.branchName }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="dept-field-group">
+            <label for="departmentNameInput">Department Name</label>
+            <input
+              id="departmentNameInput"
+              name="departmentName"
+              type="text"
+              [(ngModel)]="departmentName"
+              placeholder="e.g. Sales"
+              required
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <div class="dept-field-group">
+          <label for="departmentDescInput">Description</label>
+          <textarea
+            id="departmentDescInput"
+            name="description"
+            rows="3"
+            [(ngModel)]="description"
+          ></textarea>
+        </div>
+
+        @if (validationError) {
+          <p class="dept-field-error">{{ validationError }}</p>
+        }
+
+        <div class="dept-modal-divider"></div>
+
+        <div class="dept-modal-footer">
+          <button
+            type="button"
+            class="dept-btn-cancel"
+            (click)="onClose()"
+            [disabled]="saving"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="dept-btn-save" [disabled]="saving">
+            {{ saving ? 'Saving...' : 'Save Department' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

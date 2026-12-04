@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { FollowUpModalComponent } from '../follow-up-modal/follow-up-modal.component';
 import {
+  Lead,
   LeadPriority,
   LeadStatus,
 } from '../lead.model';
@@ -12,11 +14,19 @@ import { LeadService } from '../lead.service';
 @Component({
   selector: 'app-lead-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, FollowUpModalComponent],
   template: `
     <div class="page-shell">
       <header class="page-toolbar">
         <div class="toolbar-left">
+          <div class="title-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </div>
           <h1>Lead Management</h1>
           <span class="lead-count">
             {{ pagination().total }} leads
@@ -149,8 +159,8 @@ import { LeadService } from '../lead.service';
                 </tr>
               } @else {
                 @for (lead of filteredLeads(); track lead.id) {
-                  <tr>
-                    <td class="check-col">
+                  <tr class="lead-row" (click)="openFollowUpModal(lead)">
+                    <td class="check-col" (click)="$event.stopPropagation()">
                       <input
                         type="checkbox"
                         [checked]="selectedIds().has(lead.id)"
@@ -159,22 +169,22 @@ import { LeadService } from '../lead.service';
                       />
                     </td>
 
-                    <td>
-                      <div class="name-cell">
+                    <td (click)="$event.stopPropagation()">
+                      <a
+                        [routerLink]="['/leads', lead.id]"
+                        class="name-cell lead-name"
+                      >
                         <span
                           class="avatar"
-                          [style.background]="getAvatarBg(lead.id)"
+                          [ngStyle]="getAvatarStyle(lead.id)"
                         >
                           {{ getInitials(lead.leadName) }}
                         </span>
 
-                        <a
-                          [routerLink]="['/leads', lead.id]"
-                          class="lead-name"
-                        >
+                        <span>
                           {{ lead.leadName }}
-                        </a>
-                      </div>
+                        </span>
+                      </a>
                     </td>
 
                     <td class="muted-cell">
@@ -270,6 +280,13 @@ import { LeadService } from '../lead.service';
             </button>
           </div>
         </footer>
+
+      <app-follow-up-modal
+        [isOpen]="followUpModalOpen()"
+        [lead]="selectedFollowUpLead()"
+        (closed)="closeFollowUpModal()"
+        (saved)="onFollowUpSaved()"
+      ></app-follow-up-modal>
     </div>
   `,
 
@@ -279,365 +296,314 @@ import { LeadService } from '../lead.service';
         min-height: 100vh;
         width: 100%;
         background: #ffffff;
-        padding: 1.75rem 2.5rem;
+        padding: 0.85rem 1.25rem;
         color: #0f172a;
         display: flex;
         flex-direction: column;
       }
-
-      .toolbar-left {
+      .page-toolbar {
         display: flex;
-        align-items: baseline;
+        align-items: center;
+        justify-content: space-between;
         gap: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #f1f5f9;
         flex-wrap: wrap;
       }
-
-      .toolbar-left h1 {
-        margin: 0;
-        font-size: 1.35rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-      }
-
-      .toolbar-right {
+      .toolbar-left {
         display: flex;
         align-items: center;
         gap: 0.55rem;
+      }
+      .title-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: #4f46e5;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .title-icon svg {
+        width: 15px;
+        height: 15px;
+      }
+      .toolbar-left h1 {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .lead-count {
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: #4f46e5;
+        background: #eef2ff;
+        padding: 0.12rem 0.48rem;
+        border-radius: 9999px;
+      }
+      .toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
         flex-wrap: wrap;
       }
-
       .filter-select,
       .outline-btn {
-        height: 36px;
-        padding: 0 0.75rem;
+        height: 30px;
+        padding: 0 0.6rem;
         border: 1px solid #e2e8f0;
-        border-radius: 7px;
+        border-radius: 6px;
         background: #ffffff;
         color: #334155;
-        font-size: 0.82rem;
+        font-size: 0.74rem;
         font-weight: 500;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
+        gap: 0.35rem;
       }
-
       .filter-select:hover,
       .outline-btn:hover {
         background: #f8fafc;
         border-color: #cbd5e1;
       }
-
       .outline-btn svg {
-        width: 14px;
-        height: 14px;
+        width: 12px;
+        height: 12px;
         color: #64748b;
       }
-
       .primary-btn {
-        height: 36px;
-        padding: 0 1rem;
+        height: 30px;
+        padding: 0 0.8rem;
         border: none;
-        border-radius: 7px;
-        background: #2563eb;
+        border-radius: 6px;
+        background: #4f46e5;
         color: #ffffff;
-        font-size: 0.84rem;
+        font-size: 0.74rem;
         font-weight: 600;
         cursor: pointer;
       }
-
       .primary-btn:hover {
-        background: #1d4ed8;
+        background: #4338ca;
       }
-
-      .page-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding-bottom: 1.25rem;
-        border-bottom: 1px solid #e2e8f0;
-        flex-wrap: wrap;
-      }
-
-      .lead-count {
-        font-size: 0.82rem;
-        font-weight: 600;
-        color: #64748b;
-        background: #f1f5f9;
-        padding: 0.18rem 0.55rem;
-        border-radius: 9999px;
-      }
-
       .search-wrap {
         position: relative;
-        width: 240px;
+        width: 210px;
       }
-
       .search-wrap svg {
         position: absolute;
-        left: 0.65rem;
+        left: 0.55rem;
         top: 50%;
         transform: translateY(-50%);
-        width: 14px;
-        height: 14px;
+        width: 12px;
+        height: 12px;
         color: #94a3b8;
       }
-
       .search-wrap input {
         width: 100%;
-        height: 36px;
-        padding: 0 0.75rem 0 2rem;
+        height: 30px;
+        padding: 0 0.6rem 0 1.75rem;
         border: 1px solid #e2e8f0;
-        border-radius: 7px;
-        font-size: 0.82rem;
+        border-radius: 6px;
+        font-size: 0.74rem;
         color: #0f172a;
         outline: none;
       }
-
       .search-wrap input:focus {
-        border-color: #2563eb;
+        border-color: #4f46e5;
       }
-
       .table-scroll {
         overflow-x: auto;
       }
-
       .leads-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 0.82rem;
+        font-size: 0.75rem;
         white-space: nowrap;
       }
-
       th,
       td {
-        padding: 0.75rem 0.95rem;
+        padding: 0.44rem 0.7rem;
         text-align: left;
         border-bottom: 1px solid #f1f5f9;
         vertical-align: middle;
       }
-
       th {
-        font-size: 0.76rem;
-        font-weight: 600;
+        font-size: 0.66rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
         color: #64748b;
-        background: #ffffff;
+        background: #f8fafc;
       }
-
+      .lead-row {
+        cursor: pointer;
+      }
       tbody tr:hover {
         background: #f8fafc;
       }
-
-      tbody tr:last-child td {
-        border-bottom: none;
-      }
-
       .check-col {
-        width: 40px;
+        width: 34px;
         text-align: center;
       }
-
       .check-col input {
-        width: 14px;
-        height: 14px;
-        accent-color: #2563eb;
+        width: 13px;
+        height: 13px;
+        accent-color: #4f46e5;
         cursor: pointer;
       }
-
       .muted-cell {
-        color: #64748b;
-      }
-
-      .name-cell {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-      }
-
-      .avatar {
-        width: 32px;
-        height: 32px;
-        border-radius: 9999px;
-        color: #ffffff;
+        color: #475569;
         font-size: 0.74rem;
+      }
+      .name-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        font-size: 0.63rem;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
       }
-
       .lead-name {
+        font-size: 0.76rem;
         font-weight: 600;
         color: #0f172a;
         text-decoration: none;
       }
-
       .lead-name:hover {
-        color: #2563eb;
-        text-decoration: underline;
+        color: #4f46e5;
       }
-
-      /* Common chip styling */
-
       .status-chip,
       .priority-chip {
         display: inline-flex;
-        width: 120px;
-        height: 28px;
-        box-sizing: border-box;
         align-items: center;
         justify-content: center;
-        padding: 0 8px;
-        border-radius: 9999px;
-        font-size: 0.75rem;
-        font-weight: 600;
+        height: 20px;
+        padding: 0 0.48rem;
+        border-radius: 5px;
+        font-size: 0.63rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
         line-height: 1;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
-
       .st-default,
       .pr-default {
-        color: #334155;
-        background: #e2e8f0;
+        color: #475569;
+        background: #f1f5f9;
       }
-
-      /* Status chips */
-
       .st-new {
-        color: #1d4ed8;
-        background: #dbeafe;
+        color: #be185d;
+        background: #fce7f3;
       }
-
       .st-contacted {
-        color: #15803d;
-        background: #dcfce7;
+        color: #047857;
+        background: #d1fae5;
       }
-
       .st-qualified {
         color: #a16207;
         background: #fef9c3;
       }
-
       .st-negotiating {
         color: #c2410c;
         background: #ffedd5;
       }
-
       .st-proposal {
-        color: #7e22ce;
-        background: #f3e8ff;
+        color: #6d28d9;
+        background: #ede9fe;
       }
-
       .st-hold {
         color: #475569;
         background: #f1f5f9;
       }
-
       .st-lost {
         color: #b91c1c;
         background: #fee2e2;
       }
-
       .st-sold {
-        color: #047857;
-        background: #d1fae5;
+        color: #15803d;
+        background: #dcfce7;
       }
-
-      /* Priority chips */
-
       .pr-critical {
         color: #b91c1c;
         background: #fee2e2;
       }
-
       .pr-high {
         color: #c2410c;
         background: #ffedd5;
       }
-
       .pr-medium {
         color: #1d4ed8;
         background: #dbeafe;
       }
-
       .pr-low {
         color: #475569;
         background: #f1f5f9;
       }
-
       .empty-row {
         text-align: center;
-        padding: 2.5rem 1rem;
+        padding: 2rem 1rem;
         color: #64748b;
       }
-
       .pagination-bar {
         margin-top: auto;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 1rem;
-        padding: 1rem 0 0;
-        border-top: 1px solid #e2e8f0;
-        font-size: 0.82rem;
+        gap: 0.75rem;
+        padding: 0.65rem 0 0;
+        border-top: 1px solid #f1f5f9;
+        font-size: 0.74rem;
         color: #64748b;
         flex-wrap: wrap;
       }
-
       .pagination-info,
       .pagination-controls,
       .page-size-label {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.4rem;
       }
-
       .page-size-select,
       .page-btn {
-        height: 32px;
-        padding: 0 0.65rem;
+        height: 27px;
+        padding: 0 0.55rem;
         border: 1px solid #e2e8f0;
-        border-radius: 6px;
+        border-radius: 5px;
         background: #ffffff;
         color: #334155;
-        font-size: 0.8rem;
+        font-size: 0.73rem;
         font-weight: 500;
         cursor: pointer;
       }
-
       .page-btn:hover:not(:disabled) {
         background: #f8fafc;
         border-color: #cbd5e1;
       }
-
       .page-btn:disabled {
         opacity: 0.5;
         cursor: not-allowed;
       }
-
       .page-num.active {
-        background: #2563eb;
-        border-color: #2563eb;
+        background: #4f46e5;
+        border-color: #4f46e5;
         color: #ffffff;
       }
-
       @media (max-width: 768px) {
         .page-shell {
-          padding: 1rem;
+          padding: 0.75rem;
         }
-
-        .search-wrap {
-          width: 100%;
-        }
-
-        .page-toolbar {
-          align-items: flex-start;
-        }
-
+        .search-wrap,
         .toolbar-right {
           width: 100%;
         }
@@ -663,6 +629,8 @@ export class LeadListComponent implements OnInit, OnDestroy {
   readonly selectedPriority = signal('');
   readonly compactColumns = signal(false);
   readonly selectedIds = signal<Set<number>>(new Set());
+  readonly followUpModalOpen = signal(false);
+  readonly selectedFollowUpLead = signal<Lead | null>(null);
 
   readonly filteredLeads = this.leadService.leads;
 
@@ -761,6 +729,20 @@ export class LeadListComponent implements OnInit, OnDestroy {
     void this.router.navigate(['/leads/add']);
   }
 
+  openFollowUpModal(lead: Lead): void {
+    this.selectedFollowUpLead.set(lead);
+    this.followUpModalOpen.set(true);
+  }
+
+  closeFollowUpModal(): void {
+    this.followUpModalOpen.set(false);
+    this.selectedFollowUpLead.set(null);
+  }
+
+  onFollowUpSaved(): void {
+    this.fetchLeads();
+  }
+
   toggleCompactView(): void {
     this.compactColumns.update((v) => !v);
   }
@@ -809,46 +791,57 @@ export class LeadListComponent implements OnInit, OnDestroy {
     ).toUpperCase();
   }
 
-  getAvatarBg(id: number): string {
-    const colors = [
-      '#2563eb',
-      '#7c3aed',
-      '#0d9488',
-      '#d97706',
-      '#db2777',
-      '#4f46e5',
+  getAvatarStyle(id: number): Record<string, string> {
+    const palettes = [
+      { background: '#eef2ff', color: '#4f46e5' },
+      { background: '#fce7f3', color: '#be185d' },
+      { background: '#dcfce7', color: '#047857' },
+      { background: '#ffedd5', color: '#c2410c' },
+      { background: '#e0f2fe', color: '#0369a1' },
+      { background: '#f3e8ff', color: '#6d28d9' },
     ];
-
-    return colors[id % colors.length];
+    return palettes[id % palettes.length];
   }
 
- getStatusClass(status: LeadStatus | string): string {
-  const value = String(status ?? '').trim().toLowerCase();
+  getStatusClass(status: LeadStatus | string): string {
+    const value = String(status ?? '').trim().toLowerCase();
 
-  const map: Record<string, string> = {
-    'new': 'st-new',
-    'contacted': 'st-contacted',
-    'qualified': 'st-qualified',
-    'negotiating': 'st-negotiating',
-    'proposal sent': 'st-proposal',
-    'on hold': 'st-hold',
-    'closed lost': 'st-lost',
-    'sold': 'st-sold'
-  };
+    const map: Record<string, string> = {
+      new: 'st-new',
+      'new lead': 'st-new',
+      contacted: 'st-contacted',
+      interested: 'st-contacted',
+      intersted: 'st-contacted',
+      qualified: 'st-qualified',
+      'follow up': 'st-qualified',
+      negotiating: 'st-negotiating',
+      'meeting scheduled': 'st-proposal',
+      'proposal sent': 'st-proposal',
+      pending: 'st-proposal',
+      'on hold': 'st-hold',
+      'not responding': 'st-proposal',
+      'not interested': 'st-lost',
+      'closed lost': 'st-lost',
+      lost: 'st-lost',
+      converted: 'st-sold',
+      sold: 'st-sold',
+    };
 
-  return map[value] || 'st-default';
-}
+    return map[value] || 'st-default';
+  }
 
-getPriorityClass(priority: LeadPriority | string): string {
-  const value = String(priority ?? '').trim().toLowerCase();
+  getPriorityClass(priority: LeadPriority | string): string {
+    const value = String(priority ?? '').trim().toLowerCase();
 
-  const map: Record<string, string> = {
-    'critical': 'pr-critical',
-    'high': 'pr-high',
-    'medium': 'pr-medium',
-    'low': 'pr-low'
-  };
+    const map: Record<string, string> = {
+      critical: 'pr-critical',
+      urgent: 'pr-critical',
+      high: 'pr-high',
+      medium: 'pr-medium',
+      normal: 'pr-low',
+      low: 'pr-low',
+    };
 
-  return map[value] || 'pr-default';
-}
+    return map[value] || 'pr-default';
+  }
 }

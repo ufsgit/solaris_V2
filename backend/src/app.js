@@ -11,6 +11,8 @@ const webLeadsRoutes = require('./modules/web/leads/leads.routes');
 
 const mobileAuthRoutes = require('./modules/mobile/auth/auth.routes');
 const enquiryForRoutes = require('./modules/enquiry-for/enquiry-for.routes');
+const statusRoutes = require('./modules/status/status.routes');
+const departmentsRoutes = require('./modules/departments/departments.routes');
 
 const app = express();
 
@@ -35,5 +37,12 @@ app.use('/api/web/leads', webLeadsRoutes);
 app.use('/api/web/users', webUsersRoutes);
 app.use('/api/mobile/auth', mobileAuthRoutes);
 app.use('/api/enquiry-for', enquiryForRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/company', companyRoutes);
+app.use('/api/leads', leadsRoutes);
+app.use('/api/users', usersRoutes);
+app.use('/api/departments', departmentsRoutes);
+app.use('/api/status', statusRoutes);
 
 module.exports = app;

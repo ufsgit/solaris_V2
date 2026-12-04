@@ -32,4 +32,6 @@ export interface Lead {
   lossReason: string;
   isFollow: boolean;
   dateAdded: string;
+  createdAt?: string;
+  updatedAt?: string;
 }

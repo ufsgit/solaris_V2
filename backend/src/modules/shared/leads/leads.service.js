@@ -33,181 +33,97 @@ function mapLeadRow(row) {
     phoneNumber: row.phone || '',
     email: row.email || '',
     address: row.address || '',
-    assignedToName: row.assigned_to_name || '',
     assignedTo: row.assigned_to_name || '',
+    assignedToName: row.assigned_to_name || '',
     userList: row.user_list || '',
     companyName: row.company_name || '',
     branchName: row.branch_name || '',
     departmentName: row.department_name || '',
-    enquiryForName: row.enquiry_for_name || '',
     enquiryFor: row.enquiry_for_name || '',
+    enquiryForName: row.enquiry_for_name || '',
     statusName: row.status_name || '',
     isFollow: Boolean(row.is_follow),
     color: row.color || '#000000',
     statusTypeName: row.status_type_name || '',
-    priorityName: row.priority_name || '',
     priority: row.priority_name || '',
+    priorityName: row.priority_name || '',
+    followUpCount: Number(row.follow_up_count) || 0,
     followUpDate: formatDateTimeInput(row.follow_up_date),
+    saleWonDate: formatDateTimeInput(row.sale_won_date),
+    saleWonByName: row.sale_won_by_name || '',
+    saleLostDate: formatDateTimeInput(row.sale_lost_date),
+    saleLostByName: row.sale_lost_by_name || '',
     lossReason: row.loss_reason || '',
+    createdByUserName: row.created_by_user_name || '',
     dateAdded: formatDateAdded(row.created_at),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
-const SELECT_LEAD_COLUMNS = `
-  lead_id,
-  lead_name,
-  country_code,
-  phone,
-  email,
-  address,
-  assigned_to,
-  assigned_to_name,
-  user_list,
-  company_id,
-  company_name,
-  branch_id,
-  branch_name,
-  department_id,
-  department_name,
-  enquiry_for_id,
-  enquiry_for_name,
-  status_id,
-  status_name,
-  is_follow,
-  color,
-  status_type_id,
-  status_type_name,
-  priority_id,
-  priority_name,
-  follow_up_date,
-  loss_reason,
-  created_at,
-  updated_at
-`;
+const SP_PLACEHOLDERS = new Array(41).fill('?').join(', ');
 
-async function resolveForeignKeys(payload) {
-  let statusId = null;
-  let statusColor = '#000000';
-  let statusTypeId = null;
-  let statusTypeName = payload.statusTypeName || null;
-  let statusIsFollow = 0;
+/**
+ * Executes the single unified stored procedure sp_manage_leads
+ * for GET, SAVE, UPDATE, and DELETE operations.
+ */
+async function callManageLeads(args = {}) {
+  const isFollowParam =
+    typeof args.isFollow === 'boolean' ? (args.isFollow ? 1 : 0) : null;
 
-  if (payload.statusName) {
-    const [rows] = await pool.query(
-      `SELECT
-         s.status_id,
-         s.color,
-         s.is_follow,
-         s.status_type_id,
-         COALESCE(NULLIF(s.status_type_name, ''), st.status_type_name) AS resolved_status_type_name
-       FROM status s
-       LEFT JOIN status_types st ON st.status_type_id = s.status_type_id
-       WHERE s.status_name = ? AND s.is_deleted = 0
-       LIMIT 1`,
-      [payload.statusName]
-    );
-    if (rows.length > 0) {
-      statusId = rows[0].status_id;
-      statusColor = rows[0].color || '#000000';
-      statusIsFollow = rows[0].is_follow ? 1 : 0;
-      if (!statusTypeName) {
-        statusTypeId = rows[0].status_type_id || null;
-        statusTypeName = rows[0].resolved_status_type_name || null;
-      }
-    }
-  }
+  const params = [
+    args.operation,
+    args.leadId ?? null,
+    args.leadName ?? null,
+    args.countryCode ?? null,
+    args.phone ?? null,
+    args.email ?? null,
+    args.address ?? null,
+    args.assignedTo ?? null,
+    args.assignedToName ?? null,
+    args.userList ?? null,
+    args.companyId ?? null,
+    args.companyName ?? null,
+    args.branchId ?? null,
+    args.branchName ?? null,
+    args.departmentId ?? null,
+    args.departmentName ?? null,
+    args.enquiryForId ?? null,
+    args.enquiryForName ?? null,
+    args.statusId ?? null,
+    args.statusName ?? null,
+    isFollowParam,
+    args.color ?? null,
+    args.statusTypeId ?? null,
+    args.statusTypeName ?? null,
+    args.priorityId ?? null,
+    args.priorityName ?? null,
+    args.followUpCount ?? null,
+    normalizeDateTime(args.followUpDate),
+    null,
+    normalizeDateTime(args.saleWonDate),
+    args.saleWonById ?? null,
+    args.saleWonByName ?? null,
+    normalizeDateTime(args.saleLostDate),
+    args.saleLostById ?? null,
+    args.saleLostByName ?? null,
+    args.lossReason ?? null,
+    args.createdByUserId ?? null,
+    args.createdByUserName ?? null,
+    args.page ?? null,
+    args.limit ?? null,
+    args.search ?? null,
+  ];
 
-  if (payload.statusTypeName) {
-    const [stRows] = await pool.query(
-      'SELECT status_type_id, status_type_name FROM status_types WHERE status_type_name = ? LIMIT 1',
-      [payload.statusTypeName]
-    );
-    if (stRows.length > 0) {
-      statusTypeId = stRows[0].status_type_id;
-      statusTypeName = stRows[0].status_type_name;
-    }
-  }
-
-  let priorityId = null;
-  if (payload.priorityName) {
-    const [rows] = await pool.query(
-      'SELECT priority_id FROM priorities WHERE priority_name = ? AND is_deleted = 0 LIMIT 1',
-      [payload.priorityName]
-    );
-    if (rows.length > 0) priorityId = rows[0].priority_id;
-  }
-
-  let assignedToId = null;
-  if (payload.assignedToName) {
-    const [rows] = await pool.query(
-      'SELECT user_id FROM users WHERE user_name = ? AND is_deleted = 0 LIMIT 1',
-      [payload.assignedToName]
-    );
-    if (rows.length > 0) assignedToId = rows[0].user_id;
-  }
-
-  let companyId = null;
-  if (payload.companyName) {
-    const [rows] = await pool.query(
-      'SELECT company_id FROM companies WHERE company_name = ? AND is_deleted = 0 LIMIT 1',
-      [payload.companyName]
-    );
-    if (rows.length > 0) companyId = rows[0].company_id;
-  }
-
-  let branchId = null;
-  if (payload.branchName) {
-    const [rows] = await pool.query(
-      'SELECT branch_id FROM branches WHERE branch_name = ? AND is_deleted = 0 LIMIT 1',
-      [payload.branchName]
-    );
-    if (rows.length > 0) branchId = rows[0].branch_id;
-  }
-
-  let departmentId = null;
-  if (payload.departmentName) {
-    const [rows] = await pool.query(
-      'SELECT department_id FROM departments WHERE department_name = ? AND is_deleted = 0 LIMIT 1',
-      [payload.departmentName]
-    );
-    if (rows.length > 0) departmentId = rows[0].department_id;
-  }
-
-  let enquiryForId = null;
-  if (payload.enquiryForName) {
-    const [rows] = await pool.query(
-      'SELECT enquiry_for_id FROM enquiry_for WHERE enquiry_for_name = ? AND is_deleted = 0 LIMIT 1',
-      [payload.enquiryForName]
-    );
-    if (rows.length > 0) enquiryForId = rows[0].enquiry_for_id;
-  }
-
-  const isFollow =
-    typeof payload.isFollow === 'boolean'
-      ? payload.isFollow
-        ? 1
-        : 0
-      : statusIsFollow;
-
-  return {
-    statusId,
-    statusColor,
-    statusTypeId,
-    statusTypeName,
-    priorityId,
-    assignedToId,
-    companyId,
-    branchId,
-    departmentId,
-    enquiryForId,
-    isFollow,
-  };
+  const [results] = await pool.query(
+    `CALL sp_manage_leads(${SP_PLACEHOLDERS})`,
+    params
+  );
+  return results;
 }
 
 /**
- * Fetches paginated active (non-deleted) leads directly from the leads table.
+ * GET (paginated list) via sp_manage_leads('GET', ...).
  */
 async function getLeads({
   page = 1,
@@ -218,44 +134,19 @@ async function getLeads({
 } = {}) {
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
-  const offset = (safePage - 1) * safeLimit;
 
-  const whereClauses = ['is_deleted = 0'];
-  const params = [];
+  const results = await callManageLeads({
+    operation: 'GET',
+    statusName: status || null,
+    priorityName: priority || null,
+    page: safePage,
+    limit: safeLimit,
+    search: search || null,
+  });
 
-  if (status) {
-    whereClauses.push('status_name = ?');
-    params.push(status);
-  }
-
-  if (priority) {
-    whereClauses.push('priority_name = ?');
-    params.push(priority);
-  }
-
-  if (search) {
-    const like = `%${search}%`;
-    whereClauses.push(
-      '(lead_name LIKE ? OR phone LIKE ? OR status_name LIKE ? OR priority_name LIKE ?)'
-    );
-    params.push(like, like, like, like);
-  }
-
-  const whereSql = whereClauses.join(' AND ');
-
-  const [[countRows], [rows]] = await Promise.all([
-    pool.query(`SELECT COUNT(*) AS total FROM leads WHERE ${whereSql}`, params),
-    pool.query(
-      `SELECT ${SELECT_LEAD_COLUMNS}
-       FROM leads
-       WHERE ${whereSql}
-       ORDER BY lead_id DESC
-       LIMIT ? OFFSET ?`,
-      [...params, safeLimit, offset]
-    ),
-  ]);
-
-  const total = Number(countRows[0]?.total) || 0;
+  const rows = Array.isArray(results[0]) ? results[0] : [];
+  const totalRow = Array.isArray(results[1]) ? results[1][0] : null;
+  const total = Number(totalRow?.total ?? rows.length) || 0;
   const totalPages = Math.max(1, Math.ceil(total / safeLimit));
 
   return {
@@ -270,17 +161,14 @@ async function getLeads({
 }
 
 /**
- * Fetches a single active lead by ID directly from the leads table.
+ * GET (single lead by primary key) via sp_manage_leads('GET', leadId, ...).
  */
 async function getLeadById(leadId) {
-  const [rows] = await pool.query(
-    `SELECT ${SELECT_LEAD_COLUMNS}
-     FROM leads
-     WHERE lead_id = ? AND is_deleted = 0
-     LIMIT 1`,
-    [leadId]
-  );
-
+  const results = await callManageLeads({
+    operation: 'GET',
+    leadId,
+  });
+  const rows = Array.isArray(results[0]) ? results[0] : [];
   return rows.length > 0 ? mapLeadRow(rows[0]) : null;
 }
 
@@ -347,167 +235,41 @@ async function getLeadOptions() {
 }
 
 /**
- * Inserts a new lead directly into the leads table (lead_id is auto-generated).
+ * SAVE via sp_manage_leads('SAVE', ...).
  */
 async function createLead(payload) {
-  const fk = await resolveForeignKeys(payload);
-
-  const [userRows] = await pool.query(
-    'SELECT user_id, user_name FROM users WHERE is_deleted = 0 ORDER BY user_id ASC LIMIT 1'
-  );
-  const createdById = userRows.length > 0 ? userRows[0].user_id : null;
-  const createdByName = userRows.length > 0 ? userRows[0].user_name : 'System';
-
-  const [result] = await pool.query(
-    `INSERT INTO leads (
-       lead_name,
-       country_code,
-       phone,
-       email,
-       address,
-       assigned_to,
-       assigned_to_name,
-       user_list,
-       company_id,
-       company_name,
-       branch_id,
-       branch_name,
-       department_id,
-       department_name,
-       enquiry_for_id,
-       enquiry_for_name,
-       status_id,
-       status_name,
-       is_follow,
-       color,
-       status_type_id,
-       status_type_name,
-       priority_id,
-       priority_name,
-       follow_up_date,
-       loss_reason,
-       created_by_user_id,
-       created_by_user_name,
-       is_deleted
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
-    [
-      payload.leadName,
-      payload.countryCode || null,
-      payload.phone || null,
-      payload.email || null,
-      payload.address || null,
-      fk.assignedToId,
-      payload.assignedToName || null,
-      payload.userList || null,
-      fk.companyId,
-      payload.companyName || null,
-      fk.branchId,
-      payload.branchName || null,
-      fk.departmentId,
-      payload.departmentName || null,
-      fk.enquiryForId,
-      payload.enquiryForName || null,
-      fk.statusId,
-      payload.statusName || null,
-      fk.isFollow,
-      fk.statusColor,
-      fk.statusTypeId,
-      fk.statusTypeName,
-      fk.priorityId,
-      payload.priorityName || null,
-      normalizeDateTime(payload.followUpDate),
-      payload.lossReason || null,
-      createdById,
-      createdByName,
-    ]
-  );
-
-  return getLeadById(result.insertId);
+  const results = await callManageLeads({
+    operation: 'SAVE',
+    ...payload,
+  });
+  const rows = Array.isArray(results[0]) ? results[0] : [];
+  return rows.length > 0 ? mapLeadRow(rows[0]) : null;
 }
 
 /**
- * Updates an existing active lead directly in the leads table.
+ * UPDATE via sp_manage_leads('UPDATE', leadId, ...).
  */
 async function updateLead(leadId, payload) {
-  const fk = await resolveForeignKeys(payload);
-
-  const [result] = await pool.query(
-    `UPDATE leads
-     SET
-       lead_name = ?,
-       country_code = ?,
-       phone = ?,
-       email = ?,
-       address = ?,
-       assigned_to = ?,
-       assigned_to_name = ?,
-       user_list = ?,
-       company_id = ?,
-       company_name = ?,
-       branch_id = ?,
-       branch_name = ?,
-       department_id = ?,
-       department_name = ?,
-       enquiry_for_id = ?,
-       enquiry_for_name = ?,
-       status_id = ?,
-       status_name = ?,
-       is_follow = ?,
-       color = ?,
-       status_type_id = ?,
-       status_type_name = ?,
-       priority_id = ?,
-       priority_name = ?,
-       follow_up_date = ?,
-       loss_reason = ?
-     WHERE lead_id = ? AND is_deleted = 0`,
-    [
-      payload.leadName,
-      payload.countryCode || null,
-      payload.phone || null,
-      payload.email || null,
-      payload.address || null,
-      fk.assignedToId,
-      payload.assignedToName || null,
-      payload.userList || null,
-      fk.companyId,
-      payload.companyName || null,
-      fk.branchId,
-      payload.branchName || null,
-      fk.departmentId,
-      payload.departmentName || null,
-      fk.enquiryForId,
-      payload.enquiryForName || null,
-      fk.statusId,
-      payload.statusName || null,
-      fk.isFollow,
-      fk.statusColor,
-      fk.statusTypeId,
-      fk.statusTypeName,
-      fk.priorityId,
-      payload.priorityName || null,
-      normalizeDateTime(payload.followUpDate),
-      payload.lossReason || null,
-      leadId,
-    ]
-  );
-
-  if (result.affectedRows === 0) {
-    return null;
-  }
-
-  return getLeadById(leadId);
+  const results = await callManageLeads({
+    operation: 'UPDATE',
+    leadId,
+    ...payload,
+  });
+  const rows = Array.isArray(results[0]) ? results[0] : [];
+  return rows.length > 0 ? mapLeadRow(rows[0]) : null;
 }
 
 /**
- * Soft-deletes a lead directly in the leads table (sets is_deleted = 1).
+ * DELETE (soft delete) via sp_manage_leads('DELETE', leadId, ...).
  */
 async function deleteLead(leadId) {
-  const [result] = await pool.query(
-    'UPDATE leads SET is_deleted = 1 WHERE lead_id = ? AND is_deleted = 0',
-    [leadId]
-  );
-  return result.affectedRows > 0;
+  const results = await callManageLeads({
+    operation: 'DELETE',
+    leadId,
+  });
+  const rows = Array.isArray(results[0]) ? results[0] : [];
+  const affectedRows = rows[0]?.affected_rows ?? 0;
+  return Number(affectedRows) > 0;
 }
 
 module.exports = {

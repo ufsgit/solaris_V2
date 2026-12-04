@@ -1,0 +1,169 @@
+@if (isOpen && lead) {
+  <div
+    class="modal-backdrop"
+    (click)="onBackdropClick()"
+    role="presentation"
+  >
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="followup-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div class="header-left">
+          <div class="lead-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.31 0-6 1.79-6 4v1h12v-1c0-2.21-2.69-4-6-4Zm7-7h5v2h-5V7Zm0 4h5v2h-5v-2Zm2 4h3v2h-3v-2Z" />
+            </svg>
+          </div>
+
+          <h2 id="followup-modal-title" class="lead-title">
+            {{ lead.leadName }}
+          </h2>
+
+          <span class="header-badge">UPDATE LEAD STATUS</span>
+        </div>
+
+        <button
+          type="button"
+          class="close-icon-btn"
+          [disabled]="saving()"
+          (click)="onClose()"
+          aria-label="Close follow-up modal"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <form class="modal-body" (ngSubmit)="onSave()" novalidate>
+        <div class="field-row">
+          <label for="fu-status" class="field-label">STATUS</label>
+          <select
+            id="fu-status"
+            name="statusName"
+            class="field-control"
+            [(ngModel)]="statusName"
+          >
+            <option value="">Select Status</option>
+            @if (statusName && !statusOptions().includes(statusName)) {
+              <option [value]="statusName">{{ statusName }}</option>
+            }
+            @for (status of statusOptions(); track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label for="fu-date" class="field-label">FOLLOW UP</label>
+          <input
+            id="fu-date"
+            name="followUpDate"
+            type="date"
+            class="field-control"
+            [(ngModel)]="followUpDate"
+          />
+        </div>
+
+        <div class="field-row">
+          <label for="fu-branch" class="field-label">BRANCH</label>
+          <select
+            id="fu-branch"
+            name="branchName"
+            class="field-control"
+            [(ngModel)]="branchName"
+          >
+            <option value="">Select Branch</option>
+            @if (branchName && !branchOptions().includes(branchName)) {
+              <option [value]="branchName">{{ branchName }}</option>
+            }
+            @for (branch of branchOptions(); track branch) {
+              <option [value]="branch">{{ branch }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label for="fu-department" class="field-label">DEPARTMENT</label>
+          <select
+            id="fu-department"
+            name="departmentName"
+            class="field-control"
+            [(ngModel)]="departmentName"
+          >
+            <option value="">Select Department</option>
+            @if (departmentName && !departmentOptions().includes(departmentName)) {
+              <option [value]="departmentName">{{ departmentName }}</option>
+            }
+            @for (dept of departmentOptions(); track dept) {
+              <option [value]="dept">{{ dept }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field-row">
+          <label for="fu-employee" class="field-label">EMPLOYEE</label>
+          <select
+            id="fu-employee"
+            name="employeeName"
+            class="field-control"
+            [(ngModel)]="employeeName"
+          >
+            <option value="">Select Employee</option>
+            @if (employeeName && !assigneeOptions().includes(employeeName)) {
+              <option [value]="employeeName">{{ employeeName }}</option>
+            }
+            @for (emp of assigneeOptions(); track emp) {
+              <option [value]="emp">{{ emp }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field-row remark-row">
+          <label for="fu-remark" class="field-label">REMARK</label>
+          <textarea
+            id="fu-remark"
+            name="remark"
+            rows="3"
+            class="field-control field-textarea"
+            placeholder="Enter notes or remarks for this lead..."
+            [(ngModel)]="remark"
+          ></textarea>
+        </div>
+
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="footer-btn btn-profile"
+            [disabled]="saving()"
+            (click)="onViewProfile()"
+          >
+            VIEW PROFILE
+          </button>
+
+          <button
+            type="submit"
+            class="footer-btn btn-save"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'SAVING...' : 'SAVE' }}
+          </button>
+
+          <button
+            type="button"
+            class="footer-btn btn-close"
+            [disabled]="saving()"
+            (click)="onClose()"
+          >
+            CLOSE
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,274 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
+import {
+  SaveStatusPayload,
+  StatusItem,
+  StatusLookupOption,
+} from '../../models/status.model';
+import { AlertService } from '../../services/alert.service';
+import { StatusService } from '../../services/status.service';
+import { LoaderComponent } from '../../shared/components/loader/loader.component';
+
+interface StatusFormModel {
+  statusName: string;
+  isFollow: boolean;
+  color: string;
+  sequence: number;
+  isTransfer: boolean;
+  transDepartmentId: number | null;
+  statusTypeId: number | null;
+  viewInId: number | null;
+  isActive: boolean;
+}
+
+@Component({
+  selector: 'app-status',
+  standalone: true,
+  imports: [CommonModule, FormsModule, LoaderComponent],
+  templateUrl: './status.component.html',
+  styleUrl: './status.component.scss',
+})
+export class StatusComponent implements OnInit {
+  private readonly statusService = inject(StatusService);
+  private readonly alertService = inject(AlertService);
+
+  readonly statuses = signal<StatusItem[]>([]);
+  readonly viewTypes = signal<StatusLookupOption[]>([]);
+  readonly statusTypes = signal<StatusLookupOption[]>([]);
+  readonly departments = signal<StatusLookupOption[]>([]);
+
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+
+  readonly searchQuery = signal('');
+  readonly selectedViewInId = signal<number | 'All'>('All');
+  readonly selectedStatusTypeId = signal<number | 'All'>('All');
+
+  readonly isModalOpen = signal(false);
+  readonly editingStatusId = signal<number | null>(null);
+  readonly statusPendingDelete = signal<StatusItem | null>(null);
+
+  formModel: StatusFormModel = this.createEmptyForm();
+
+  readonly filteredStatuses = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    const viewIn = this.selectedViewInId();
+    const statusType = this.selectedStatusTypeId();
+
+    return this.statuses().filter((item) => {
+      if (viewIn !== 'All' && item.viewInId !== Number(viewIn)) {
+        return false;
+      }
+      if (statusType !== 'All' && item.statusTypeId !== Number(statusType)) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        item.statusName.toLowerCase().includes(query) ||
+        item.viewInName.toLowerCase().includes(query) ||
+        item.statusTypeName.toLowerCase().includes(query) ||
+        item.transDepartmentName.toLowerCase().includes(query)
+      );
+    });
+  });
+
+  ngOnInit(): void {
+    this.loadLookups();
+    this.loadStatuses();
+  }
+
+  loadLookups(): void {
+    this.statusService.getLookups().subscribe({
+      next: (res) => {
+        if (res.success && res.data) {
+          this.viewTypes.set(res.data.viewTypes || []);
+          this.statusTypes.set(res.data.statusTypes || []);
+          this.departments.set(res.data.departments || []);
+        }
+      },
+    });
+  }
+
+  loadStatuses(): void {
+    this.loading.set(true);
+    this.statusService
+      .getStatuses()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.statuses.set(res.data || []);
+          }
+        },
+        error: () => {
+          this.alertService.error('Error', 'Failed to load statuses.');
+        },
+      });
+  }
+
+  openAddModal(): void {
+    this.editingStatusId.set(null);
+    const defaultViewIn = this.viewTypes()[0]?.id ?? null;
+    this.formModel = {
+      ...this.createEmptyForm(),
+      viewInId: defaultViewIn,
+      sequence: this.statuses().length + 1,
+    };
+    this.isModalOpen.set(true);
+  }
+
+  openEditModal(item: StatusItem): void {
+    this.editingStatusId.set(item.statusId);
+    this.formModel = {
+      statusName: item.statusName,
+      isFollow: item.isFollow,
+      color: item.color || '#007bff',
+      sequence: item.sequence,
+      isTransfer: item.isTransfer,
+      transDepartmentId: item.transDepartmentId,
+      statusTypeId: item.statusTypeId,
+      viewInId: item.viewInId,
+      isActive: item.isActive,
+    };
+    this.isModalOpen.set(true);
+  }
+
+  closeModal(): void {
+    if (this.saving()) return;
+    this.isModalOpen.set(false);
+    this.editingStatusId.set(null);
+  }
+
+  onTransferToggle(checked: boolean): void {
+    this.formModel.isTransfer = checked;
+    if (!checked) {
+      this.formModel.transDepartmentId = null;
+    }
+  }
+
+  saveStatus(): void {
+    const trimmedName = this.formModel.statusName.trim();
+    if (!trimmedName) {
+      this.alertService.warning('Validation', 'Please enter a status name.');
+      return;
+    }
+    if (!this.formModel.viewInId) {
+      this.alertService.warning('Validation', 'Please select a View In option.');
+      return;
+    }
+
+    const payload: SaveStatusPayload = {
+      statusName: trimmedName,
+      isFollow: Boolean(this.formModel.isFollow),
+      color: this.formModel.color || '#007bff',
+      sequence: Number(this.formModel.sequence) || 0,
+      isTransfer: Boolean(this.formModel.isTransfer),
+      transDepartmentId: this.formModel.isTransfer
+        ? this.formModel.transDepartmentId
+        : null,
+      statusTypeId: this.formModel.statusTypeId || null,
+      viewInId: Number(this.formModel.viewInId),
+      isActive: Boolean(this.formModel.isActive),
+    };
+
+    const editingId = this.editingStatusId();
+    this.saving.set(true);
+
+    const request$ = editingId
+      ? this.statusService.updateStatus(editingId, payload)
+      : this.statusService.createStatus(payload);
+
+    request$.pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: (res) => {
+        if (res.success) {
+          this.isModalOpen.set(false);
+          this.editingStatusId.set(null);
+          this.alertService.success(
+            editingId ? 'Status Updated' : 'Status Created',
+            res.message || 'Status saved successfully.'
+          );
+          this.loadStatuses();
+        }
+      },
+      error: (err) => {
+        this.alertService.error(
+          'Save Failed',
+          err?.error?.message || 'Unable to save status.'
+        );
+      },
+    });
+  }
+
+  toggleActive(item: StatusItem): void {
+    const nextState = !item.isActive;
+    this.statusService.toggleStatusActive(item.statusId, nextState).subscribe({
+      next: (res) => {
+        if (res.success && res.data) {
+          this.statuses.update((list) =>
+            list.map((s) => (s.statusId === item.statusId ? res.data : s))
+          );
+        }
+      },
+      error: () => {
+        this.alertService.error('Error', 'Failed to update status state.');
+      },
+    });
+  }
+
+  confirmDelete(item: StatusItem): void {
+    this.statusPendingDelete.set(item);
+  }
+
+  cancelDelete(): void {
+    this.statusPendingDelete.set(null);
+  }
+
+  deleteConfirmed(): void {
+    const target = this.statusPendingDelete();
+    if (!target) return;
+
+    this.saving.set(true);
+    this.statusService
+      .deleteStatus(target.statusId)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (res) => {
+          if (res.success) {
+            this.statusPendingDelete.set(null);
+            this.statuses.update((list) =>
+              list.filter((s) => s.statusId !== target.statusId)
+            );
+            this.alertService.success('Deleted', 'Status removed successfully.');
+          }
+        },
+        error: () => {
+          this.alertService.error('Error', 'Failed to delete status.');
+        },
+      });
+  }
+
+  getBadgeStyle(color: string): Record<string, string> {
+    const hex = (color || '#007bff').trim();
+    return {
+      color: hex,
+      backgroundColor: `${hex}18`,
+      borderColor: `${hex}35`,
+    };
+  }
+
+  private createEmptyForm(): StatusFormModel {
+    return {
+      statusName: '',
+      isFollow: true,
+      color: '#007bff',
+      sequence: 1,
+      isTransfer: false,
+      transDepartmentId: null,
+      statusTypeId: null,
+      viewInId: null,
+      isActive: true,
+    };
+  }
+}
