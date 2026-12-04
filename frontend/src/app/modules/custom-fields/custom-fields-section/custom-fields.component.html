@@ -1,0 +1,66 @@
+<div class="cf-page">
+  <app-navbar activeId="custom-field-sections" />
+
+  <main class="cf-shell">
+    <header class="cf-header">
+      <h1>Custom Field Sections</h1>
+      <button type="button" class="btn-primary" (click)="openAddModal()">+ Add Section</button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="cf-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="cf-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No sections found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="cf-form">
+          <app-debounced-search
+            placeholder="Search section name..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <select [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <ng-template #actions let-row>
+          <button type="button" (click)="openEditModal(row)">Edit</button>
+          <button type="button" (click)="deleteSection(row)">Delete</button>
+          <button type="button" (click)="manageFields(row)">Manage Fields</button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-section-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [section]="editingSection()"
+    (close)="closeModal()"
+    (save)="saveSection($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingSection()"
+    [loading]="saving()"
+    title="Delete Section"
+    [message]="'Are you sure you want to delete ' + (deletingSection()?.sectionName || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="confirmDelete()"
+  />
+</div>

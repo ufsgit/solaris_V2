@@ -122,6 +122,7 @@ export class AppNavbarComponent {
         { id: 'status', label: 'Status', route: '/status' },
         { id: 'enquiry-for', label: 'Enquiry For', route: '/enquiry-for' },
         { id: 'integration', label: 'Integration', route: '/integration' },
+        { id: 'custom-field-sections', label: 'Custom Field Sections', route: '/custom-field-sections' },
       ],
     },
   ];

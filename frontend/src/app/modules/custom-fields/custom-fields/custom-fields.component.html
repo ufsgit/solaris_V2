@@ -1,0 +1,69 @@
+<div class="cf-page">
+  <app-navbar activeId="custom-field-sections" />
+
+  <main class="cf-shell">
+    <header class="cf-header">
+      <div class="cf-title-row">
+        <button type="button" (click)="goBack()">← Back to Sections</button>
+        <h1>Custom Fields{{ sectionName() ? ' — ' + sectionName() : '' }}</h1>
+      </div>
+      <button type="button" class="btn-primary" (click)="openAddModal()">+ Add Field</button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="cf-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="cf-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No custom fields found for this section."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="cf-toolbar">
+          <app-debounced-search
+            placeholder="Search field label or key..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <select [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <ng-template #actions let-row>
+          <button type="button" (click)="openEditModal(row)">Edit</button>
+          <button type="button" (click)="deleteField(row)">Delete</button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-field-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [sectionId]="sectionId()"
+    [field]="editingField()"
+    (close)="closeModal()"
+    (save)="saveField($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingField()"
+    [loading]="saving()"
+    title="Delete Custom Field"
+    [message]="'Are you sure you want to delete ' + (deletingField()?.fieldLabel || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="confirmDelete()"
+  />
+</div>

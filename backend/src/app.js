@@ -13,6 +13,8 @@ const mobileAuthRoutes = require('./modules/mobile/auth/auth.routes');
 const webCompaniesRoutes = require('./modules/web/companies/companies.routes');
 const webEnquiryForRoutes = require('./modules/web/enquiry-for/enquiry-for.routes');
 const webStatusRoutes = require('./modules/web/status/status.routes');
+const webCustomSectionsRoutes = require('./modules/web/custom-fields/custom-sections/custom-sections.routes');
+const webCustomFieldsRoutes = require('./modules/web/custom-fields/custom-fields/custom-fields.routes');
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 
 const app = express();
@@ -43,6 +45,8 @@ app.use('/api/web/companies', webCompaniesRoutes);
 app.use('/api/web/enquiry-for', webEnquiryForRoutes);
 app.use('/api/web/departments', webDepartmentsRoutes);
 app.use('/api/web/status', webStatusRoutes);
+app.use('/api/web/custom-fields', webCustomSectionsRoutes);
+app.use('/api/web/custom-fields', webCustomFieldsRoutes);
 
 // Mobile routes
 app.use('/api/mobile/auth', mobileAuthRoutes);

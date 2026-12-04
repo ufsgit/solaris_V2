@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, ContentChild, EventEmitter, Input, Output, TemplateRef } from '@angular/core';
 import { LoaderComponent } from '../loader/loader.component';
 
 export interface TableColumn {
@@ -12,37 +12,91 @@ export interface TableColumn {
   standalone: true,
   imports: [CommonModule, LoaderComponent],
   template: `
-    <div class="table-container">
-      @if (loading) {
-        <app-loader [overlay]="true" size="md" [label]="loadingText"></app-loader>
-      }
+    <div class="table-wrapper">
+      <div class="table-toolbar">
+        <ng-content select="[table-toolbar]"></ng-content>
+      </div>
 
-      <table class="data-table">
-        <thead>
-          <tr>
-            @for (col of columns; track col.key) {
-              <th>{{ col.label }}</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @if (!loading && rows.length === 0) {
+      <div class="table-container">
+        @if (loading) {
+          <app-loader [overlay]="true" size="md" [label]="loadingText"></app-loader>
+        }
+
+        <table class="data-table">
+          <thead>
             <tr>
-              <td [attr.colspan]="columns.length || 1" class="empty-cell">
-                {{ emptyText }}
-              </td>
+              @for (col of columns; track col.key) {
+                <th>{{ col.label }}</th>
+              }
+              @if (actionsTemplate) {
+                <th>Actions</th>
+              }
             </tr>
-          } @else {
-            @for (row of rows; track $index) {
+          </thead>
+          <tbody>
+            @if (!loading && rows.length === 0) {
               <tr>
-                @for (col of columns; track col.key) {
-                  <td>{{ row[col.key] }}</td>
-                }
+                <td
+                  [attr.colspan]="(columns.length || 1) + (actionsTemplate ? 1 : 0)"
+                  class="empty-cell"
+                >
+                  {{ emptyText }}
+                </td>
               </tr>
+            } @else {
+              @for (row of rows; track $index) {
+                <tr>
+                  @for (col of columns; track col.key) {
+                    <td>{{ row[col.key] }}</td>
+                  }
+                  @if (actionsTemplate) {
+                    <td class="actions-cell">
+                      <ng-container
+                        *ngTemplateOutlet="actionsTemplate; context: { $implicit: row }"
+                      ></ng-container>
+                    </td>
+                  }
+                </tr>
+              }
             }
-          }
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
+
+      @if (showPagination) {
+        <div class="table-pagination">
+          <span>Showing {{ showingStart }}–{{ showingEnd }} of {{ total }}</span>
+          <div class="pagination-controls">
+            <button type="button" [disabled]="page <= 1" (click)="pageChange.emit(1)">«</button>
+            <button type="button" [disabled]="page <= 1" (click)="pageChange.emit(page - 1)">
+              Previous
+            </button>
+            @for (p of pageNumbers; track p) {
+              <button
+                type="button"
+                [class.active-page]="p === page"
+                (click)="pageChange.emit(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              [disabled]="page >= totalPages"
+              (click)="pageChange.emit(page + 1)"
+            >
+              Next
+            </button>
+            <button
+              type="button"
+              [disabled]="page >= totalPages"
+              (click)="pageChange.emit(totalPages)"
+            >
+              »
+            </button>
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: [
@@ -80,13 +134,69 @@ export interface TableColumn {
         color: var(--color-text-muted);
         padding: 2rem 1rem;
       }
+      .table-pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 14px;
+        font-size: 0.88rem;
+      }
+
+      .pagination-controls,
+      .actions-cell {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .pagination-controls button {
+        padding: 6px 11px;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle, #dbe2ea);
+        background: var(--surface-card, #ffffff);
+        color: inherit;
+        cursor: pointer;
+      }
+
+      .pagination-controls button.active-page {
+        background: var(--accent, #2563eb);
+        border-color: var(--accent, #2563eb);
+        color: #ffffff;
+      }
+
+      .pagination-controls button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
     `,
   ],
 })
 export class DataTableComponent {
+  @ContentChild('actions') actionsTemplate?: TemplateRef<unknown>;
+
   @Input() columns: TableColumn[] = [];
   @Input() rows: Record<string, unknown>[] = [];
   @Input() loading = false;
   @Input() loadingText = 'Loading data...';
   @Input() emptyText = 'No records found.';
+  @Input() showPagination = false;
+  @Input() page = 1;
+  @Input() limit = 10;
+  @Input() total = 0;
+  @Input() totalPages = 1;
+
+  @Output() readonly pageChange = new EventEmitter<number>();
+
+  get showingStart(): number {
+    return this.total === 0 ? 0 : (this.page - 1) * this.limit + 1;
+  }
+
+  get showingEnd(): number {
+    return Math.min(this.page * this.limit, this.total);
+  }
+
+  get pageNumbers(): number[] {
+    return Array.from({ length: Math.max(1, this.totalPages) }, (_, i) => i + 1);
+  }
 }

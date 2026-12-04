@@ -87,5 +87,19 @@ export const routes: Routes = [
         (m) => m.DepartmentCustomFieldsComponent
       ),
   },
+  {
+    path: 'custom-field-sections',
+    loadComponent: () =>
+      import('./modules/custom-fields/custom-fields-section/custom-fields.component').then(
+        (m) => m.CustomFieldsComponent
+      ),
+  },
+  {
+    path: 'custom-fields',
+    loadComponent: () =>
+      import('./modules/custom-fields/custom-fields/custom-fields.component').then(
+        (m) => m.CustomFieldsPageComponent
+      ),
+  },
   { path: '**', redirectTo: 'company-code' },
 ];
