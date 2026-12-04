@@ -1,5 +1,6 @@
 
 import { CommonModule } from '@angular/common';
+import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -14,9 +15,10 @@ import { LeadService } from '../lead.service';
 @Component({
   selector: 'app-lead-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FollowUpModalComponent],
+  imports: [CommonModule, FormsModule, RouterLink, FollowUpModalComponent, AppNavbarComponent],
   template: `
     <div class="page-shell">
+      <app-navbar activeId="leads" />
       <header class="page-toolbar">
         <div class="toolbar-left">
           <div class="title-icon" aria-hidden="true">
