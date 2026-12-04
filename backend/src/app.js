@@ -10,9 +10,9 @@ const webUsersRoutes = require('./modules/web/users/users.routes');
 const webLeadsRoutes = require('./modules/web/leads/leads.routes');
 
 const mobileAuthRoutes = require('./modules/mobile/auth/auth.routes');
-const enquiryForRoutes = require('./modules/enquiry-for/enquiry-for.routes');
-const statusRoutes = require('./modules/status/status.routes');
-const departmentsRoutes = require('./modules/departments/departments.routes');
+const webEnquiryForRoutes = require('./modules/web/enquiry-for/enquiry-for.routes');
+const webStatusRoutes = require('./modules/web/status/status.routes');
+const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 
 const app = express();
 
@@ -30,19 +30,19 @@ app.use((req, res, next) => {
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+// Shared routes
 app.use('/api/shared/companyconfig', sharedCompanyConfigRoutes);
+
+// Web routes
 app.use('/api/web/auth', webAuthRoutes);
 app.use('/api/web/dashboard', webDashboardRoutes);
 app.use('/api/web/leads', webLeadsRoutes);
 app.use('/api/web/users', webUsersRoutes);
+app.use('/api/web/enquiry-for', webEnquiryForRoutes);
+app.use('/api/web/departments', webDepartmentsRoutes);
+app.use('/api/web/status', webStatusRoutes);
+
+// Mobile routes
 app.use('/api/mobile/auth', mobileAuthRoutes);
-app.use('/api/enquiry-for', enquiryForRoutes);
-app.use('/api/auth', authRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/company', companyRoutes);
-app.use('/api/leads', leadsRoutes);
-app.use('/api/users', usersRoutes);
-app.use('/api/departments', departmentsRoutes);
-app.use('/api/status', statusRoutes);
 
 module.exports = app;

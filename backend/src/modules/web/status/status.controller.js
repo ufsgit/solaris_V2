@@ -1,4 +1,4 @@
-const statusService = require('./status.service');
+const statusService = require('../../shared/status/status.service');
 
 async function getStatuses(req, res) {
   try {

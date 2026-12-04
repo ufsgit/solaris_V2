@@ -1,4 +1,4 @@
-const departmentsService = require('./departments.service');
+const departmentsService = require('../../shared/departments/departments.service');
 
 async function getBranches(req, res) {
   try {

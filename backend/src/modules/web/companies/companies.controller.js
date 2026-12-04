@@ -1,4 +1,4 @@
-const companiesService = require('./companies.service');
+const companiesService = require('../../shared/companies/companies.service');
 
 async function getCompanies(req, res) {
   try {

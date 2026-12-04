@@ -1,4 +1,4 @@
-const enquiryForService = require('./enquiry-for.service');
+const enquiryForService = require('../../shared/enquiry-for/enquiry-for.service');
 
 async function getEnquiryFor(req, res) {
   try {
