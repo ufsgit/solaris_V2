@@ -1,0 +1,159 @@
+<div class="um-shell int-page">
+  <app-navbar activeId="integration" />
+
+  <main class="um-content">
+    <section class="page-hero">
+      <div class="hero-title-row">
+        <h1>Integration</h1>
+        <span class="user-count-badge">
+          {{ connectedCount() }} of 2 connected
+        </span>
+      </div>
+
+      <div class="int-hero-controls">
+        <div class="segmented-tabs" role="tablist" aria-label="Filter integrations">
+          <button
+            type="button"
+            class="seg-tab"
+            [class.active]="activeFilter() === 'all'"
+            (click)="activeFilter.set('all')"
+          >
+            All (2)
+          </button>
+          <button
+            type="button"
+            class="seg-tab"
+            [class.active]="activeFilter() === 'connected'"
+            (click)="activeFilter.set('connected')"
+          >
+            Connected ({{ connectedCount() }})
+          </button>
+          <button
+            type="button"
+            class="seg-tab"
+            [class.active]="activeFilter() === 'disconnected'"
+            (click)="activeFilter.set('disconnected')"
+          >
+            Not Linked ({{ 2 - connectedCount() }})
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="int-workspace">
+      @if (!showFacebook() && !showWhatsApp()) {
+        <div class="int-empty-state">
+          <h3>No channels match this filter</h3>
+          <p>Switch back to All to view and configure Facebook and WhatsApp integrations.</p>
+          <button
+            type="button"
+            class="secondary-pill-btn"
+            (click)="activeFilter.set('all')"
+          >
+            Show All Channels
+          </button>
+        </div>
+      } @else {
+        <div class="int-cards-grid">
+          @if (showFacebook()) {
+            <app-integration-card
+              [summary]="state().facebook.summary"
+              [metaRows]="facebookMetaRows()"
+              (configure)="openModal('facebook')"
+              (toggleActive)="toggleChannel('facebook')"
+              (testConnection)="testChannel('facebook')"
+              (disconnect)="requestDisconnect('facebook')"
+            />
+          }
+
+          @if (showWhatsApp()) {
+            <app-integration-card
+              [summary]="state().whatsapp.summary"
+              [metaRows]="whatsappMetaRows()"
+              (configure)="openModal('whatsapp')"
+              (toggleActive)="toggleChannel('whatsapp')"
+              (testConnection)="testChannel('whatsapp')"
+              (disconnect)="requestDisconnect('whatsapp')"
+            />
+          }
+        </div>
+      }
+
+      <section class="int-activity-panel" aria-label="Integration setup activity">
+        <div class="int-activity-header">
+          <div>
+            <h2>Integration Activity</h2>
+            <p>Recent configuration updates and connection checks</p>
+          </div>
+          <span class="int-activity-badge">{{ state().activityLogs.length }} events</span>
+        </div>
+
+        <div class="int-activity-list">
+          @for (log of state().activityLogs; track log.id) {
+            <div class="int-activity-row">
+              <span
+                class="int-channel-pill"
+                [class.fb]="log.channel === 'facebook'"
+                [class.wa]="log.channel === 'whatsapp'"
+              >
+                {{ log.channel === 'facebook' ? 'Facebook' : 'WhatsApp' }}
+              </span>
+
+              <div class="int-activity-copy">
+                <strong>{{ log.title }}</strong>
+                <span>{{ log.detail }}</span>
+              </div>
+
+              <span class="int-activity-time">{{ log.timestamp }}</span>
+            </div>
+          }
+        </div>
+      </section>
+    </section>
+  </main>
+
+  @if (activeModal() === 'facebook') {
+    <app-facebook-config-modal
+      [config]="state().facebook.config"
+      [lookups]="lookups()"
+      (close)="closeModal()"
+      (save)="saveFacebook($event)"
+    />
+  }
+
+  @if (activeModal() === 'whatsapp') {
+    <app-whatsapp-config-modal
+      [config]="state().whatsapp.config"
+      [lookups]="lookups()"
+      (close)="closeModal()"
+      (save)="saveWhatsApp($event)"
+    />
+  }
+
+  @if (pendingDisconnect(); as channel) {
+    <div class="overlay-backdrop centered" (click)="cancelDisconnect()" role="presentation">
+      <div
+        class="confirm-card"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Confirm integration disconnect"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="confirm-icon">!</div>
+        <h2>Disconnect {{ state()[channel].summary.name }}?</h2>
+        <p>
+          This will clear saved credentials and pause lead syncing for
+          {{ state()[channel].summary.name }}.
+        </p>
+        <div class="confirm-actions">
+          <button type="button" class="secondary-pill-btn" (click)="cancelDisconnect()">
+            Cancel
+          </button>
+          <button type="button" class="danger-pill-btn" (click)="confirmDisconnect()">
+            Disconnect
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

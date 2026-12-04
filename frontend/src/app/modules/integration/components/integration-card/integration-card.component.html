@@ -1,0 +1,114 @@
+<article
+  class="int-card"
+  [class.is-connected]="summary.status === 'connected'"
+  [class.is-paused]="summary.status === 'connected' && !summary.isActive"
+>
+  <div class="int-card-head">
+    <div class="int-brand-block">
+      <div class="int-brand-icon" [class.fb]="summary.channel === 'facebook'" [class.wa]="summary.channel === 'whatsapp'">
+        @if (summary.channel === 'facebook') {
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.6V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H7.7v3h2.6v8h3.2z" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm5.79 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.14.11-1.84-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07s.77-2.18 1.04-2.48c.27-.3.6-.37.8-.37.2 0 .4 0 .58.01.19.01.44-.07.69.53.24.59.84 2.05.91 2.2.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.32.39-.45.52-.15.15-.31.31-.13.61.18.3.8 1.32 1.71 2.14 1.18 1.05 2.17 1.38 2.47 1.53.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.13.08.73-.16 1.41z" />
+          </svg>
+        }
+      </div>
+
+      <div class="int-title-wrap">
+        <div class="int-title-row">
+          <h2>{{ summary.name }}</h2>
+        </div>
+        <span class="int-subtitle">{{ summary.subtitle }}</span>
+      </div>
+    </div>
+
+    <span
+      class="int-status-pill"
+      [class.connected]="summary.status === 'connected' && summary.isActive"
+      [class.paused]="summary.status === 'connected' && !summary.isActive"
+      [class.error]="summary.status === 'error'"
+      [class.disconnected]="summary.status === 'disconnected'"
+    >
+      <span class="int-status-dot"></span>
+      @if (summary.status === 'connected' && summary.isActive) {
+        Connected
+      } @else if (summary.status === 'connected' && !summary.isActive) {
+        Paused
+      } @else if (summary.status === 'error') {
+        Attention Needed
+      } @else {
+        Not Connected
+      }
+    </span>
+  </div>
+
+  <p class="int-card-desc">{{ summary.description }}</p>
+
+  @if (summary.errorMessage) {
+    <div class="int-error-banner" role="alert">
+      <span>{{ summary.errorMessage }}</span>
+    </div>
+  }
+
+  <div class="int-meta-box">
+    @for (row of metaRows; track row.label) {
+      <div class="int-meta-row">
+        <span class="int-meta-label">{{ row.label }}</span>
+        <span class="int-meta-value">{{ row.value }}</span>
+      </div>
+    }
+  </div>
+
+  <div class="int-card-footer">
+    <div class="int-toggle-wrap">
+      <button
+        type="button"
+        role="switch"
+        class="ef-toggle-switch"
+        [class.is-active]="summary.isActive"
+        [attr.aria-checked]="summary.isActive"
+        [disabled]="summary.status !== 'connected'"
+        [title]="summary.status === 'connected' ? 'Enable or pause sync' : 'Connect channel first'"
+        [attr.aria-label]="'Toggle ' + summary.name + ' active state'"
+        (click)="toggleActive.emit()"
+      >
+        <span class="ef-toggle-knob"></span>
+      </button>
+      <span class="int-toggle-label" [class.active]="summary.isActive">
+        {{ summary.isActive ? 'Active' : summary.status === 'connected' ? 'Paused' : 'Off' }}
+      </span>
+    </div>
+
+    <div class="int-footer-actions">
+      @if (summary.status === 'connected') {
+        <button
+          type="button"
+          class="int-ghost-btn"
+          title="Test connection"
+          (click)="testConnection.emit()"
+        >
+          Test
+        </button>
+        <button
+          type="button"
+          class="int-ghost-btn danger"
+          title="Disconnect channel"
+          (click)="disconnect.emit()"
+        >
+          Disconnect
+        </button>
+      }
+
+      <button
+        type="button"
+        class="primary-pill-btn int-primary-btn"
+        (click)="configure.emit()"
+      >
+        {{ summary.status === 'connected' ? 'Configure' : 'Connect' }}
+      </button>
+    </div>
+  </div>
+</article>

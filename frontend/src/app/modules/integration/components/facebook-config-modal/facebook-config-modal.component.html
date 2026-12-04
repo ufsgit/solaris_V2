@@ -1,0 +1,320 @@
+<div class="overlay-backdrop centered" (click)="close.emit()" role="presentation">
+  <section
+    class="modal-card int-modal-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="fb-modal-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="int-modal-header">
+      <div class="int-modal-title-group">
+        <div class="int-modal-icon fb">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.6V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H7.7v3h2.6v8h3.2z" />
+          </svg>
+        </div>
+        <div>
+          <h2 id="fb-modal-title">Facebook Lead Ads Integration</h2>
+          <p>Connect Meta Page Instant Forms &amp; map lead fields to Solaris</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="modal-close-clean"
+        (click)="close.emit()"
+        aria-label="Close Facebook integration modal"
+      >
+        ×
+      </button>
+    </header>
+
+    <div class="app-tabs int-modal-tabs" role="tablist">
+      <button
+        type="button"
+        class="app-tab"
+        [class.active]="activeTab() === 'connection'"
+        (click)="activeTab.set('connection')"
+      >
+        1. App &amp; Page
+      </button>
+      <button
+        type="button"
+        class="app-tab"
+        [class.active]="activeTab() === 'forms'"
+        (click)="activeTab.set('forms')"
+      >
+        2. Forms &amp; Routing
+      </button>
+      <button
+        type="button"
+        class="app-tab"
+        [class.active]="activeTab() === 'mapping'"
+        (click)="activeTab.set('mapping')"
+      >
+        3. Mapping &amp; Webhook
+      </button>
+    </div>
+
+    <form class="int-modal-body" (ngSubmit)="onSubmit()" novalidate>
+      @if (activeTab() === 'connection') {
+        <div class="int-form-grid">
+          <label class="int-field">
+            <span>Meta App ID *</span>
+            <input
+              type="text"
+              name="fbAppId"
+              placeholder="e.g. 104829471920412"
+              [(ngModel)]="draft.appId"
+              [class.input-invalid]="submitted() && !draft.appId.trim()"
+            />
+            @if (submitted() && !draft.appId.trim()) {
+              <small class="int-field-error">Meta App ID is required.</small>
+            }
+          </label>
+
+          <label class="int-field">
+            <span>App Secret (Optional)</span>
+            <input
+              type="password"
+              name="fbAppSecret"
+              placeholder="••••••••••••••••"
+              [(ngModel)]="draft.appSecretMasked"
+            />
+          </label>
+
+          <label class="int-field">
+            <span>Facebook Page Name *</span>
+            <input
+              type="text"
+              name="fbPageName"
+              placeholder="e.g. Solaris Energy Official"
+              [(ngModel)]="draft.pageName"
+              [class.input-invalid]="submitted() && !draft.pageName.trim()"
+            />
+            @if (submitted() && !draft.pageName.trim()) {
+              <small class="int-field-error">Page name is required.</small>
+            }
+          </label>
+
+          <label class="int-field">
+            <span>Facebook Page ID</span>
+            <input
+              type="text"
+              name="fbPageId"
+              placeholder="e.g. 100928374651234"
+              [(ngModel)]="draft.pageId"
+            />
+          </label>
+
+          <label class="int-field full-span">
+            <span>Page Access Token *</span>
+            <div class="int-input-action-row">
+              <input
+                [type]="showToken() ? 'text' : 'password'"
+                name="fbPageToken"
+                placeholder="EAAGm0PX4ZCpsBA..."
+                [(ngModel)]="draft.pageAccessToken"
+                [class.input-invalid]="submitted() && !draft.pageAccessToken.trim()"
+              />
+              <button
+                type="button"
+                class="int-inline-btn"
+                (click)="showToken.set(!showToken())"
+              >
+                {{ showToken() ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+            @if (submitted() && !draft.pageAccessToken.trim()) {
+              <small class="int-field-error">Page access token is required.</small>
+            }
+          </label>
+        </div>
+
+        <label class="int-switch-card">
+          <div>
+            <strong>Auto-sync incoming leads</strong>
+            <span>Automatically create leads in Solaris whenever a user submits an Instant Form.</span>
+          </div>
+          <input type="checkbox" name="fbAutoSync" [(ngModel)]="draft.autoSyncLeads" />
+        </label>
+      }
+
+      @if (activeTab() === 'forms') {
+        <div class="int-section-block">
+          <div class="int-section-head">
+            <h3>Default Lead Routing</h3>
+            <span>Applied automatically to leads captured from Facebook</span>
+          </div>
+
+          <div class="int-form-grid cols-3">
+            <label class="int-field">
+              <span>Department</span>
+              <select name="fbDept" [(ngModel)]="draft.defaultDepartmentId">
+                <option [ngValue]="null">Select department</option>
+                @for (dept of lookups.departments; track dept.id) {
+                  <option [ngValue]="dept.id">{{ dept.name }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="int-field">
+              <span>Enquiry For</span>
+              <select name="fbEnquiry" [(ngModel)]="draft.defaultEnquiryForId">
+                <option [ngValue]="null">Select enquiry type</option>
+                @for (ef of lookups.enquiryFors; track ef.id) {
+                  <option [ngValue]="ef.id">{{ ef.name }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="int-field">
+              <span>Initial Status</span>
+              <select name="fbStatus" [(ngModel)]="draft.defaultStatusId">
+                <option [ngValue]="null">Select status</option>
+                @for (st of lookups.statuses; track st.id) {
+                  <option [ngValue]="st.id">{{ st.name }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="int-section-block">
+          <div class="int-section-head">
+            <h3>Lead Forms</h3>
+            <span>Choose which Instant Forms sync into Solaris</span>
+          </div>
+
+          <div class="int-add-row">
+            <input
+              type="text"
+              name="newFbForm"
+              placeholder="Add lead form name (e.g. Summer Solar Promo)"
+              [(ngModel)]="newFormName"
+            />
+            <button type="button" class="int-inline-btn primary" (click)="addLeadForm()">
+              + Add Form
+            </button>
+          </div>
+
+          <div class="int-list-stack">
+            @for (form of draft.leadForms; track form.id) {
+              <div class="int-list-item">
+                <label class="int-list-check">
+                  <input
+                    type="checkbox"
+                    [name]="'form_' + form.id"
+                    [(ngModel)]="form.enabled"
+                  />
+                  <div>
+                    <strong>{{ form.name }}</strong>
+                    <span>ID: {{ form.id }}</span>
+                  </div>
+                </label>
+                <button
+                  type="button"
+                  class="int-remove-btn"
+                  title="Remove form"
+                  (click)="removeLeadForm(form.id)"
+                >
+                  ×
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (activeTab() === 'mapping') {
+        <div class="int-section-block">
+          <div class="int-section-head">
+            <h3>Webhook Configuration</h3>
+            <span>Paste these values inside Meta App Dashboard → Webhooks (leadgen)</span>
+          </div>
+
+          <div class="int-copy-grid">
+            <div class="int-copy-field">
+              <span>Callback URL</span>
+              <div class="int-copy-box">
+                <code>{{ draft.webhookUrl }}</code>
+                <button
+                  type="button"
+                  class="int-inline-btn"
+                  (click)="copyValue('Callback URL', draft.webhookUrl)"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+
+            <div class="int-copy-field">
+              <span>Verify Token</span>
+              <div class="int-copy-box">
+                <code>{{ draft.verifyToken }}</code>
+                <button
+                  type="button"
+                  class="int-inline-btn"
+                  (click)="copyValue('Verify Token', draft.verifyToken)"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="int-section-block">
+          <div class="int-section-head-row">
+            <div class="int-section-head">
+              <h3>Field Mapping</h3>
+              <span>Map Facebook Instant Form keys to Solaris Lead fields</span>
+            </div>
+            <button type="button" class="int-inline-btn" (click)="addFieldMapping()">
+              + Add Field
+            </button>
+          </div>
+
+          <div class="int-mapping-list">
+            @for (row of draft.fieldMappings; track row.id) {
+              <div class="int-mapping-row">
+                <input
+                  type="text"
+                  [name]="'src_' + row.id"
+                  placeholder="FB field (e.g. full_name)"
+                  [(ngModel)]="row.sourceField"
+                />
+                <span class="int-arrow">→</span>
+                <select [name]="'dst_' + row.id" [(ngModel)]="row.targetField">
+                  <option value="leadName">Lead Name</option>
+                  <option value="phone">Phone Number</option>
+                  <option value="email">Email Address</option>
+                  <option value="branchOrCity">City / Branch</option>
+                  <option value="notes">Notes / Remarks</option>
+                </select>
+                <button
+                  type="button"
+                  class="int-remove-btn"
+                  [disabled]="row.required"
+                  [title]="row.required ? 'Required mapping' : 'Remove mapping'"
+                  (click)="removeFieldMapping(row.id)"
+                >
+                  ×
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <footer class="int-modal-footer">
+        <button type="button" class="secondary-pill-btn" (click)="close.emit()">
+          Cancel
+        </button>
+        <button type="submit" class="primary-pill-btn">
+          Save Facebook Setup
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

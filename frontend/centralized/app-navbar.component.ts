@@ -121,6 +121,7 @@ export class AppNavbarComponent {
         { id: 'departments', label: 'Departments', route: '/departments' },
         { id: 'status', label: 'Status', route: '/status' },
         { id: 'enquiry-for', label: 'Enquiry For', route: '/enquiry-for' },
+        { id: 'integration', label: 'Integration', route: '/integration' },
       ],
     },
   ];

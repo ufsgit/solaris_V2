@@ -33,6 +33,13 @@ export const routes: Routes = [
         (m) => m.EnquiryForComponent
       ),
   },
+  {
+    path: 'integration',
+    loadComponent: () =>
+      import('./modules/integration/integration.component').then(
+        (m) => m.IntegrationComponent
+      ),
+  },
   { path: 'users', redirectTo: 'user-management', pathMatch: 'full' },
   {
     path: 'leads',
