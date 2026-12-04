@@ -30,34 +30,34 @@ export class StatusService {
     if (params?.isActive !== null && params?.isActive !== undefined) {
       query['isActive'] = params.isActive;
     }
-    return this.api.get<ApiResponse<StatusItem[]>>('/status', query);
+    return this.api.get<ApiResponse<StatusItem[]>>('/web/status', query);
   }
 
   getLookups(): Observable<ApiResponse<StatusLookups>> {
-    return this.api.get<ApiResponse<StatusLookups>>('/status/lookups');
+    return this.api.get<ApiResponse<StatusLookups>>('/web/status/lookups');
   }
 
   createStatus(payload: SaveStatusPayload): Observable<ApiResponse<StatusItem>> {
-    return this.api.post<ApiResponse<StatusItem>>('/status', payload);
+    return this.api.post<ApiResponse<StatusItem>>('/web/status', payload);
   }
 
   updateStatus(
     statusId: number,
     payload: SaveStatusPayload
   ): Observable<ApiResponse<StatusItem>> {
-    return this.api.put<ApiResponse<StatusItem>>(`/status/${statusId}`, payload);
+    return this.api.put<ApiResponse<StatusItem>>(`/web/status/${statusId}`, payload);
   }
 
   toggleStatusActive(
     statusId: number,
     isActive: boolean
   ): Observable<ApiResponse<StatusItem>> {
-    return this.api.patch<ApiResponse<StatusItem>>(`/status/${statusId}/active`, {
+    return this.api.patch<ApiResponse<StatusItem>>(`/web/status/${statusId}/active`, {
       isActive,
     });
   }
 
   deleteStatus(statusId: number): Observable<ApiResponse<null>> {
-    return this.api.delete<ApiResponse<null>>(`/status/${statusId}`);
+    return this.api.delete<ApiResponse<null>>(`/web/status/${statusId}`);
   }
 }

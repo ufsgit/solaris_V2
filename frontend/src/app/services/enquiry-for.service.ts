@@ -19,14 +19,14 @@ export class EnquiryForService {
   private readonly api = inject(ApiService);
 
   getEnquiryFor(): Observable<ApiResponse<EnquiryFor[]>> {
-    return this.api.get<ApiResponse<EnquiryFor[]>>('/enquiry-for');
+    return this.api.get<ApiResponse<EnquiryFor[]>>('/web/enquiry-for');
   }
 
   createEnquiryFor(
     name: string,
     isActive: boolean
   ): Observable<ApiResponse<EnquiryFor>> {
-    return this.api.post<ApiResponse<EnquiryFor>>('/enquiry-for', {
+    return this.api.post<ApiResponse<EnquiryFor>>('/web/enquiry-for', {
       name,
       isActive,
     });
@@ -37,7 +37,7 @@ export class EnquiryForService {
     name: string,
     isActive: boolean
   ): Observable<ApiResponse<EnquiryFor>> {
-    return this.api.put<ApiResponse<EnquiryFor>>(`/enquiry-for/${id}`, {
+    return this.api.put<ApiResponse<EnquiryFor>>(`/web/enquiry-for/${id}`, {
       name,
       isActive,
     });
@@ -47,7 +47,7 @@ export class EnquiryForService {
     id: number
   ): Observable<{ success: boolean; message?: string }> {
     return this.api.delete<{ success: boolean; message?: string }>(
-      `/enquiry-for/${id}`
+      `/web/enquiry-for/${id}`
     );
   }
 }

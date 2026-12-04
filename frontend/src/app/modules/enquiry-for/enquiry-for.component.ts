@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../services/alert.service';
 import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.service';
@@ -7,7 +8,7 @@ import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.servic
 @Component({
   selector: 'app-enquiry-for',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AppNavbarComponent],
   templateUrl: './enquiry-for.component.html',
   styleUrl: './enquiry-for.component.scss',
 })

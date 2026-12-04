@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -36,7 +37,7 @@ interface UserFormModel {
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoaderComponent],
+  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent],
   templateUrl: './user-management.component.html',
   styleUrl: './user-management.component.scss',
 })

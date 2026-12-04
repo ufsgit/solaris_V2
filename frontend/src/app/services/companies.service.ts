@@ -97,34 +97,34 @@ export class CompaniesService {
     const params: Record<string, string> = { status };
     if (search.trim()) params['search'] = search.trim();
     return this.api
-      .get<ApiResponse<CompanySummary[]>>('/companies', params)
+      .get<ApiResponse<CompanySummary[]>>('/web/companies', params)
       .pipe(map((res) => res.data));
   }
 
   getById(id: number): Observable<CompanyDetail> {
     return this.api
-      .get<ApiResponse<CompanyDetail>>(`/companies/${id}`)
+      .get<ApiResponse<CompanyDetail>>(`/web/companies/${id}`)
       .pipe(map((res) => res.data));
   }
 
   create(payload: CompanyProfile): Observable<ApiResponse<CompanyDetail>> {
-    return this.api.post<ApiResponse<CompanyDetail>>('/companies', payload);
+    return this.api.post<ApiResponse<CompanyDetail>>('/web/companies', payload);
   }
 
   update(id: number, payload: CompanyProfile): Observable<ApiResponse<CompanyDetail>> {
-    return this.api.put<ApiResponse<CompanyDetail>>(`/companies/${id}`, payload);
+    return this.api.put<ApiResponse<CompanyDetail>>(`/web/companies/${id}`, payload);
   }
 
   remove(id: number): Observable<ApiResponse<unknown>> {
-    return this.api.delete<ApiResponse<unknown>>(`/companies/${id}`);
+    return this.api.delete<ApiResponse<unknown>>(`/web/companies/${id}`);
   }
 
   saveSettings(id: number, payload: CompanySettings): Observable<ApiResponse<CompanySettings>> {
-    return this.api.put<ApiResponse<CompanySettings>>(`/companies/${id}/settings`, payload);
+    return this.api.put<ApiResponse<CompanySettings>>(`/web/companies/${id}/settings`, payload);
   }
 
   saveGst(id: number, payload: CompanyGstConfig): Observable<ApiResponse<CompanyGstConfig>> {
-    return this.api.put<ApiResponse<CompanyGstConfig>>(`/companies/${id}/gst`, payload);
+    return this.api.put<ApiResponse<CompanyGstConfig>>(`/web/companies/${id}/gst`, payload);
   }
 
   addFinancialYear(
@@ -132,7 +132,7 @@ export class CompaniesService {
     payload: CompanyFinancialYear
   ): Observable<ApiResponse<CompanyFinancialYear>> {
     return this.api.post<ApiResponse<CompanyFinancialYear>>(
-      `/companies/${id}/financial-years`,
+      `/web/companies/${id}/financial-years`,
       payload
     );
   }
@@ -143,12 +143,12 @@ export class CompaniesService {
     payload: CompanyFinancialYear
   ): Observable<ApiResponse<CompanyFinancialYear>> {
     return this.api.put<ApiResponse<CompanyFinancialYear>>(
-      `/companies/${id}/financial-years/${fyId}`,
+      `/web/companies/${id}/financial-years/${fyId}`,
       payload
     );
   }
 
   deleteFinancialYear(id: number, fyId: number): Observable<ApiResponse<unknown>> {
-    return this.api.delete<ApiResponse<unknown>>(`/companies/${id}/financial-years/${fyId}`);
+    return this.api.delete<ApiResponse<unknown>>(`/web/companies/${id}/financial-years/${fyId}`);
   }
 }

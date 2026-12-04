@@ -103,12 +103,6 @@ export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly navItems: AppNavItem[] = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'statuses', label: 'Status & Types' },
-    { id: 'followups', label: 'Follow-ups' },
-    { id: 'companies', label: 'Companies', route: '/companies' },
-  ];
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);

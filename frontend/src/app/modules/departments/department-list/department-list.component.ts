@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -20,9 +21,11 @@ import { AddDepartmentModalComponent } from '../add-department-modal/add-departm
     CommonModule,
     FormsModule,
     LoaderComponent,
+    AppNavbarComponent,
     AddDepartmentModalComponent,
   ],
   templateUrl: './department-list.component.html',
+  styleUrl: './department-list.component.scss',
 })
 export class DepartmentListComponent implements OnInit {
   private readonly departmentService = inject(DepartmentService);
