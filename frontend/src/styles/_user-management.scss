@@ -745,6 +745,142 @@
     animation: umModalPop 0.2s ease-out;
   }
 
+  .user-form-modal {
+    max-width: 85vw;
+    width: 85vw;
+
+    .modal-header-clean {
+      padding: 22px 34px;
+    }
+
+    .modal-form {
+      padding: 28px 34px;
+      gap: 22px;
+    }
+
+    .form-grid {
+      gap: 18px 24px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .modal-header-clean {
+    padding: 20px 26px;
+    background: #ffffff;
+    border-bottom: 1px solid #edf2f7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #03195b;
+    }
+  }
+
+  .modal-close-clean {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 20px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+
+    &:hover {
+      background: #eff6ff;
+      border-color: #1951fc;
+      color: #1951fc;
+    }
+  }
+
+  .form-col-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .team-members-box {
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    height: 198px;
+    overflow: hidden;
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(34px, 1fr));
+    gap: 4px;
+  }
+
+  .team-members-empty {
+    padding: 18px 8px;
+    text-align: center;
+    font-size: 13px;
+    color: #94a3b8;
+  }
+
+  .team-member-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 7px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.14s;
+
+    &:hover {
+      background: #f7faff;
+    }
+  }
+
+  .team-member-checkbox {
+    width: 17px !important;
+    height: 17px;
+    padding: 0 !important;
+    margin: 0;
+    accent-color: #1951fc;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .team-member-info {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+
+    strong {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+  }
+
+  .team-member-branch {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #94a3b8;
+  }
+
+  .team-member-role {
+    font-size: 12px;
+    font-weight: 500;
+    color: #94a3b8;
+    flex-shrink: 0;
+  }
+
   .perm-matrix-modal {
     max-width: 720px;
     display: flex;
@@ -1029,7 +1165,7 @@
 
   .form-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
 
@@ -1065,7 +1201,19 @@
         background: #f7faff;
         border-color: #1951fc;
       }
+
+      &.input-invalid {
+        border-color: #dc2626;
+        background: #fff5f5;
+      }
     }
+  }
+
+  .field-error {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #dc2626 !important;
+    line-height: 1.3;
   }
 
   .password-input-wrap {
@@ -1109,6 +1257,130 @@
       outline: 2px solid #1951fc;
       outline-offset: 1px;
     }
+  }
+
+  .status-toggle-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 43px;
+  }
+
+  .toggle-switch {
+    position: relative;
+    width: 48px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &.is-active {
+      background: linear-gradient(90deg, #0b2cb1, #1951fc);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #1951fc;
+      outline-offset: 2px;
+    }
+  }
+
+  .toggle-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    transition: transform 0.2s ease;
+  }
+
+  .toggle-switch.is-active .toggle-knob {
+    transform: translateX(22px);
+  }
+
+  .toggle-status-label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #64748b;
+    cursor: pointer;
+    user-select: none;
+
+    &.active {
+      color: #15803d;
+    }
+  }
+
+  .inline-status-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .inline-toggle-switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &.is-active {
+      background: linear-gradient(90deg, #0b2cb1, #1951fc);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #1951fc;
+      outline-offset: 2px;
+    }
+  }
+
+  .inline-toggle-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
+    transition: transform 0.2s ease;
+  }
+
+  .inline-toggle-switch.is-active .inline-toggle-knob {
+    transform: translateX(18px);
+  }
+
+  .inline-toggle-text {
+    min-width: 50px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: #64748b;
+    user-select: none;
+
+    &.active {
+      color: #15803d;
+    }
+  }
+
+  .row-action-divider {
+    width: 1px;
+    height: 20px;
+    background: #e2e8f0;
   }
 
   .status-radio-row {
@@ -1268,6 +1540,25 @@
   }
 }
 
+@media (max-width: 900px) {
+  .um-shell {
+    .user-form-modal {
+      width: 92vw;
+      max-width: 92vw;
+    }
+
+    .form-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .team-members-box {
+      height: auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+    }
+  }
+}
+
 @media (max-width: 640px) {
   .um-shell {
     .page-hero,
@@ -1279,6 +1570,10 @@
 
     .form-grid,
     .permissions-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .team-members-box {
       grid-template-columns: 1fr;
     }
 

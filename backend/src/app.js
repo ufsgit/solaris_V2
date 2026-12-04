@@ -10,6 +10,7 @@ const webUsersRoutes = require('./modules/web/users/users.routes');
 const webLeadsRoutes = require('./modules/web/leads/leads.routes');
 
 const mobileAuthRoutes = require('./modules/mobile/auth/auth.routes');
+const enquiryForRoutes = require('./modules/enquiry-for/enquiry-for.routes');
 
 const app = express();
 
@@ -26,26 +27,13 @@ app.use((req, res, next) => {
 });
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-app.use(
-  '/api-docs',
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    swaggerOptions: {
-      docExpansion: 'none',
-    },
-  })
-);
-
-// Shared routes
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/shared/companyconfig', sharedCompanyConfigRoutes);
-
-// Web routes
 app.use('/api/web/auth', webAuthRoutes);
 app.use('/api/web/dashboard', webDashboardRoutes);
 app.use('/api/web/leads', webLeadsRoutes);
 app.use('/api/web/users', webUsersRoutes);
-
-// Mobile routes
 app.use('/api/mobile/auth', mobileAuthRoutes);
+app.use('/api/enquiry-for', enquiryForRoutes);
 
 module.exports = app;

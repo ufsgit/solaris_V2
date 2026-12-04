@@ -1,5 +1,5 @@
 export type UserRole = 'Admin' | 'Manager' | 'Operator' | 'Viewer';
-export type UserStatus = 'Active' | 'Pending' | 'Inactive';
+export type UserStatus = 'Active' | 'Inactive';
 export type PermissionAction = 'view' | 'save' | 'edit' | 'delete';
 
 export interface MenuPermissionEntry {
@@ -17,12 +17,22 @@ export interface MenuModuleDefinition {
   category: string;
 }
 
+export interface UserTypeOption {
+  id: number;
+  name: string;
+}
+
 export interface ManagedUser {
   id: number | string;
   fullName: string;
   username: string;
   email: string;
   phone?: string;
+  password?: string;
+  companyName?: string;
+  userTypeId?: number;
+  userTypeName?: string;
+  teamMembers?: number[];
   role: UserRole;
   department: string;
   branch: string;

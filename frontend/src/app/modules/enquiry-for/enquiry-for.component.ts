@@ -1,0 +1,196 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
+import { AlertService } from '../../services/alert.service';
+import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.service';
+
+@Component({
+  selector: 'app-enquiry-for',
+  standalone: true,
+  imports: [FormsModule],
+  templateUrl: './enquiry-for.component.html',
+  styleUrl: './enquiry-for.component.scss',
+})
+export class EnquiryForComponent implements OnInit {
+  private readonly enquiryForService = inject(EnquiryForService);
+  private readonly alertService = inject(AlertService);
+
+  readonly enquiryForItems = signal<EnquiryFor[]>([]);
+  readonly searchQuery = signal('');
+  readonly totalCount = computed(() => this.enquiryForItems().length);
+  readonly filteredItems = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) {
+      return this.enquiryForItems();
+    }
+    return this.enquiryForItems().filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) || String(item.id).includes(q)
+    );
+  });
+
+  readonly isModalOpen = signal(false);
+  readonly formSubmitted = signal(false);
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
+  readonly saving = signal(false);
+  readonly togglingId = signal<number | null>(null);
+  readonly saveError = signal<string | null>(null);
+  readonly editingItemId = signal<number | null>(null);
+  readonly editingItemActive = signal(true);
+  readonly itemPendingDelete = signal<EnquiryFor | null>(null);
+  readonly deleteError = signal<string | null>(null);
+
+  enquiryForName = '';
+
+  ngOnInit(): void {
+    this.loadEnquiryFor();
+  }
+
+  loadEnquiryFor(): void {
+    this.loading.set(true);
+    this.loadError.set(false);
+    this.enquiryForService
+      .getEnquiryFor()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (response) => this.enquiryForItems.set(response.data),
+        error: () => this.loadError.set(true),
+      });
+  }
+
+  openAddModal(): void {
+    this.editingItemId.set(null);
+    this.editingItemActive.set(true);
+    this.enquiryForName = '';
+    this.formSubmitted.set(false);
+    this.saveError.set(null);
+    this.isModalOpen.set(true);
+  }
+
+  openEditModal(item: EnquiryFor): void {
+    this.editingItemId.set(item.id);
+    this.editingItemActive.set(item.isActive ?? true);
+    this.enquiryForName = item.name;
+    this.formSubmitted.set(false);
+    this.saveError.set(null);
+    this.isModalOpen.set(true);
+  }
+
+  closeModal(): void {
+    if (this.saving()) {
+      return;
+    }
+    this.isModalOpen.set(false);
+    this.formSubmitted.set(false);
+  }
+
+  toggleItemStatus(item: EnquiryFor): void {
+    if (this.togglingId() === item.id) {
+      return;
+    }
+    const nextActive = !item.isActive;
+    this.togglingId.set(item.id);
+
+    this.enquiryForService
+      .updateEnquiryFor(item.id, item.name, nextActive)
+      .pipe(finalize(() => this.togglingId.set(null)))
+      .subscribe({
+        next: (response) => {
+          const updated = response.data ?? { ...item, isActive: nextActive };
+          this.enquiryForItems.update((items) =>
+            items.map((entry) => (entry.id === item.id ? updated : entry))
+          );
+          void this.alertService.success(
+            `${updated.name} marked as ${updated.isActive ? 'Active' : 'Inactive'}.`
+          );
+        },
+        error: () => {
+          // Handled by ApiService
+        },
+      });
+  }
+
+  saveEnquiryFor(): void {
+    this.formSubmitted.set(true);
+    const name = this.enquiryForName.trim();
+    if (!name || this.saving()) {
+      return;
+    }
+
+    this.saveError.set(null);
+    this.saving.set(true);
+    const editingId = this.editingItemId();
+    const isActive = editingId === null ? true : this.editingItemActive();
+    const request =
+      editingId === null
+        ? this.enquiryForService.createEnquiryFor(name, isActive)
+        : this.enquiryForService.updateEnquiryFor(editingId, name, isActive);
+
+    request
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (response) => {
+          const savedItem = response.data;
+          if (editingId === null) {
+            this.enquiryForItems.update((items) => [...items, savedItem]);
+          } else {
+            this.enquiryForItems.update((items) =>
+              items.map((item) => (item.id === editingId ? savedItem : item))
+            );
+          }
+          this.isModalOpen.set(false);
+          this.formSubmitted.set(false);
+          this.editingItemId.set(null);
+
+          const savedName = savedItem?.name || name;
+          void this.alertService.success(
+            editingId === null
+              ? `${savedName} added successfully.`
+              : `${savedName} updated successfully.`
+          );
+        },
+        error: () =>
+          this.saveError.set(
+            `Unable to ${editingId === null ? 'add' : 'update'} this enquiry type. Please try again.`
+          ),
+      });
+  }
+
+  requestDelete(item: EnquiryFor): void {
+    this.itemPendingDelete.set(item);
+    this.deleteError.set(null);
+  }
+
+  cancelDelete(): void {
+    if (this.saving()) {
+      return;
+    }
+    this.itemPendingDelete.set(null);
+    this.deleteError.set(null);
+  }
+
+  confirmDelete(): void {
+    const item = this.itemPendingDelete();
+    if (!item || this.saving()) {
+      return;
+    }
+
+    this.deleteError.set(null);
+    this.saving.set(true);
+    this.enquiryForService
+      .deleteEnquiryFor(item.id)
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => {
+          this.enquiryForItems.update((items) =>
+            items.filter((entry) => entry.id !== item.id)
+          );
+          this.itemPendingDelete.set(null);
+          void this.alertService.success(`${item.name} deleted successfully.`);
+        },
+        error: () =>
+          this.deleteError.set('Unable to delete this enquiry type. Please try again.'),
+      });
+  }
+}

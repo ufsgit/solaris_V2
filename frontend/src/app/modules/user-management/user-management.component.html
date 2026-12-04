@@ -117,14 +117,6 @@
               </th>
               <th>Department</th>
               <th>Branch</th>
-              <th>
-                <button type="button" class="sort-btn" (click)="toggleSort('status')">
-                  <span>Status</span>
-                  <span class="sort-indicator">
-                    {{ sortField() === 'status' ? (sortAsc() ? '↑' : '↓') : '↕' }}
-                  </span>
-                </button>
-              </th>
               <th>Last Active</th>
               <th class="actions-col">Actions</th>
             </tr>
@@ -133,7 +125,7 @@
           <tbody>
             @if (loading()) {
               <tr>
-                <td colspan="7" class="empty-state-cell">
+                <td colspan="6" class="empty-state-cell">
                   <div class="empty-state">
                     <h3>Loading users...</h3>
                     <p>Fetching records from the database.</p>
@@ -142,7 +134,7 @@
               </tr>
             } @else if (pagedUsers().length === 0) {
               <tr>
-                <td colspan="7" class="empty-state-cell">
+                <td colspan="6" class="empty-state-cell">
                   <div class="empty-state">
                     <div class="empty-icon">
                       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -195,24 +187,37 @@
                   </td>
 
                   <td>
-                    <button
-                      type="button"
-                      class="status-pill status-btn"
-                      [ngClass]="'status-' + user.status.toLowerCase()"
-                      [title]="user.status === 'Active' ? 'Click to deactivate user' : 'Click to activate user'"
-                      (click)="openStatusModal(user)"
-                    >
-                      <span class="status-dot"></span>
-                      <span>{{ user.status }}</span>
-                    </button>
-                  </td>
-
-                  <td>
                     <span class="last-active">{{ user.lastActive }}</span>
                   </td>
 
                   <td class="actions-col">
                     <div class="row-actions">
+                      <label
+                        class="inline-status-toggle"
+                        [title]="user.status === 'Active' ? 'Click to deactivate user' : 'Click to activate user'"
+                      >
+                        <button
+                          type="button"
+                          role="switch"
+                          class="inline-toggle-switch"
+                          [class.is-active]="user.status === 'Active'"
+                          [attr.aria-checked]="user.status === 'Active'"
+                          [disabled]="togglingUserId() === user.id"
+                          [attr.aria-label]="'Toggle status for ' + user.fullName"
+                          (click)="toggleUserStatus(user)"
+                        >
+                          <span class="inline-toggle-knob"></span>
+                        </button>
+                        <span
+                          class="inline-toggle-text"
+                          [class.active]="user.status === 'Active'"
+                        >
+                          {{ user.status }}
+                        </span>
+                      </label>
+
+                      <span class="row-action-divider" aria-hidden="true"></span>
+
                       <button
                         type="button"
                         class="action-chip-btn perm"
@@ -489,83 +494,21 @@
     </div>
   }
 
-  <!-- Status Activation / Deactivation Popup -->
-  @if (statusModalUser(); as statusUser) {
-    <div class="overlay-backdrop centered" (click)="closeStatusModal()" role="presentation">
-      <div
-        class="confirm-card"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Account activation confirmation"
-        (click)="$event.stopPropagation()"
-      >
-        <div
-          class="status-modal-icon"
-          [ngClass]="statusUser.status === 'Active' ? 'is-deactivate' : 'is-activate'"
-        >
-          @if (statusUser.status === 'Active') {
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.05.88-3.89 2.29-5.17L5.88 5.42A8.959 8.959 0 0 0 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z" />
-            </svg>
-          } @else {
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-            </svg>
-          }
-        </div>
-
-        <h2>
-          {{ statusUser.status === 'Active' ? 'Deactivate User?' : 'Activate User?' }}
-        </h2>
-        <p>
-          @if (statusUser.status === 'Active') {
-            Are you sure you want to deactivate <strong>{{ statusUser.fullName }}</strong>? They will lose workspace access until reactivated.
-          } @else {
-            Activate <strong>{{ statusUser.fullName }}</strong> ({{ statusUser.role }}) to grant immediate access to the workspace?
-          }
-        </p>
-
-        <div class="confirm-actions">
-          <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closeStatusModal()">
-            Cancel
-          </button>
-          <button
-            type="button"
-            [disabled]="saving()"
-            [class]="statusUser.status === 'Active' ? 'danger-pill-btn' : 'primary-pill-btn'"
-            (click)="confirmStatusChange()"
-          >
-            {{ saving() ? 'Updating...' : (statusUser.status === 'Active' ? 'Deactivate' : 'Activate') }}
-          </button>
-        </div>
-      </div>
-    </div>
-  }
-
   <!-- Add / Edit User Modal -->
   @if (isModalOpen()) {
     <div class="overlay-backdrop centered" (click)="closeModal()" role="presentation">
       <div
-        class="modal-card"
+        class="modal-card user-form-modal"
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="editingUserId() !== null ? 'Edit User' : 'Add New User'"
         (click)="$event.stopPropagation()"
       >
-        <div class="modal-header">
-          <div>
-            <h2>{{ editingUserId() !== null ? 'Edit User Profile' : 'Add New User' }}</h2>
-            <p>
-              {{
-                editingUserId() !== null
-                  ? 'Update account details, role assignment, and module access.'
-                  : 'Create a workspace user and configure initial role permissions.'
-              }}
-            </p>
-          </div>
+        <div class="modal-header-clean">
+          <h2>{{ editingUserId() !== null ? 'Edit User Profile' : 'Add New User' }}</h2>
           <button
             type="button"
-            class="modal-close-btn"
+            class="modal-close-clean"
             (click)="closeModal()"
             aria-label="Close modal"
           >
@@ -604,8 +547,14 @@
                 name="email"
                 placeholder="name@solarisdemo.com"
                 [(ngModel)]="formModel.email"
+                [class.input-invalid]="isEmailInvalid()"
                 required
               />
+              @if (isEmailInvalid()) {
+                <span class="field-error">
+                  {{ formModel.email.trim() ? 'Please enter a valid email address (e.g. name@domain.com).' : 'Email address is required.' }}
+                </span>
+              }
             </label>
 
             <label class="form-field">
@@ -619,15 +568,16 @@
             </label>
 
             <label class="form-field">
-              <span>{{ editingUserId() !== null ? 'New Password' : 'Password *' }}</span>
+              <span>Password *</span>
               <div class="password-input-wrap">
                 <input
                   [type]="showPassword() ? 'text' : 'password'"
                   name="password"
-                  [placeholder]="editingUserId() !== null ? 'Leave blank to keep current' : 'Enter password'"
+                  placeholder="Enter password"
                   [(ngModel)]="formModel.password"
+                  [class.input-invalid]="isPasswordMissing()"
                   autocomplete="new-password"
-                  [required]="editingUserId() === null"
+                  required
                 />
                 <button
                   type="button"
@@ -647,18 +597,22 @@
                   }
                 </button>
               </div>
+              @if (isPasswordMissing()) {
+                <span class="field-error">Password is required.</span>
+              }
             </label>
 
             <label class="form-field">
-              <span>{{ editingUserId() !== null ? 'Confirm New Password' : 'Confirm Password *' }}</span>
+              <span>Confirm Password *</span>
               <div class="password-input-wrap">
                 <input
                   [type]="showConfirmPassword() ? 'text' : 'password'"
                   name="confirmPassword"
-                  [placeholder]="editingUserId() !== null ? 'Re-enter new password' : 'Confirm password'"
+                  placeholder="Confirm password"
                   [(ngModel)]="formModel.confirmPassword"
+                  [class.input-invalid]="isConfirmPasswordMismatch()"
                   autocomplete="new-password"
-                  [required]="editingUserId() === null"
+                  required
                 />
                 <button
                   type="button"
@@ -678,13 +632,32 @@
                   }
                 </button>
               </div>
+              @if (isConfirmPasswordMismatch()) {
+                <span class="field-error">Password and Confirm Password must match.</span>
+              }
             </label>
 
             <label class="form-field">
-              <span>Role</span>
-              <select name="role" [(ngModel)]="formModel.role">
-                @for (role of roles; track role) {
-                  <option [value]="role">{{ role }}</option>
+              <span>Company Name</span>
+              <input
+                type="text"
+                name="companyName"
+                list="company-options"
+                placeholder="Enter or select company"
+                [(ngModel)]="formModel.companyName"
+              />
+              <datalist id="company-options">
+                @for (comp of companies(); track comp) {
+                  <option [value]="comp"></option>
+                }
+              </datalist>
+            </label>
+
+            <label class="form-field">
+              <span>User Type</span>
+              <select name="userTypeId" [(ngModel)]="formModel.userTypeId">
+                @for (uType of userTypes(); track uType.id) {
+                  <option [ngValue]="uType.id">{{ uType.name }}</option>
                 }
               </select>
             </label>
@@ -705,7 +678,7 @@
               </datalist>
             </label>
 
-            <label class="form-field full-span">
+            <label class="form-field">
               <span>Branch</span>
               <input
                 type="text"
@@ -721,26 +694,42 @@
               </datalist>
             </label>
 
-            <label class="form-field full-span">
-              <span>Account Status</span>
-              <div class="status-radio-row">
-                @for (status of statuses; track status) {
-                  <button
-                    type="button"
-                    class="status-choice"
-                    [class.selected]="formModel.status === status"
-                    (click)="formModel.status = status"
-                  >
-                    {{ status }}
-                  </button>
+            <label class="form-field">
+              <span>Role</span>
+              <select name="role" [(ngModel)]="formModel.role">
+                @for (role of roles; track role) {
+                  <option [value]="role">{{ role }}</option>
+                }
+              </select>
+            </label>
+
+            <div class="form-field full-span team-members-field">
+              <span>Team Members</span>
+              <div class="team-members-box" role="group" aria-label="Select team members">
+                @if (availableTeamMembers().length === 0) {
+                  <div class="team-members-empty">No other users available yet.</div>
+                } @else {
+                  @for (member of availableTeamMembers(); track member.id) {
+                    <label class="team-member-row">
+                      <input
+                        type="checkbox"
+                        class="team-member-checkbox"
+                        [checked]="isTeamMemberSelected(member.id)"
+                        (change)="toggleTeamMember(member.id)"
+                      />
+                      <span class="team-member-info">
+                        <strong>{{ member.fullName }}</strong>
+                        @if (member.branch && member.branch !== '—') {
+                          <span class="team-member-branch">({{ member.branch }})</span>
+                        }
+                      </span>
+                      <span class="team-member-role">{{ member.role }}</span>
+                    </label>
+                  }
                 }
               </div>
-            </label>
+            </div>
           </div>
-
-          <p class="modal-helper-note">
-            Default menu permissions are assigned by role and can be customized anytime via <strong>Menu Permission</strong>.
-          </p>
 
           <div class="modal-actions">
             <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closeModal()">

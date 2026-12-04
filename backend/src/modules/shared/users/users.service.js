@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const { pool } = require('../../../../db');
 
 const VALID_ROLES = ['Admin', 'Manager', 'Operator', 'Viewer'];
@@ -17,12 +16,6 @@ const MENU_MODULES = [
 const MENU_KEY_BY_NAME = new Map(
   MENU_MODULES.map((m) => [m.label.toLowerCase(), m.key])
 );
-
-function hashPassword(plainPassword) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(plainPassword, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
-}
 
 function normalizeRole(role) {
   return VALID_ROLES.includes(role) ? role : 'Operator';
@@ -67,20 +60,14 @@ function buildDefaultPermissions(role) {
 }
 
 function statusToFlags(status) {
-  if (status === 'Pending') {
-    return { isActive: 0, allowAppLogin: 0 };
-  }
   if (status === 'Inactive') {
-    return { isActive: 0, allowAppLogin: 1 };
+    return { isActive: 0, allowAppLogin: 0 };
   }
   return { isActive: 1, allowAppLogin: 1 };
 }
 
-function flagsToStatus(isActive, allowAppLogin) {
-  if (Number(isActive) === 1) {
-    return 'Active';
-  }
-  return Number(allowAppLogin) === 0 ? 'Pending' : 'Inactive';
+function flagsToStatus(isActive) {
+  return Number(isActive) === 1 ? 'Active' : 'Inactive';
 }
 
 function formatDateLabel(dateValue) {
@@ -114,7 +101,76 @@ function formatUpdatedLabel(dateValue) {
   });
 }
 
-async function ensureCompany(conn, companyCode) {
+function serializeTeamMembers(teamMembers) {
+  if (!Array.isArray(teamMembers) || teamMembers.length === 0) {
+    return null;
+  }
+  const uniqueIds = Array.from(
+    new Set(
+      teamMembers
+        .map((id) => Number(id))
+        .filter((id) => Number.isInteger(id) && id > 0)
+    )
+  );
+  return uniqueIds.length > 0 ? uniqueIds.join(',') : null;
+}
+
+function parseTeamMembers(raw) {
+  if (!raw || typeof raw !== 'string') {
+    return [];
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return [];
+  }
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map((id) => Number(id))
+          .filter((id) => Number.isInteger(id) && id > 0);
+      }
+    } catch {
+      // fall through to comma split
+    }
+  }
+  return trimmed
+    .split(',')
+    .map((part) => Number(part.trim()))
+    .filter((id) => Number.isInteger(id) && id > 0);
+}
+
+async function ensureCompany(conn, companyCode, companyName) {
+  const cleanName = (companyName || '').trim();
+  if (cleanName) {
+    const [matchedByName] = await conn.query(
+      'SELECT company_id, company_name FROM companies WHERE LOWER(company_name) = LOWER(?) AND is_deleted = 0 LIMIT 1',
+      [cleanName]
+    );
+    if (matchedByName.length > 0) {
+      return matchedByName[0];
+    }
+
+    const generatedCode =
+      (companyCode && String(companyCode).trim()) ||
+      `COMP_${Date.now().toString().slice(-6)}`;
+    const [codeCheck] = await conn.query(
+      'SELECT company_id FROM companies WHERE company_code = ? LIMIT 1',
+      [generatedCode]
+    );
+    const finalCode =
+      codeCheck.length > 0
+        ? `COMP_${Date.now()}_${Math.floor(Math.random() * 1000)}`
+        : generatedCode;
+
+    const [inserted] = await conn.query(
+      'INSERT INTO companies (company_name, company_code, is_active, is_deleted) VALUES (?, ?, 1, 0)',
+      [cleanName, finalCode]
+    );
+    return { company_id: inserted.insertId, company_name: cleanName };
+  }
+
   if (companyCode) {
     const [matched] = await conn.query(
       'SELECT company_id, company_name FROM companies WHERE company_code = ? AND is_deleted = 0 LIMIT 1',
@@ -181,7 +237,7 @@ async function ensureDepartment(conn, company, branch, departmentName) {
   return { department_id: result.insertId, department_name: cleanName };
 }
 
-async function ensureRoleAndType(conn, roleName) {
+async function ensureRoleAndType(conn, roleName, userTypeId, userTypeName) {
   const normalizedRole = normalizeRole(roleName);
   const [existingRoles] = await conn.query(
     'SELECT role_id, role_name FROM user_roles WHERE LOWER(role_name) = LOWER(?) LIMIT 1',
@@ -199,13 +255,33 @@ async function ensureRoleAndType(conn, roleName) {
     roleRow = { role_id: inserted.insertId, role_name: normalizedRole };
   }
 
-  const targetTypeName = normalizedRole === 'Admin' ? 'Admin' : 'Staff';
-  const [typeRows] = await conn.query(
-    'SELECT user_type_id, user_type_name FROM user_type WHERE delete_status = 0 AND LOWER(user_type_name) = LOWER(?) LIMIT 1',
-    [targetTypeName]
-  );
+  let typeRow = null;
+  const parsedTypeId = Number(userTypeId);
+  if (Number.isInteger(parsedTypeId) && parsedTypeId > 0) {
+    const [byId] = await conn.query(
+      'SELECT user_type_id, user_type_name FROM user_type WHERE delete_status = 0 AND user_type_id = ? LIMIT 1',
+      [parsedTypeId]
+    );
+    typeRow = byId[0] || null;
+  }
 
-  let typeRow = typeRows[0];
+  if (!typeRow && userTypeName && String(userTypeName).trim()) {
+    const [byName] = await conn.query(
+      'SELECT user_type_id, user_type_name FROM user_type WHERE delete_status = 0 AND LOWER(user_type_name) = LOWER(?) LIMIT 1',
+      [String(userTypeName).trim()]
+    );
+    typeRow = byName[0] || null;
+  }
+
+  if (!typeRow) {
+    const targetTypeName = normalizedRole === 'Admin' ? 'Admin' : 'Staff';
+    const [typeRows] = await conn.query(
+      'SELECT user_type_id, user_type_name FROM user_type WHERE delete_status = 0 AND LOWER(user_type_name) = LOWER(?) LIMIT 1',
+      [targetTypeName]
+    );
+    typeRow = typeRows[0] || null;
+  }
+
   if (!typeRow) {
     const [fallbackTypes] = await conn.query(
       'SELECT user_type_id, user_type_name FROM user_type WHERE delete_status = 0 ORDER BY user_type_id ASC LIMIT 1'
@@ -313,6 +389,11 @@ function mapUserDetailRow(row) {
   return {
     ...mapUserListRow(row),
     phone: row.phone || '—',
+    password: row.password || '',
+    companyName: row.company_name || '',
+    userTypeId: row.user_type_id,
+    userTypeName: row.user_type_name || '',
+    teamMembers: parseTeamMembers(row.team_members),
   };
 }
 
@@ -371,8 +452,9 @@ async function listUsers() {
 
 async function getUserById(userId) {
   const [rows] = await pool.query(
-    `SELECT user_id, user_name, username, email, phone,
-            branch_name, department_name, role_name,
+    `SELECT user_id, user_name, username, password, email, phone,
+            company_name, branch_name, department_name,
+            user_type_id, user_type_name, role_name, team_members,
             allow_app_login, is_active, created_at, updated_at
      FROM users
      WHERE user_id = ? AND is_deleted = 0
@@ -455,16 +537,27 @@ async function getUserSummary() {
 }
 
 async function getLookups() {
+  const [companyRows] = await pool.query(
+    'SELECT DISTINCT company_name FROM companies WHERE is_deleted = 0 AND is_active = 1 ORDER BY company_name ASC'
+  );
   const [branchRows] = await pool.query(
     'SELECT DISTINCT branch_name FROM branches WHERE is_deleted = 0 AND is_active = 1 ORDER BY branch_name ASC'
   );
   const [deptRows] = await pool.query(
     'SELECT DISTINCT department_name FROM departments WHERE is_deleted = 0 AND is_active = 1 ORDER BY department_name ASC'
   );
+  const [userTypeRows] = await pool.query(
+    'SELECT user_type_id, user_type_name FROM user_type WHERE delete_status = 0 ORDER BY user_type_id ASC'
+  );
 
   return {
+    companies: companyRows.map((r) => r.company_name),
     branches: branchRows.map((r) => r.branch_name),
     departments: deptRows.map((r) => r.department_name),
+    userTypes: userTypeRows.map((r) => ({
+      id: r.user_type_id,
+      name: r.user_type_name,
+    })),
   };
 }
 
@@ -483,7 +576,7 @@ async function createUser(payload) {
       throw err;
     }
 
-    const company = await ensureCompany(conn, payload.companyCode);
+    const company = await ensureCompany(conn, payload.companyCode, payload.companyName);
     const branch = await ensureBranch(conn, company, payload.branch);
     const department = await ensureDepartment(
       conn,
@@ -491,21 +584,26 @@ async function createUser(payload) {
       branch,
       payload.department
     );
-    const { roleRow, typeRow } = await ensureRoleAndType(conn, payload.role);
+    const { roleRow, typeRow } = await ensureRoleAndType(
+      conn,
+      payload.role,
+      payload.userTypeId,
+      payload.userTypeName
+    );
     const { isActive, allowAppLogin } = statusToFlags(payload.status);
-    const hashedPassword = hashPassword(payload.password);
+    const teamMembersValue = serializeTeamMembers(payload.teamMembers);
 
     const [insertResult] = await conn.query(
       `INSERT INTO users (
         user_name, username, password, email, phone,
         company_id, company_name, branch_id, branch_name,
         department_id, department_name, user_type_id, user_type_name,
-        role_id, role_name, allow_app_login, is_active, is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        role_id, role_name, allow_app_login, team_members, is_active, is_deleted
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         payload.fullName.trim(),
         payload.username.trim(),
-        hashedPassword,
+        payload.password,
         payload.email.trim(),
         payload.phone ? payload.phone.trim() : null,
         company.company_id,
@@ -519,6 +617,7 @@ async function createUser(payload) {
         roleRow.role_id,
         roleRow.role_name,
         allowAppLogin,
+        teamMembersValue,
         isActive,
       ]
     );
@@ -563,7 +662,7 @@ async function updateUser(userId, payload) {
       throw err;
     }
 
-    const company = await ensureCompany(conn, payload.companyCode);
+    const company = await ensureCompany(conn, payload.companyCode, payload.companyName);
     const branch = await ensureBranch(conn, company, payload.branch);
     const department = await ensureDepartment(
       conn,
@@ -571,14 +670,22 @@ async function updateUser(userId, payload) {
       branch,
       payload.department
     );
-    const { roleRow, typeRow } = await ensureRoleAndType(conn, payload.role);
+    const { roleRow, typeRow } = await ensureRoleAndType(
+      conn,
+      payload.role,
+      payload.userTypeId,
+      payload.userTypeName
+    );
     const { isActive, allowAppLogin } = statusToFlags(payload.status);
+    const teamMembersValue = serializeTeamMembers(payload.teamMembers);
 
     const fields = [
       'user_name = ?',
       'username = ?',
       'email = ?',
       'phone = ?',
+      'company_id = ?',
+      'company_name = ?',
       'branch_id = ?',
       'branch_name = ?',
       'department_id = ?',
@@ -588,6 +695,7 @@ async function updateUser(userId, payload) {
       'role_id = ?',
       'role_name = ?',
       'allow_app_login = ?',
+      'team_members = ?',
       'is_active = ?',
     ];
     const params = [
@@ -595,6 +703,8 @@ async function updateUser(userId, payload) {
       payload.username.trim(),
       payload.email.trim(),
       payload.phone ? payload.phone.trim() : null,
+      company.company_id,
+      company.company_name,
       branch.branch_id,
       branch.branch_name,
       department.department_id,
@@ -604,12 +714,13 @@ async function updateUser(userId, payload) {
       roleRow.role_id,
       roleRow.role_name,
       allowAppLogin,
+      teamMembersValue,
       isActive,
     ];
 
     if (payload.password && payload.password.trim()) {
       fields.push('password = ?');
-      params.push(hashPassword(payload.password));
+      params.push(payload.password);
     }
 
     params.push(userId);

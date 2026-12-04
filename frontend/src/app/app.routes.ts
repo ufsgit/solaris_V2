@@ -26,6 +26,13 @@ export const routes: Routes = [
         (m) => m.UserManagementComponent
       ),
   },
+  {
+    path: 'enquiry-for',
+    loadComponent: () =>
+      import('./modules/enquiry-for/enquiry-for.component').then(
+        (m) => m.EnquiryForComponent
+      ),
+  },
   { path: 'users', redirectTo: 'user-management', pathMatch: 'full' },
   {
     path: 'leads',

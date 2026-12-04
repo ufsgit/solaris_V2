@@ -6,6 +6,7 @@ import {
   UserRole,
   UserStatus,
   UserSummaryData,
+  UserTypeOption,
 } from '../models/user-management.model';
 import { ApiService } from './api.service';
 
@@ -15,6 +16,11 @@ export interface SaveUserPayload {
   email: string;
   phone?: string;
   password?: string;
+  confirmPassword?: string;
+  companyName?: string;
+  userTypeId?: number | null;
+  userTypeName?: string;
+  teamMembers?: number[];
   role: UserRole;
   department: string;
   branch: string;
@@ -23,8 +29,10 @@ export interface SaveUserPayload {
 }
 
 export interface UserLookupsData {
+  companies: string[];
   branches: string[];
   departments: string[];
+  userTypes: UserTypeOption[];
 }
 
 export interface UserPermissionsResponse {

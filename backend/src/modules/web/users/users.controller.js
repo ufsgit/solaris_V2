@@ -72,12 +72,26 @@ async function getLookups(req, res) {
   }
 }
 
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
 async function createUser(req, res) {
-  const { fullName, username, email, password } = req.body || {};
+  const { fullName, username, email, password, confirmPassword } = req.body || {};
   if (!fullName?.trim() || !username?.trim() || !email?.trim() || !password) {
     return res.status(400).json({
       success: false,
       message: 'fullName, username, email, and password are required.',
+    });
+  }
+  if (!EMAIL_REGEX.test(email.trim())) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please enter a valid email address.',
+    });
+  }
+  if (confirmPassword !== undefined && password !== confirmPassword) {
+    return res.status(400).json({
+      success: false,
+      message: 'Password and Confirm Password must match.',
     });
   }
 
@@ -104,11 +118,23 @@ async function updateUser(req, res) {
     return res.status(400).json({ success: false, message: 'Invalid user ID.' });
   }
 
-  const { fullName, username, email } = req.body || {};
+  const { fullName, username, email, password, confirmPassword } = req.body || {};
   if (!fullName?.trim() || !username?.trim() || !email?.trim()) {
     return res.status(400).json({
       success: false,
       message: 'fullName, username, and email are required.',
+    });
+  }
+  if (!EMAIL_REGEX.test(email.trim())) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please enter a valid email address.',
+    });
+  }
+  if ((password || confirmPassword) && password !== confirmPassword) {
+    return res.status(400).json({
+      success: false,
+      message: 'Password and Confirm Password must match.',
     });
   }
 
@@ -138,7 +164,7 @@ async function updateUserStatus(req, res) {
   if (!Number.isInteger(userId) || userId <= 0) {
     return res.status(400).json({ success: false, message: 'Invalid user ID.' });
   }
-  if (!['Active', 'Pending', 'Inactive'].includes(status)) {
+  if (!['Active', 'Inactive'].includes(status)) {
     return res.status(400).json({ success: false, message: 'Invalid status value.' });
   }
 

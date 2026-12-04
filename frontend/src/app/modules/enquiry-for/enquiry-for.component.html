@@ -1,0 +1,251 @@
+<div class="um-shell ef-page">
+  <main class="um-content">
+    <section class="page-hero">
+      <div class="hero-title-row">
+        <h1>Enquiry For</h1>
+        <span class="user-count-badge">
+          {{ totalCount() }} {{ totalCount() === 1 ? 'enquiry type' : 'enquiry types' }}
+        </span>
+      </div>
+
+      <div class="ef-hero-right">
+        <div class="ef-search-box">
+          <svg class="ef-search-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search enquiry type..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            aria-label="Search enquiry types"
+          />
+          @if (searchQuery()) {
+            <button
+              type="button"
+              class="ef-clear-btn"
+              (click)="searchQuery.set('')"
+              aria-label="Clear search"
+            >
+              ×
+            </button>
+          }
+        </div>
+
+        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          <span>Add Enquiry For</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="ef-board">
+      <div class="ef-table-wrap">
+        <table class="ef-cards-table">
+          <thead>
+            <tr>
+              <th class="col-id">ID</th>
+              <th class="col-name">Enquiry For</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr class="ef-state-row">
+                <td colspan="3" class="ef-state-cell">
+                  <h3>Loading enquiry types...</h3>
+                </td>
+              </tr>
+            } @else if (loadError()) {
+              <tr class="ef-state-row">
+                <td colspan="3" class="ef-state-cell">
+                  <h3>Unable to load enquiry types</h3>
+                  <p>Please try again.</p>
+                  <button type="button" class="secondary-pill-btn" (click)="loadEnquiryFor()">
+                    Retry
+                  </button>
+                </td>
+              </tr>
+            } @else if (filteredItems().length === 0) {
+              <tr class="ef-state-row">
+                <td colspan="3" class="ef-state-cell">
+                  @if (enquiryForItems().length === 0) {
+                    <h3>No enquiry types found</h3>
+                    <p>Add an enquiry type to use it when creating leads.</p>
+                    <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+                      Add Enquiry For
+                    </button>
+                  } @else {
+                    <h3>No matching enquiry types</h3>
+                    <p>Try a different search keyword.</p>
+                    <button type="button" class="secondary-pill-btn" (click)="searchQuery.set('')">
+                      Clear Search
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @else {
+              @for (item of filteredItems(); track item.id) {
+                <tr class="ef-data-row" [class.is-inactive]="!item.isActive">
+                  <td class="col-id">
+                    <span class="ef-id-chip">#{{ item.id }}</span>
+                  </td>
+
+                  <td class="col-name">
+                    <div class="ef-name-cell">
+                      <span
+                        class="ef-accent-dot"
+                        [class.active]="item.isActive"
+                        aria-hidden="true"
+                      ></span>
+                      <span class="ef-name-text">{{ item.name }}</span>
+                    </div>
+                  </td>
+
+                  <td class="col-actions">
+                    <div class="ef-actions-group">
+                      <label class="ef-inline-toggle" [title]="item.isActive ? 'Click to deactivate' : 'Click to activate'">
+                        <button
+                          type="button"
+                          role="switch"
+                          class="ef-toggle-switch"
+                          [class.is-active]="item.isActive"
+                          [attr.aria-checked]="item.isActive"
+                          [disabled]="togglingId() === item.id"
+                          [attr.aria-label]="'Toggle status for ' + item.name"
+                          (click)="toggleItemStatus(item)"
+                        >
+                          <span class="ef-toggle-knob"></span>
+                        </button>
+                        <span class="ef-toggle-text" [class.active]="item.isActive">
+                          {{ item.isActive ? 'Active' : 'Inactive' }}
+                        </span>
+                      </label>
+
+                      <span class="ef-action-divider" aria-hidden="true"></span>
+
+                      <button
+                        type="button"
+                        class="action-chip-btn edit"
+                        title="Edit Enquiry For"
+                        (click)="openEditModal(item)"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                        </svg>
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-chip-btn danger"
+                        title="Delete Enquiry For"
+                        (click)="requestDelete(item)"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                        </svg>
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  @if (isModalOpen()) {
+    <div class="overlay-backdrop centered" (click)="closeModal()" role="presentation">
+      <section
+        class="modal-card enquiry-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="enquiry-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header-clean">
+          <h2 id="enquiry-modal-title">
+            {{ editingItemId() === null ? 'Add Enquiry For' : 'Edit Enquiry For' }}
+          </h2>
+          <button
+            type="button"
+            class="modal-close-clean"
+            (click)="closeModal()"
+            aria-label="Close modal"
+          >
+            ×
+          </button>
+        </div>
+
+        <form class="modal-form" (ngSubmit)="saveEnquiryFor()" novalidate>
+          <div class="form-grid">
+            <label class="form-field full-span">
+              <span>Enquiry For Name *</span>
+              <input
+                type="text"
+                name="enquiryForName"
+                placeholder="Enter enquiry type"
+                [(ngModel)]="enquiryForName"
+                [class.input-invalid]="formSubmitted() && !enquiryForName.trim()"
+                required
+              />
+              @if (formSubmitted() && !enquiryForName.trim()) {
+                <span class="field-error">Enquiry for name is required.</span>
+              }
+            </label>
+          </div>
+
+          @if (saveError()) {
+            <p class="field-error" role="alert">{{ saveError() }}</p>
+          }
+
+          <div class="modal-actions">
+            <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closeModal()">
+              Cancel
+            </button>
+            <button type="submit" class="primary-pill-btn" [disabled]="saving()">
+              {{
+                saving()
+                  ? (editingItemId() === null ? 'Adding...' : 'Saving...')
+                  : (editingItemId() === null ? 'Add Enquiry For' : 'Save Changes')
+              }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (itemPendingDelete(); as item) {
+    <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
+      <div
+        class="confirm-card"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Confirm enquiry type deletion"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="confirm-icon">!</div>
+        <h2>Delete {{ item.name }}?</h2>
+        <p>This enquiry type will be removed from the list.</p>
+        @if (deleteError()) {
+          <p class="field-error" role="alert">{{ deleteError() }}</p>
+        }
+        <div class="confirm-actions">
+          <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="cancelDelete()">
+            Cancel
+          </button>
+          <button type="button" class="danger-pill-btn" [disabled]="saving()" (click)="confirmDelete()">
+            {{ saving() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
