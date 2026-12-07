@@ -1,158 +1,206 @@
-<div class="dm-page">
+<div class="um-shell">
   <app-navbar activeId="departments" />
-  <div class="dm-shell">
-    <!-- Top Header -->
-    <header class="dm-header">
-      <h1>Department Management</h1>
+  <main class="um-content">
+    <!-- Page Heading & Primary CTA -->
+    <section class="page-hero">
+      <div class="hero-title-row">
+        <h1>Department Management</h1>
+        <span class="user-count-badge">
+          {{ departments().length }} {{ departments().length === 1 ? 'department' : 'departments' }}
+        </span>
+      </div>
 
-      <button type="button" class="dm-add-btn" (click)="openAddModal()">
-        <span>+ Add Department</span>
-      </button>
-    </header>
+      <div class="hero-actions">
+        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          <span>Add Department</span>
+        </button>
+      </div>
+    </section>
 
-    <!-- Search Card -->
-    <section class="dm-search-card">
-      <div class="dm-search-input-wrap">
-        <input
-          type="text"
-          placeholder="Search department..."
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
-          aria-label="Search department"
-        />
-        @if (searchQuery()) {
+    <!-- Main Directory Card -->
+    <section class="directory-card">
+      <!-- Toolbar & Search -->
+      <div class="toolbar-top">
+        <div class="filter-controls">
+          <div class="search-field">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search department..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              aria-label="Search department"
+            />
+            @if (searchQuery()) {
+              <button
+                type="button"
+                class="clear-search-btn"
+                (click)="searchQuery.set('')"
+                aria-label="Clear search"
+              >
+                ×
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Departments Data Table -->
+      <div class="table-wrap">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Department Name</th>
+              <th>Branch</th>
+              <th>Description</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @if (loading()) {
+              <tr>
+                <td colspan="4" class="empty-state-cell">
+                  <div class="empty-state">
+                    <h3>Loading departments...</h3>
+                    <p>Fetching records from the database.</p>
+                  </div>
+                </td>
+              </tr>
+            } @else if (filteredDepartments().length === 0) {
+              <tr>
+                <td colspan="4" class="empty-state-cell">
+                  <div class="empty-state">
+                    <div class="empty-icon">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                      </svg>
+                    </div>
+                    @if (departments().length === 0) {
+                      <h3>No departments found</h3>
+                      <p>No department records loaded yet. Click below to add a new department.</p>
+                      <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+                        Add Department
+                      </button>
+                    } @else {
+                      <h3>No matching departments</h3>
+                      <p>Try adjusting your search query.</p>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @else {
+              @for (dept of filteredDepartments(); track dept.departmentId) {
+                <tr>
+                  <td class="dept-name-cell">{{ dept.departmentName }}</td>
+                  <td>
+                    @if (dept.branchName) {
+                      <span class="branch-badge">{{ dept.branchName }}</span>
+                    } @else {
+                      <span>—</span>
+                    }
+                  </td>
+                  <td>{{ dept.description || '—' }}</td>
+                  <td class="actions-col">
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="action-chip-btn perm"
+                        (click)="openChooseCustomFields(dept)"
+                        title="Choose Custom Fields"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <circle cx="12" cy="12" r="3" />
+                          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                        </svg>
+                        <span>Choose Custom Fields</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-chip-btn edit"
+                        (click)="openEditModal(dept)"
+                        title="Edit department"
+                        aria-label="Edit department"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                        </svg>
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-chip-btn danger"
+                        (click)="confirmDelete(dept)"
+                        title="Delete department"
+                        aria-label="Delete department"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                        </svg>
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reusable Add / Edit Department Modal -->
+  <app-add-department-modal
+    [isOpen]="isModalOpen()"
+    [department]="editingDepartment()"
+    [branches]="branches()"
+    [saving]="saving()"
+    (closed)="closeModal()"
+    (saved)="handleModalSave($event)"
+  ></app-add-department-modal>
+
+  <!-- Delete Confirmation Modal -->
+  @if (departmentPendingDelete(); as target) {
+    <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
+      <div class="modal-card confirm-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Delete Department">
+        <div class="modal-header">
+          <div>
+            <h2>Delete Department</h2>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="cancelDelete()" aria-label="Close modal">×</button>
+        </div>
+        <div class="modal-form">
+          <p style="margin: 0; color: #334155;">
+            Are you sure you want to delete <strong>{{ target.departmentName }}</strong>?
+          </p>
+        </div>
+        <div class="modal-footer">
           <button
             type="button"
-            class="dm-clear-search"
-            (click)="searchQuery.set('')"
-            aria-label="Clear search"
+            class="secondary-pill-btn"
+            (click)="cancelDelete()"
+            [disabled]="saving()"
           >
-            ×
+            Cancel
           </button>
-        }
-      </div>
-    </section>
-
-    <!-- Table Card -->
-    <section class="dm-table-card">
-      @if (loading()) {
-        <div class="dm-loading">
-          <app-loader></app-loader>
+          <button
+            type="button"
+            class="danger-pill-btn"
+            (click)="deleteConfirmed()"
+            [disabled]="saving()"
+          >
+            {{ saving() ? 'Deleting...' : 'Delete' }}
+          </button>
         </div>
-      } @else {
-        <div class="dm-table-wrap">
-          <table class="dm-table">
-            <thead>
-              <tr>
-                <th>DEPARTMENT NAME</th>
-                <th>BRANCH</th>
-                <th>DESCRIPTION</th>
-                <th class="actions-head">ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody>
-              @if (filteredDepartments().length === 0) {
-                <tr>
-                  <td colspan="4" class="dm-empty-cell">No departments found.</td>
-                </tr>
-              } @else {
-                @for (dept of filteredDepartments(); track dept.departmentId) {
-                  <tr>
-                    <td class="dept-name-cell">{{ dept.departmentName }}</td>
-                    <td class="dept-branch-cell">{{ dept.branchName || '—' }}</td>
-                    <td class="dept-desc-cell">{{ dept.description || '—' }}</td>
-                    <td class="dept-actions-cell">
-                      <div class="dm-actions-group">
-                        <button
-                          type="button"
-                          class="dm-cf-btn"
-                          (click)="openChooseCustomFields(dept)"
-                          title="Choose Custom Fields"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <circle cx="12" cy="12" r="3" />
-                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                          </svg>
-                          <span>Choose Custom Fields</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          class="dm-icon-btn edit"
-                          (click)="openEditModal(dept)"
-                          title="Edit department"
-                          aria-label="Edit department"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                          </svg>
-                        </button>
-
-                        <button
-                          type="button"
-                          class="dm-icon-btn delete"
-                          (click)="confirmDelete(dept)"
-                          title="Delete department"
-                          aria-label="Delete department"
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                            <path d="M10 11v6" />
-                            <path d="M14 11v6" />
-                            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                          </svg>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                }
-              }
-            </tbody>
-          </table>
-        </div>
-      }
-    </section>
-  </div>
-</div>
-
-<!-- Reusable Add / Edit Department Modal -->
-<app-add-department-modal
-  [isOpen]="isModalOpen()"
-  [department]="editingDepartment()"
-  [branches]="branches()"
-  [saving]="saving()"
-  (closed)="closeModal()"
-  (saved)="handleModalSave($event)"
-></app-add-department-modal>
-
-<!-- Delete Confirmation Modal -->
-@if (departmentPendingDelete(); as target) {
-  <div class="dept-modal-backdrop" (click)="cancelDelete()">
-    <div class="dept-confirm-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-      <h3>Delete Department</h3>
-      <p>
-        Are you sure you want to delete <strong>{{ target.departmentName }}</strong>?
-      </p>
-      <div class="dept-modal-footer">
-        <button
-          type="button"
-          class="dept-btn-cancel"
-          (click)="cancelDelete()"
-          [disabled]="saving()"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          class="dept-btn-danger"
-          (click)="deleteConfirmed()"
-          [disabled]="saving()"
-        >
-          {{ saving() ? 'Deleting...' : 'Delete' }}
-        </button>
       </div>
     </div>
-  </div>
-}
+  }
+</div>

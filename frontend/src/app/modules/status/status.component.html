@@ -1,215 +1,223 @@
-<div class="status-page">
+<div class="um-shell">
   <app-navbar activeId="status" />
-  <div class="status-shell">
-    <!-- Top Header -->
-    <header class="status-header">
-      <div class="header-left">
+  <main class="um-content">
+    <!-- Page Heading & Primary CTA -->
+    <section class="page-hero">
+      <div class="hero-title-row">
         <h1>Status</h1>
-        <span class="count-pill">{{ filteredStatuses().length }}</span>
+        <span class="user-count-badge">
+          {{ filteredStatuses().length }} {{ filteredStatuses().length === 1 ? 'status' : 'statuses' }}
+        </span>
       </div>
 
-      <div class="header-right">
-        <div class="search-box">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.35-4.35" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search here...."
-            [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
-            aria-label="Search statuses"
-          />
-          @if (searchQuery()) {
-            <button
-              type="button"
-              class="clear-btn"
-              (click)="searchQuery.set('')"
-              aria-label="Clear search"
-            >
-              ×
-            </button>
-          }
-        </div>
-
-        <button type="button" class="add-btn" (click)="openAddModal()">
+      <div class="hero-actions">
+        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
           </svg>
           <span>Add New Status</span>
         </button>
       </div>
-    </header>
-
-    <!-- Filter Bar -->
-    <div class="filter-bar">
-      <div class="filter-select-wrap">
-        <select
-          class="filter-select"
-          [ngModel]="selectedViewInId()"
-          (ngModelChange)="selectedViewInId.set($event)"
-          aria-label="Filter by View In"
-        >
-          <option value="All">All</option>
-          @for (vt of viewTypes(); track vt.id) {
-            <option [ngValue]="vt.id">{{ vt.name }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="filter-select-wrap">
-        <select
-          class="filter-select"
-          [ngModel]="selectedStatusTypeId()"
-          (ngModelChange)="selectedStatusTypeId.set($event)"
-          aria-label="Filter by Status Type"
-        >
-          <option value="All">All Types</option>
-          @for (st of statusTypes(); track st.id) {
-            <option [ngValue]="st.id">{{ st.name }}</option>
-          }
-        </select>
-      </div>
-    </div>
-
-    <!-- Status List -->
-    <section class="status-list-card">
-      @if (loading()) {
-        <div class="loading-wrap">
-          <app-loader></app-loader>
-        </div>
-      } @else if (filteredStatuses().length === 0) {
-        <div class="empty-state">
-          <p>No statuses found.</p>
-          <button type="button" class="add-btn" (click)="openAddModal()">
-            Add New Status
-          </button>
-        </div>
-      } @else {
-        <div class="status-table-head">
-          <span>Status</span>
-          <span>View In</span>
-          <span>Status Type</span>
-          <span>Follow Up</span>
-          <span>Order</span>
-          <span>Transfer Dept</span>
-          <span>Active</span>
-          <span class="actions-col">Actions</span>
-        </div>
-
-        <div class="status-rows">
-          @for (item of filteredStatuses(); track item.statusId) {
-            <div class="status-row" [class.inactive-row]="!item.isActive">
-              <div class="cell-status">
-                <span class="status-badge" [ngStyle]="getBadgeStyle(item.color)">
-                  <span class="color-dot" [style.background-color]="item.color || '#007bff'"></span>
-                  {{ item.statusName }}
-                </span>
-              </div>
-
-              <div class="cell-view-in">
-                <span class="meta-text">{{ item.viewInName }}</span>
-              </div>
-
-              <div class="cell-type">
-                @if (item.statusTypeName) {
-                  <span
-                    class="type-pill"
-                    [class.type-won]="item.statusTypeName.toLowerCase() === 'won'"
-                    [class.type-loss]="item.statusTypeName.toLowerCase() === 'loss'"
-                  >
-                    {{ item.statusTypeName }}
-                  </span>
-                } @else {
-                  <span class="muted-dash">—</span>
-                }
-              </div>
-
-              <div class="cell-follow">
-                <span class="meta-text">{{ item.isFollow ? 'Yes' : 'No' }}</span>
-              </div>
-
-              <div class="cell-order">
-                <span class="order-chip">{{ item.sequence }}</span>
-              </div>
-
-              <div class="cell-transfer">
-                @if (item.isTransfer && item.transDepartmentName) {
-                  <span class="meta-text">{{ item.transDepartmentName }}</span>
-                } @else {
-                  <span class="muted-dash">—</span>
-                }
-              </div>
-
-              <div class="cell-active">
-                <button
-                  type="button"
-                  class="toggle-switch"
-                  [class.on]="item.isActive"
-                  (click)="toggleActive(item)"
-                  [attr.aria-label]="'Toggle active for ' + item.statusName"
-                  [title]="item.isActive ? 'Active' : 'Inactive'"
-                >
-                  <span class="toggle-knob"></span>
-                </button>
-              </div>
-
-              <div class="cell-actions">
-                <button
-                  type="button"
-                  class="icon-btn edit-btn"
-                  (click)="openEditModal(item)"
-                  title="Edit status"
-                  aria-label="Edit status"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn delete-btn"
-                  (click)="confirmDelete(item)"
-                  title="Delete status"
-                  aria-label="Delete status"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6" />
-                    <path d="M14 11v6" />
-                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          }
-        </div>
-      }
     </section>
-  </div>
-</div>
+
+    <!-- Main Directory Card -->
+    <section class="directory-card">
+      <!-- Toolbar & Filters -->
+      <div class="toolbar-top">
+        <div class="filter-controls">
+          <div class="search-field">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search status..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+              aria-label="Search statuses"
+            />
+            @if (searchQuery()) {
+              <button
+                type="button"
+                class="clear-search-btn"
+                (click)="searchQuery.set('')"
+                aria-label="Clear search"
+              >
+                ×
+              </button>
+            }
+          </div>
+
+          <select
+            class="status-select"
+            [ngModel]="selectedViewInId()"
+            (ngModelChange)="selectedViewInId.set($event)"
+            aria-label="Filter by View In"
+          >
+            <option value="All">All Views</option>
+            @for (vt of viewTypes(); track vt.id) {
+              <option [ngValue]="vt.id">{{ vt.name }}</option>
+            }
+          </select>
+
+          <select
+            class="status-select"
+            [ngModel]="selectedStatusTypeId()"
+            (ngModelChange)="selectedStatusTypeId.set($event)"
+            aria-label="Filter by Status Type"
+          >
+            <option value="All">All Types</option>
+            @for (st of statusTypes(); track st.id) {
+              <option [ngValue]="st.id">{{ st.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Statuses Data Table -->
+      <div class="table-wrap">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>View In</th>
+              <th>Status Type</th>
+              <th>Follow Up</th>
+              <th>Order</th>
+              <th>Transfer Dept</th>
+              <th>Active</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @if (loading()) {
+              <tr>
+                <td colspan="8" class="empty-state-cell">
+                  <div class="empty-state">
+                    <h3>Loading statuses...</h3>
+                    <p>Fetching records from the database.</p>
+                  </div>
+                </td>
+              </tr>
+            } @else if (filteredStatuses().length === 0) {
+              <tr>
+                <td colspan="8" class="empty-state-cell">
+                  <div class="empty-state">
+                    <div class="empty-icon">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                      </svg>
+                    </div>
+                    <h3>No statuses found</h3>
+                    <p>Try adjusting your filters or click below to add a new status.</p>
+                    <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+                      Add New Status
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @else {
+              @for (item of filteredStatuses(); track item.statusId) {
+                <tr [class.inactive-row]="!item.isActive">
+                  <td>
+                    <span class="status-badge" [ngStyle]="getBadgeStyle(item.color)">
+                      <span class="color-dot" [style.background-color]="item.color || '#1951fc'"></span>
+                      {{ item.statusName }}
+                    </span>
+                  </td>
+                  <td>{{ item.viewInName }}</td>
+                  <td>
+                    @if (item.statusTypeName) {
+                      <span
+                        class="type-pill"
+                        [class.type-won]="item.statusTypeName.toLowerCase() === 'won'"
+                        [class.type-loss]="item.statusTypeName.toLowerCase() === 'loss'"
+                      >
+                        {{ item.statusTypeName }}
+                      </span>
+                    } @else {
+                      <span class="type-pill">None</span>
+                    }
+                  </td>
+                  <td>{{ item.isFollow ? 'Yes' : 'No' }}</td>
+                  <td>
+                    <span class="order-chip">{{ item.sequence }}</span>
+                  </td>
+                  <td>
+                    @if (item.isTransfer && item.transDepartmentName) {
+                      <span>{{ item.transDepartmentName }}</span>
+                    } @else {
+                      <span class="muted-dash">—</span>
+                    }
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="toggle-switch"
+                      [class.on]="item.isActive"
+                      (click)="toggleActive(item)"
+                      [attr.aria-label]="'Toggle active for ' + item.statusName"
+                      [title]="item.isActive ? 'Active' : 'Inactive'"
+                    >
+                      <span class="toggle-knob"></span>
+                    </button>
+                  </td>
+                  <td class="actions-col">
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="action-chip-btn edit"
+                        (click)="openEditModal(item)"
+                        title="Edit status"
+                        aria-label="Edit status"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                        </svg>
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-chip-btn danger"
+                        (click)="confirmDelete(item)"
+                        title="Delete status"
+                        aria-label="Delete status"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                        </svg>
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
 <!-- Add / Edit Status Modal -->
 @if (isModalOpen()) {
-  <div class="modal-backdrop" (click)="closeModal()">
-    <div class="status-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+  <div class="overlay-backdrop centered" (click)="closeModal()" role="presentation">
+    <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h2>{{ editingStatusId() ? 'Edit Status' : 'Add New Status' }}</h2>
-        <button type="button" class="close-btn" (click)="closeModal()" aria-label="Close modal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
+        <div>
+          <h2>{{ editingStatusId() ? 'Edit Status' : 'Add New Status' }}</h2>
+        </div>
+        <button type="button" class="modal-close-btn" (click)="closeModal()" aria-label="Close modal">
+          ×
         </button>
       </div>
 
       <form class="modal-form" (ngSubmit)="saveStatus()">
         <div class="form-grid-2">
           <!-- Status Name -->
-          <div class="outlined-field">
+          <div class="field-group">
             <label for="statusName">Status <span class="req">*</span></label>
             <input
               id="statusName"
@@ -222,7 +230,7 @@
           </div>
 
           <!-- Follow Up -->
-          <div class="outlined-field">
+          <div class="field-group">
             <label for="isFollow">Follow Up <span class="req">*</span></label>
             <select id="isFollow" name="isFollow" [(ngModel)]="formModel.isFollow">
               <option [ngValue]="true">Yes</option>
@@ -231,7 +239,7 @@
           </div>
 
           <!-- Status Type -->
-          <div class="outlined-field">
+          <div class="field-group">
             <label for="statusTypeId">Status Type</label>
             <select id="statusTypeId" name="statusTypeId" [(ngModel)]="formModel.statusTypeId">
               <option [ngValue]="null">None</option>
@@ -242,7 +250,7 @@
           </div>
 
           <!-- View In -->
-          <div class="outlined-field">
+          <div class="field-group">
             <label for="viewInId">View In <span class="req">*</span></label>
             <select id="viewInId" name="viewInId" [(ngModel)]="formModel.viewInId" required>
               @for (vt of viewTypes(); track vt.id) {
@@ -252,7 +260,7 @@
           </div>
 
           <!-- Color -->
-          <div class="outlined-field color-field">
+          <div class="field-group color-field">
             <label for="statusColor">Color</label>
             <div class="color-input-row">
               <input
@@ -273,7 +281,7 @@
           </div>
 
           <!-- Status Order (sequence) -->
-          <div class="outlined-field">
+          <div class="field-group">
             <label for="sequence">Status Order</label>
             <input
               id="sequence"
@@ -310,7 +318,7 @@
 
         <!-- Transfer Department (shown when Transfer is checked) -->
         @if (formModel.isTransfer) {
-          <div class="outlined-field full-width">
+          <div class="field-group">
             <label for="transDepartmentId">Transfer Department</label>
             <select
               id="transDepartmentId"
@@ -326,10 +334,10 @@
         }
 
         <div class="modal-footer">
-          <button type="button" class="btn-cancel" (click)="closeModal()" [disabled]="saving()">
+          <button type="button" class="secondary-pill-btn" (click)="closeModal()" [disabled]="saving()">
             Cancel
           </button>
-          <button type="submit" class="btn-save" [disabled]="saving()">
+          <button type="submit" class="primary-pill-btn" [disabled]="saving()">
             {{ saving() ? 'Saving...' : 'Save' }}
           </button>
         </div>
@@ -340,20 +348,28 @@
 
 <!-- Delete Confirmation Modal -->
 @if (statusPendingDelete(); as target) {
-  <div class="modal-backdrop" (click)="cancelDelete()">
-    <div class="confirm-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
-      <h3>Delete Status</h3>
-      <p>
-        Are you sure you want to delete <strong>{{ target.statusName }}</strong>?
-      </p>
+  <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
+    <div class="modal-card confirm-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <h2>Delete Status</h2>
+        </div>
+        <button type="button" class="modal-close-btn" (click)="cancelDelete()" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-form">
+        <p style="margin: 0; color: #334155;">
+          Are you sure you want to delete <strong>{{ target.statusName }}</strong>?
+        </p>
+      </div>
       <div class="modal-footer">
-        <button type="button" class="btn-cancel" (click)="cancelDelete()" [disabled]="saving()">
+        <button type="button" class="secondary-pill-btn" (click)="cancelDelete()" [disabled]="saving()">
           Cancel
         </button>
-        <button type="button" class="btn-danger" (click)="deleteConfirmed()" [disabled]="saving()">
+        <button type="button" class="danger-pill-btn" (click)="deleteConfirmed()" [disabled]="saving()">
           {{ saving() ? 'Deleting...' : 'Delete' }}
         </button>
       </div>
     </div>
   </div>
 }
+</div>
