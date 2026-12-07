@@ -14,6 +14,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import {
   CustomFieldOption,
   DepartmentCustomFieldSelection,
@@ -27,7 +28,7 @@ import { LoaderComponent } from '../../../shared/components/loader/loader.compon
 @Component({
   selector: 'app-department-custom-fields',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoaderComponent],
+  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent],
   templateUrl: './department-custom-fields.component.html',
 })
 export class DepartmentCustomFieldsComponent implements OnInit, OnChanges {

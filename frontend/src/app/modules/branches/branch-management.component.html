@@ -1,0 +1,560 @@
+<div class="um-shell">
+  <app-navbar activeId="branches" />
+  <main class="um-content">
+    <!-- Page Heading & Primary CTA -->
+    <section class="page-hero">
+      <div class="hero-title-row">
+        <h1>Branch Management</h1>
+        <span class="user-count-badge">
+          {{ totalBranchesCount() }} {{ totalBranchesCount() === 1 ? 'branch' : 'branches' }}
+        </span>
+      </div>
+
+      <div class="hero-actions">
+        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          <span>Add New Branch</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Directory Card -->
+    <section class="directory-card">
+      <!-- Status Filter Pills & Controls -->
+      <div class="toolbar-top">
+        <div class="role-tabs" role="tablist" aria-label="Filter branches by status">
+          <button
+            type="button"
+            class="role-tab"
+            [class.active]="selectedStatus() === 'All'"
+            (click)="setStatusFilter('All')"
+          >
+            All <span class="tab-count">{{ totalBranchesCount() }}</span>
+          </button>
+          <button
+            type="button"
+            class="role-tab"
+            [class.active]="selectedStatus() === 'Active'"
+            (click)="setStatusFilter('Active')"
+          >
+            Active <span class="tab-count">{{ activeBranchesCount() }}</span>
+          </button>
+          <button
+            type="button"
+            class="role-tab"
+            [class.active]="selectedStatus() === 'Inactive'"
+            (click)="setStatusFilter('Inactive')"
+          >
+            Inactive <span class="tab-count">{{ inactiveBranchesCount() }}</span>
+          </button>
+        </div>
+
+        <div class="filter-controls">
+          <div class="search-field">
+            <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search branch, company, contact, GST..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="onSearchChange($event)"
+              aria-label="Search branches"
+            />
+            @if (searchQuery()) {
+              <button
+                type="button"
+                class="clear-search-btn"
+                (click)="onSearchChange('')"
+                aria-label="Clear search"
+              >
+                ×
+              </button>
+            }
+          </div>
+
+          <select
+            class="status-select"
+            [ngModel]="selectedCompany()"
+            (ngModelChange)="onCompanyFilterChange($event)"
+            aria-label="Filter by company"
+          >
+            <option value="All">All Companies</option>
+            @for (company of companies(); track company.id) {
+              <option [value]="company.id">{{ company.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Branches Data Table -->
+      <div class="table-wrap">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>
+                <button type="button" class="sort-btn" (click)="toggleSort('branchName')">
+                  <span>Branch</span>
+                  <span class="sort-indicator">
+                    {{ sortField() === 'branchName' ? (sortAsc() ? '↑' : '↓') : '↕' }}
+                  </span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" (click)="toggleSort('companyName')">
+                  <span>Company</span>
+                  <span class="sort-indicator">
+                    {{ sortField() === 'companyName' ? (sortAsc() ? '↑' : '↓') : '↕' }}
+                  </span>
+                </button>
+              </th>
+              <th>Contact</th>
+              <th>GST / PAN</th>
+              <th>Bank Details</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @if (loading()) {
+              <tr>
+                <td colspan="6" class="empty-state-cell">
+                  <div class="empty-state">
+                    <h3>Loading branches...</h3>
+                    <p>Fetching records from the database.</p>
+                  </div>
+                </td>
+              </tr>
+            } @else if (pagedBranches().length === 0) {
+              <tr>
+                <td colspan="6" class="empty-state-cell">
+                  <div class="empty-state">
+                    @if (branches().length === 0) {
+                      <h3>No branches found</h3>
+                      <p>No branch records yet. Click below to add your first branch.</p>
+                      <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+                        Add New Branch
+                      </button>
+                    } @else {
+                      <h3>No matching branches found</h3>
+                      <p>Try adjusting your search query or filters.</p>
+                      <button type="button" class="secondary-pill-btn" (click)="clearFilters()">
+                        Reset Filters
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @else {
+              @for (branch of pagedBranches(); track branch.id) {
+                <tr>
+                  <td>
+                    <div class="user-cell">
+                      <div class="avatar avatar-operator">
+                        {{ getInitials(branch.branchName) }}
+                      </div>
+                      <div class="user-meta">
+                        <span class="user-name">{{ branch.branchName }}</span>
+                        <span class="user-sub">{{ branch.email || '—' }}</span>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td>
+                    <span class="role-badge role-manager">
+                      {{ branch.companyName || '—' }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <div class="branch-meta-stack">
+                      <span class="branch-primary">{{ branch.contactPerson || '—' }}</span>
+                      <span class="branch-sub">{{ branch.phone || '—' }}</span>
+                    </div>
+                  </td>
+
+                  <td>
+                    <div class="branch-meta-stack">
+                      <span class="branch-primary">{{ branch.gstNo || '—' }}</span>
+                      <span class="branch-sub">{{ branch.panCardNo || '' }}</span>
+                    </div>
+                  </td>
+
+                  <td>
+                    <div class="branch-meta-stack">
+                      <span class="branch-primary">{{ branch.bankName || '—' }}</span>
+                      <span class="branch-sub">
+                        {{ branch.ifscCode ? branch.ifscCode : (branch.bankBranch || '') }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td class="actions-col">
+                    <div class="row-actions">
+                      <label
+                        class="inline-status-toggle"
+                        [title]="branch.isActive ? 'Click to deactivate branch' : 'Click to activate branch'"
+                      >
+                        <button
+                          type="button"
+                          role="switch"
+                          class="inline-toggle-switch"
+                          [class.is-active]="branch.isActive"
+                          [attr.aria-checked]="branch.isActive"
+                          [disabled]="togglingBranchId() === branch.id"
+                          [attr.aria-label]="'Toggle status for ' + branch.branchName"
+                          (click)="toggleBranchStatus(branch)"
+                        >
+                          <span class="inline-toggle-knob"></span>
+                        </button>
+                        <span
+                          class="inline-toggle-text"
+                          [class.active]="branch.isActive"
+                        >
+                          {{ branch.isActive ? 'Active' : 'Inactive' }}
+                        </span>
+                      </label>
+
+                      <span class="row-action-divider" aria-hidden="true"></span>
+
+                      <button
+                        type="button"
+                        class="action-chip-btn edit"
+                        title="Edit Branch"
+                        (click)="openEditModal(branch)"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                        </svg>
+                        <span>Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-chip-btn danger"
+                        title="Delete Branch"
+                        (click)="requestDelete(branch)"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                        </svg>
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer -->
+      <div class="table-footer">
+        <div class="footer-left">
+          <span class="range-label">{{ pageRangeLabel() }}</span>
+          <label class="page-size-control">
+            <span>Rows per page</span>
+            <select
+              [ngModel]="pageSize()"
+              (ngModelChange)="onPageSizeChange($event)"
+              aria-label="Rows per page"
+            >
+              @for (size of pageSizeOptions; track size) {
+                <option [ngValue]="size">{{ size }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <nav class="pagination-controls" aria-label="Branch list pagination">
+          <button
+            type="button"
+            class="page-btn icon-only"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(1)"
+            title="First page"
+            aria-label="First page"
+          >
+            «
+          </button>
+          <button
+            type="button"
+            class="page-btn"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            ‹ Prev
+          </button>
+
+          @for (item of pageNumbers(); track $index) {
+            @if (item === '...') {
+              <span class="page-ellipsis">…</span>
+            } @else {
+              <button
+                type="button"
+                class="page-btn page-number"
+                [class.active]="item === currentPage()"
+                [attr.aria-current]="item === currentPage() ? 'page' : null"
+                (click)="goToPage(+item)"
+              >
+                {{ item }}
+              </button>
+            }
+          }
+
+          <button
+            type="button"
+            class="page-btn"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            Next ›
+          </button>
+          <button
+            type="button"
+            class="page-btn icon-only"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(totalPages())"
+            title="Last page"
+            aria-label="Last page"
+          >
+            »
+          </button>
+        </nav>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Branch Modal -->
+  @if (isModalOpen()) {
+    <div class="overlay-backdrop centered" (click)="closeModal()" role="presentation">
+      <div
+        class="modal-card user-form-modal"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="editingBranchId() !== null ? 'Edit Branch' : 'Add New Branch'"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header-clean">
+          <h2>{{ editingBranchId() !== null ? 'Edit Branch' : 'Add New Branch' }}</h2>
+          <button
+            type="button"
+            class="modal-close-clean"
+            (click)="closeModal()"
+            aria-label="Close modal"
+          >
+            ×
+          </button>
+        </div>
+
+        <form class="modal-form" (ngSubmit)="saveBranch()" novalidate>
+          <div class="form-grid">
+            <label class="form-field">
+              <span>Branch Name *</span>
+              <input
+                type="text"
+                name="branchName"
+                placeholder="e.g. Kochi Main Branch"
+                [(ngModel)]="formModel.branchName"
+                [class.input-invalid]="formSubmitted() && !formModel.branchName.trim()"
+                required
+              />
+              @if (formSubmitted() && !formModel.branchName.trim()) {
+                <span class="field-error">Branch name is required.</span>
+              }
+            </label>
+
+            <label class="form-field">
+              <span>Company *</span>
+              <select
+                name="companyId"
+                [(ngModel)]="formModel.companyId"
+                [class.input-invalid]="formSubmitted() && !formModel.companyId"
+                required
+              >
+                <option [ngValue]="null" disabled>Select company</option>
+                @for (company of companies(); track company.id) {
+                  <option [ngValue]="company.id">{{ company.name }}</option>
+                }
+              </select>
+              @if (formSubmitted() && !formModel.companyId) {
+                <span class="field-error">Company is required.</span>
+              }
+            </label>
+
+            <label class="form-field">
+              <span>Contact Person</span>
+              <input
+                type="text"
+                name="contactPerson"
+                placeholder="e.g. Rahul Menon"
+                [(ngModel)]="formModel.contactPerson"
+              />
+            </label>
+
+            <label class="form-field">
+              <span>Phone Number</span>
+              <input
+                type="text"
+                name="phone"
+                placeholder="+91 98450 00000"
+                [(ngModel)]="formModel.phone"
+              />
+            </label>
+
+            <label class="form-field">
+              <span>Email Address</span>
+              <input
+                type="email"
+                name="email"
+                placeholder="branch@company.com"
+                [(ngModel)]="formModel.email"
+                [class.input-invalid]="isEmailInvalid()"
+              />
+              @if (isEmailInvalid()) {
+                <span class="field-error">Please enter a valid email address.</span>
+              }
+            </label>
+
+            <label class="form-field">
+              <span>Pincode</span>
+              <input
+                type="text"
+                name="pincode"
+                placeholder="e.g. 682001"
+                [(ngModel)]="formModel.pincode"
+              />
+            </label>
+
+            <label class="form-field">
+              <span>GST No</span>
+              <input
+                type="text"
+                name="gstNo"
+                placeholder="e.g. 32AABCU9603R1ZM"
+                [(ngModel)]="formModel.gstNo"
+              />
+            </label>
+
+            <label class="form-field">
+              <span>PAN Card No</span>
+              <input
+                type="text"
+                name="panCardNo"
+                placeholder="e.g. AABCU9603R"
+                [(ngModel)]="formModel.panCardNo"
+              />
+            </label>
+
+            <label class="form-field">
+              <span>Address</span>
+              <input
+                type="text"
+                name="address"
+                placeholder="Street, City, State"
+                [(ngModel)]="formModel.address"
+              />
+            </label>
+
+            <div class="bank-details-group">
+              <div class="bank-details-header">
+                <span class="bank-details-title">Bank Details</span>
+              </div>
+
+              <div class="form-grid bank-details-grid">
+                <label class="form-field">
+                  <span>Bank Name</span>
+                  <input
+                    type="text"
+                    name="bankName"
+                    placeholder="e.g. State Bank of India"
+                    [(ngModel)]="formModel.bankName"
+                  />
+                </label>
+
+                <label class="form-field">
+                  <span>Account Holder Name</span>
+                  <input
+                    type="text"
+                    name="bankHolderName"
+                    placeholder="e.g. Solaris Technologies"
+                    [(ngModel)]="formModel.bankHolderName"
+                  />
+                </label>
+
+                <label class="form-field">
+                  <span>Bank Account No</span>
+                  <input
+                    type="text"
+                    name="bankAccountNo"
+                    placeholder="Enter account number"
+                    [(ngModel)]="formModel.bankAccountNo"
+                  />
+                </label>
+
+                <label class="form-field">
+                  <span>IFSC Code</span>
+                  <input
+                    type="text"
+                    name="ifscCode"
+                    placeholder="e.g. SBIN0001234"
+                    [(ngModel)]="formModel.ifscCode"
+                  />
+                </label>
+
+                <label class="form-field">
+                  <span>Bank Branch</span>
+                  <input
+                    type="text"
+                    name="bankBranch"
+                    placeholder="e.g. MG Road Kochi"
+                    [(ngModel)]="formModel.bankBranch"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closeModal()">
+              Cancel
+            </button>
+            <button type="submit" class="primary-pill-btn" [disabled]="saving()">
+              {{ saving() ? 'Saving...' : (editingBranchId() !== null ? 'Save Changes' : 'Create Branch') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Delete Confirmation Modal -->
+  @if (branchPendingDelete(); as target) {
+    <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
+      <div
+        class="confirm-card"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Confirm branch removal"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="confirm-icon">!</div>
+        <h2>Delete {{ target.branchName }}?</h2>
+        <p>
+          This will remove <strong>{{ target.branchName }}</strong> ({{ target.companyName }}) from the branch directory.
+        </p>
+        <div class="confirm-actions">
+          <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="cancelDelete()">
+            Cancel
+          </button>
+          <button type="button" class="danger-pill-btn" [disabled]="saving()" (click)="confirmDelete()">
+            {{ saving() ? 'Deleting...' : 'Delete Branch' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

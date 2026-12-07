@@ -135,11 +135,18 @@ export interface TableColumn {
         padding: 2rem 1rem;
       }
       .table-pagination {
+        position: sticky;
+        bottom: 0;
+        z-index: 25;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
         margin-top: 14px;
+        padding: 12px 16px;
+        background: var(--color-surface, #ffffff);
+        border-top: 1px solid var(--color-border, #e2e8f0);
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
         font-size: 0.88rem;
       }
 

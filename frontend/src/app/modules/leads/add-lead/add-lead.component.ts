@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { AlertService } from '../../../services/alert.service';
 import { LeadPriority, LeadStatus } from '../lead.model';
 import { LeadService } from '../lead.service';
@@ -10,8 +11,9 @@ import { LeadService } from '../lead.service';
 @Component({
   selector: 'app-add-lead',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AppNavbarComponent],
   template: `
+    <app-navbar activeId="leads" />
     <div class="lead-editor-page">
       <header class="top-bar">
         <div class="identity-group">

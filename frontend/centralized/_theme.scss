@@ -61,6 +61,14 @@
   --color-border-hover: #cbd5e1;
   --color-input-border: #cbd5e1;
 
+  // Component Aliases (keep all pages synced with light/dark tokens)
+  --bg-canvas: var(--color-bg);
+  --surface-card: var(--color-surface);
+  --surface-subtle: var(--color-surface-subtle);
+  --border-subtle: var(--color-border);
+  --text-primary: var(--color-text);
+  --text-muted: var(--color-text-muted);
+
   // Typography
   --color-text: var(--text);
   --color-text-secondary: #1e293b;

@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { AlertService } from '../../../services/alert.service';
 import { Lead } from '../lead.model';
 import { LeadService } from '../lead.service';
@@ -17,12 +18,14 @@ export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
   standalone: true,
   imports: [
     CommonModule,
+    AppNavbarComponent,
     LeadProfileTabComponent,
     LeadTimelineTabComponent,
     LeadDocumentsTabComponent,
     LeadTasksTabComponent,
   ],
   template: `
+    <app-navbar activeId="leads" />
     @if (lead(); as current) {
       <div class="detail-page">
         <header class="detail-header">

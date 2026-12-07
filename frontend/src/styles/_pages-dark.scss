@@ -1,0 +1,303 @@
+/* ============================================================================
+   Global Dark-Theme Parity for Leads, Departments, and Modals
+   Ensures the ThemeService ink-bleed View Transition animates across every page.
+   ============================================================================ */
+
+[data-theme='dark'] {
+  /* ---------------- Lead List ---------------- */
+  app-lead-list {
+    .page-shell {
+      background: var(--color-bg);
+      color: var(--color-text);
+    }
+
+    .page-toolbar {
+      border-bottom-color: var(--color-border);
+    }
+
+    .toolbar-left h1 {
+      color: var(--color-text);
+    }
+
+    .lead-count {
+      background: var(--color-primary-soft);
+      color: var(--color-info-text);
+    }
+
+    .filter-select,
+    .outline-btn,
+    .search-wrap input,
+    .page-btn,
+    .rows-select select {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border);
+      color: var(--color-text);
+    }
+
+    .filter-select:hover,
+    .outline-btn:hover,
+    .page-btn:hover:not(:disabled) {
+      background: var(--color-surface-muted);
+      border-color: var(--color-border-hover);
+    }
+
+    .page-btn.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+
+    .table-scroll,
+    .leads-table {
+      background: var(--color-surface);
+      color: var(--color-text);
+    }
+
+    .leads-table thead th {
+      background: var(--color-table-header);
+      border-bottom-color: var(--color-border);
+      color: var(--color-text-muted);
+    }
+
+    .leads-table tbody tr {
+      background: var(--color-surface);
+      border-bottom-color: var(--color-border);
+    }
+
+    .leads-table tbody tr:hover {
+      background: var(--color-surface-subtle);
+    }
+
+    .leads-table tbody td {
+      border-bottom-color: var(--color-border);
+      color: var(--color-text);
+    }
+
+    .lead-link,
+    .lead-name {
+      color: var(--color-text);
+    }
+
+    .lead-sub,
+    .muted-text,
+    .pagination-info {
+      color: var(--color-text-muted);
+    }
+
+    .pagination-bar {
+      background: var(--color-surface);
+      border-top-color: var(--color-border);
+    }
+  }
+
+  /* ---------------- Add / Edit Lead ---------------- */
+  app-add-lead {
+    .lead-editor-page {
+      background: var(--color-bg);
+      color: var(--color-text);
+    }
+
+    .top-bar,
+    .section-card,
+    .bottom-bar {
+      background: var(--color-surface);
+      border-color: var(--color-border);
+      color: var(--color-text);
+    }
+
+    .identity-group h1 {
+      color: var(--color-text);
+    }
+
+    .close-btn {
+      color: var(--color-text-muted);
+    }
+
+    .close-btn:hover:not(:disabled) {
+      background: var(--color-surface-muted);
+      color: var(--color-text);
+    }
+
+    .section-banner {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-primary-border);
+      color: var(--color-info-text);
+    }
+
+    .section-banner h2 {
+      color: var(--color-text);
+    }
+
+    label {
+      color: var(--color-text-muted);
+    }
+
+    input:not([type='checkbox']),
+    select,
+    textarea {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+    }
+
+    .btn-cancel {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+    }
+  }
+
+  /* ---------------- Lead Detail & Tabs ---------------- */
+  app-lead-detail {
+    .detail-page {
+      background: var(--color-bg);
+      color: var(--color-text);
+    }
+
+    .detail-header,
+    .tabs-bar,
+    .modal-card,
+    .confirm-card {
+      background: var(--color-surface);
+      border-color: var(--color-border);
+      color: var(--color-text);
+    }
+
+    .name-row h1 {
+      color: var(--color-text);
+    }
+
+    .role-pill {
+      background: var(--color-primary-soft);
+      color: var(--color-info-text);
+    }
+
+    .phone-row,
+    .tab-item {
+      color: var(--color-text-muted);
+    }
+
+    .tab-item.active {
+      color: var(--color-primary);
+      border-bottom-color: var(--color-primary);
+    }
+
+    .btn-edit,
+    .btn-cancel {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+    }
+
+    .btn-delete {
+      background: var(--color-error-soft);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: var(--color-error-text);
+    }
+  }
+
+  app-lead-profile-tab,
+  app-lead-timeline-tab,
+  app-lead-documents-tab,
+  app-lead-tasks-tab {
+    .card,
+    .section-card,
+    .info-card,
+    .panel-card,
+    .timeline-card,
+    .doc-card,
+    .task-card {
+      background: var(--color-surface);
+      border-color: var(--color-border);
+      color: var(--color-text);
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    strong {
+      color: var(--color-text);
+    }
+
+    input,
+    select,
+    textarea {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+    }
+  }
+
+  /* ---------------- Follow-up Modal ---------------- */
+  app-follow-up-modal {
+    .modal-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+    }
+
+    .modal-header,
+    .modal-footer {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border);
+    }
+
+    input,
+    select,
+    textarea {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+    }
+  }
+
+  /* ---------------- Departments & Custom Fields ---------------- */
+  app-department-custom-fields {
+    .cf-page {
+      background: var(--color-bg);
+      color: var(--color-text);
+    }
+
+    .cf-card,
+    .ef-box,
+    .field-picker-popover {
+      background: var(--color-surface);
+      border-color: var(--color-border);
+      color: var(--color-text);
+    }
+
+    .cf-header h1,
+    .ef-box-header h2 {
+      color: var(--color-text);
+    }
+
+    .cf-subtitle {
+      color: var(--color-text-muted);
+    }
+
+    input,
+    select {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+    }
+  }
+
+  app-add-department-modal {
+    .modal-card,
+    .dm-modal {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      color: var(--color-text);
+    }
+
+    input,
+    select,
+    textarea {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+    }
+  }
+}

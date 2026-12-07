@@ -69,6 +69,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'branches',
+    loadComponent: () =>
+      import('./modules/branches/branch-management.component').then(
+        (m) => m.BranchManagementComponent
+      ),
+  },
+  { path: 'branch', redirectTo: 'branches', pathMatch: 'full' },
+  {
     path: 'status',
     loadComponent: () =>
       import('./modules/status/status.component').then((m) => m.StatusComponent),

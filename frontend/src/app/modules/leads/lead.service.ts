@@ -124,7 +124,7 @@ export class LeadService {
   }
 
   loadOptions(): Observable<LeadOptions> {
-    return this.api.get<ApiResponse<LeadOptions>>('/web/leads/options').pipe(
+    return this.api.get<ApiResponse<LeadOptions>>('/shared/leads/options').pipe(
       map(
         (res) =>
           res.data ?? {
@@ -154,13 +154,13 @@ export class LeadService {
   }
 
   fetchLeadById(id: number): Observable<Lead> {
-    return this.api.get<ApiResponse<Lead>>(`/web/leads/${id}`).pipe(
+    return this.api.get<ApiResponse<Lead>>(`/shared/leads/${id}`).pipe(
       map((res) => res.data)
     );
   }
 
   addLead(input: CreateLeadInput): Observable<Lead> {
-    return this.api.post<ApiResponse<Lead>>('/web/leads', input).pipe(
+    return this.api.post<ApiResponse<Lead>>('/shared/leads', input).pipe(
       map((res) => res.data),
       tap((created) => {
         if (created) {
@@ -171,7 +171,7 @@ export class LeadService {
   }
 
   updateLead(id: number, input: CreateLeadInput): Observable<Lead> {
-    return this.api.put<ApiResponse<Lead>>(`/web/leads/${id}`, input).pipe(
+    return this.api.put<ApiResponse<Lead>>(`/shared/leads/${id}`, input).pipe(
       map((res) => res.data),
       tap((updated) => {
         if (updated) {
@@ -184,7 +184,7 @@ export class LeadService {
   }
 
   deleteLead(id: number): Observable<void> {
-    return this.api.delete<ApiResponse<unknown>>(`/web/leads/${id}`).pipe(
+    return this.api.delete<ApiResponse<unknown>>(`/shared/leads/${id}`).pipe(
       map(() => undefined),
       tap(() => {
         this.leadsSignal.update((list) => list.filter((item) => item.id !== id));

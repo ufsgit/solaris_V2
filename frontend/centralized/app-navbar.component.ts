@@ -118,6 +118,7 @@ export class AppNavbarComponent {
       children: [
         { id: 'user-management', label: 'User Management', route: '/user-management' },
         { id: 'companies', label: 'Companies', route: '/companies' },
+        { id: 'branches', label: 'Branches', route: '/branches' },
         { id: 'departments', label: 'Departments', route: '/departments' },
         { id: 'status', label: 'Status', route: '/status' },
         { id: 'enquiry-for', label: 'Enquiry For', route: '/enquiry-for' },

@@ -1,15 +1,10 @@
-
 import { CommonModule } from '@angular/common';
-import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { FollowUpModalComponent } from '../follow-up-modal/follow-up-modal.component';
-import {
-  Lead,
-  LeadPriority,
-  LeadStatus,
-} from '../lead.model';
+import { Lead, LeadPriority } from '../lead.model';
 import { LeadService } from '../lead.service';
 
 @Component({
@@ -17,271 +12,276 @@ import { LeadService } from '../lead.service';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, FollowUpModalComponent, AppNavbarComponent],
   template: `
-    <div class="page-shell">
+    <div class="um-shell">
       <app-navbar activeId="leads" />
-      <header class="page-toolbar">
-        <div class="toolbar-left">
-          <div class="title-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-          </div>
-          <h1>Lead Management</h1>
-          <span class="lead-count">
-            {{ pagination().total }} leads
-          </span>
-        </div>
-
-          <div class="toolbar-right">
-            <div class="search-wrap">
-              <svg viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2"
-                aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
-
-              <input
-                type="text"
-                placeholder="Search name, phone"
-                [ngModel]="searchQuery()"
-                (ngModelChange)="onSearchChange($event)"
-                aria-label="Search leads"
-              />
-            </div>
-
-            <select
-              class="filter-select"
-              [ngModel]="selectedStatus()"
-              (ngModelChange)="onStatusChange($event)"
-              aria-label="Filter by status"
-            >
-              <option value="">All Status</option>
-              @for (status of statusOptions(); track status) {
-                <option [value]="status">{{ status }}</option>
-              }
-            </select>
-
-            <select
-              class="filter-select"
-              [ngModel]="selectedPriority()"
-              (ngModelChange)="onPriorityChange($event)"
-              aria-label="Filter by priority"
-            >
-              <option value="">All Priority</option>
-              @for (priority of priorityOptions(); track priority) {
-                <option [value]="priority">{{ priority }}</option>
-              }
-            </select>
-
-            <button
-              type="button"
-              class="outline-btn"
-              (click)="toggleCompactView()"
-            >
-              <svg viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="1.8"
-                aria-hidden="true">
-                <rect x="3" y="4" width="7" height="16" rx="1.5" />
-                <rect x="14" y="4" width="7" height="16" rx="1.5" />
-              </svg>
-              <span>Columns</span>
-            </button>
-
-            <button
-              type="button"
-              class="outline-btn"
-              (click)="clearFilters()"
-            >
-              <svg viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="1.8"
-                aria-hidden="true">
-                <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z" />
-              </svg>
-              <span>Filter</span>
-            </button>
-
-            <button
-              type="button"
-              class="primary-btn"
-              (click)="navigateToAddLead()"
-            >
-              + Add Lead
-            </button>
-          </div>
-      </header>
-
-        <div class="table-scroll">
-          <table class="leads-table">
-            <thead>
-              <tr>
-                <th class="check-col">
-                  <input
-                    type="checkbox"
-                    [checked]="allSelected()"
-                    (change)="toggleSelectAll($event)"
-                    aria-label="Select all leads"
-                  />
-                </th>
-
-                <th>Name</th>
-                <th>Phone Number</th>
-                <th>Status</th>
-
-                @if (!compactColumns()) {
-                  <th>Priority</th>
-                  <th>Date Added</th>
-                }
-              </tr>
-            </thead>
-
-            <tbody>
-              @if (loading()) {
-                <tr>
-                  <td
-                    [attr.colspan]="compactColumns() ? 4 : 6"
-                    class="empty-row"
-                  >
-                    Loading leads...
-                  </td>
-                </tr>
-              } @else if (filteredLeads().length === 0) {
-                <tr>
-                  <td
-                    [attr.colspan]="compactColumns() ? 4 : 6"
-                    class="empty-row"
-                  >
-                    No leads found. Click
-                    <strong>+ Add Lead</strong>
-                    to add a new lead.
-                  </td>
-                </tr>
-              } @else {
-                @for (lead of filteredLeads(); track lead.id) {
-                  <tr class="lead-row" (click)="openFollowUpModal(lead)">
-                    <td class="check-col" (click)="$event.stopPropagation()">
-                      <input
-                        type="checkbox"
-                        [checked]="selectedIds().has(lead.id)"
-                        (change)="toggleRow(lead.id)"
-                        [attr.aria-label]="'Select ' + lead.leadName"
-                      />
-                    </td>
-
-                    <td (click)="$event.stopPropagation()">
-                      <a
-                        [routerLink]="['/leads', lead.id]"
-                        class="name-cell lead-name"
-                      >
-                        <span
-                          class="avatar"
-                          [ngStyle]="getAvatarStyle(lead.id)"
-                        >
-                          {{ getInitials(lead.leadName) }}
-                        </span>
-
-                        <span>
-                          {{ lead.leadName }}
-                        </span>
-                      </a>
-                    </td>
-
-                    <td class="muted-cell">
-                      {{ lead.phoneNumber }}
-                    </td>
-
-                  <td>
-  <span
-    class="status-chip"
-    [ngClass]="getStatusClass(lead.statusName)"
-    [attr.title]="lead.statusName"
-  >
-    {{ lead.statusName }}
-  </span>
-</td>
-
-                    @if (!compactColumns()) {
-                     <td>
-  <span
-    class="priority-chip"
-    [ngClass]="getPriorityClass(lead.priority)"
-                        [attr.title]="lead.priority"
-  >
-    {{ lead.priority }}
-  </span>
-</td>
-
-                      <td class="muted-cell">
-                        {{ lead.dateAdded }}
-                      </td>
-                    }
-                  </tr>
-                }
-              }
-            </tbody>
-          </table>
-        </div>
-
-        <footer class="pagination-bar">
-          <div class="pagination-info">
-            <span>
-              @if (pagination().total === 0) {
-                Showing 0 of 0 leads
-              } @else {
-                Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ pagination().total }} leads
-              }
+      <main class="um-content">
+        <!-- Page Heading & Primary CTA -->
+        <section class="page-hero">
+          <div class="hero-title-row">
+            <h1>Lead Management</h1>
+            <span class="user-count-badge">
+              {{ pagination().total }} {{ pagination().total === 1 ? 'lead' : 'leads' }}
             </span>
-
-            <label class="page-size-label">
-              <span>Rows:</span>
-              <select
-                class="page-size-select"
-                [ngModel]="pageSize()"
-                (ngModelChange)="onPageSizeChange($event)"
-                aria-label="Rows per page"
-              >
-                @for (size of pageSizeOptions; track size) {
-                  <option [ngValue]="size">{{ size }}</option>
-                }
-              </select>
-            </label>
           </div>
 
-          <div class="pagination-controls">
-            <button
-              type="button"
-              class="page-btn"
-              [disabled]="currentPage() <= 1 || loading()"
-              (click)="goToPage(currentPage() - 1)"
-            >
-              Previous
+          <div class="hero-actions">
+            <button type="button" class="primary-pill-btn" (click)="navigateToAddLead()">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+              </svg>
+              <span>Add New Lead</span>
             </button>
+          </div>
+        </section>
 
-            @for (p of visiblePages(); track p) {
+        <!-- Main Directory Card -->
+        <section class="directory-card">
+          <!-- Toolbar -->
+          <div class="toolbar-top">
+            <div class="role-tabs" role="tablist" aria-label="Lead view options">
               <button
                 type="button"
-                class="page-btn page-num"
-                [class.active]="p === currentPage()"
-                [disabled]="loading()"
-                (click)="goToPage(p)"
+                class="role-tab active"
+                (click)="clearFilters()"
               >
-                {{ p }}
+                All <span class="tab-count">{{ pagination().total }}</span>
               </button>
-            }
+              <button
+                type="button"
+                class="role-tab"
+                [class.active]="compactColumns()"
+                (click)="toggleCompactView()"
+              >
+                {{ compactColumns() ? 'Compact View' : 'Columns' }}
+              </button>
+              @if (searchQuery() || selectedStatus() || selectedPriority()) {
+                <button
+                  type="button"
+                  class="role-tab"
+                  (click)="clearFilters()"
+                >
+                  Clear Filters
+                </button>
+              }
+            </div>
 
-            <button
-              type="button"
-              class="page-btn"
-              [disabled]="currentPage() >= pagination().totalPages || loading()"
-              (click)="goToPage(currentPage() + 1)"
-            >
-              Next
-            </button>
+            <div class="filter-controls">
+              <div class="search-field">
+                <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                </svg>
+                <input
+                  type="text"
+                  placeholder="Search name, phone, email..."
+                  [ngModel]="searchQuery()"
+                  (ngModelChange)="onSearchChange($event)"
+                  aria-label="Search leads"
+                />
+                @if (searchQuery()) {
+                  <button
+                    type="button"
+                    class="clear-search-btn"
+                    (click)="onSearchChange('')"
+                    aria-label="Clear search"
+                  >
+                    ×
+                  </button>
+                }
+              </div>
+
+              <select
+                class="status-select"
+                [ngModel]="selectedStatus()"
+                (ngModelChange)="onStatusChange($event)"
+                aria-label="Filter by status"
+              >
+                <option value="">All Statuses</option>
+                @for (status of statusOptions(); track status) {
+                  <option [value]="status">{{ status }}</option>
+                }
+              </select>
+
+              <select
+                class="status-select"
+                [ngModel]="selectedPriority()"
+                (ngModelChange)="onPriorityChange($event)"
+                aria-label="Filter by priority"
+              >
+                <option value="">All Priorities</option>
+                @for (priority of priorityOptions(); track priority) {
+                  <option [value]="priority">{{ priority }}</option>
+                }
+              </select>
+            </div>
           </div>
-        </footer>
+
+          <!-- Leads Data Table -->
+          <div class="table-wrap">
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Phone Number</th>
+                  <th>Status</th>
+                  @if (!compactColumns()) {
+                    <th>Priority</th>
+                    <th>Date Added</th>
+                  }
+                </tr>
+              </thead>
+
+              <tbody>
+                @if (loading()) {
+                  <tr>
+                    <td [attr.colspan]="compactColumns() ? 3 : 5" class="empty-state-cell">
+                      <div class="empty-state">
+                        <h3>Loading leads...</h3>
+                        <p>Fetching records from the database.</p>
+                      </div>
+                    </td>
+                  </tr>
+                } @else if (filteredLeads().length === 0) {
+                  <tr>
+                    <td [attr.colspan]="compactColumns() ? 3 : 5" class="empty-state-cell">
+                      <div class="empty-state">
+                        <h3>No leads found</h3>
+                        <p>Try adjusting your search/filters or click below to add a new lead.</p>
+                        <button type="button" class="primary-pill-btn" (click)="navigateToAddLead()">
+                          Add New Lead
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                } @else {
+                  @for (lead of filteredLeads(); track lead.id) {
+                    <tr class="lead-clickable-row" (click)="openFollowUpModal(lead)">
+                      <td (click)="$event.stopPropagation()">
+                        <div class="user-cell">
+                          <div class="avatar avatar-operator">
+                            {{ getInitials(lead.leadName) }}
+                          </div>
+                          <div class="user-meta">
+                            <a [routerLink]="['/leads', lead.id]" class="user-name lead-name-link">
+                              {{ lead.leadName }}
+                            </a>
+                            <span class="user-sub">
+                              {{ lead.email || lead.leadCode }}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <span class="dept-text">{{ lead.phoneNumber || '—' }}</span>
+                      </td>
+
+                      <td>
+                        <span class="role-badge role-operator">
+                          {{ lead.statusName || '—' }}
+                        </span>
+                      </td>
+
+                      @if (!compactColumns()) {
+                        <td>
+                          <span class="role-badge" [ngClass]="getPriorityBadgeClass(lead.priority)">
+                            {{ lead.priority || '—' }}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span class="last-active">{{ lead.dateAdded || '—' }}</span>
+                        </td>
+                      }
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination Footer -->
+          <div class="table-footer">
+            <div class="footer-left">
+              <span class="range-label">
+                @if (pagination().total === 0) {
+                  Showing 0 leads
+                } @else {
+                  Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ pagination().total }} leads
+                }
+              </span>
+              <label class="page-size-control">
+                <span>Rows per page</span>
+                <select
+                  [ngModel]="pageSize()"
+                  (ngModelChange)="onPageSizeChange($event)"
+                  aria-label="Rows per page"
+                >
+                  @for (size of pageSizeOptions; track size) {
+                    <option [ngValue]="size">{{ size }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+
+            <nav class="pagination-controls" aria-label="Lead list pagination">
+              <button
+                type="button"
+                class="page-btn icon-only"
+                [disabled]="currentPage() <= 1 || loading()"
+                (click)="goToPage(1)"
+                title="First page"
+                aria-label="First page"
+              >
+                «
+              </button>
+              <button
+                type="button"
+                class="page-btn"
+                [disabled]="currentPage() <= 1 || loading()"
+                (click)="goToPage(currentPage() - 1)"
+              >
+                ‹ Prev
+              </button>
+
+              @for (item of pageNumbers(); track $index) {
+                @if (item === '...') {
+                  <span class="page-ellipsis">…</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="page-btn page-number"
+                    [class.active]="item === currentPage()"
+                    [attr.aria-current]="item === currentPage() ? 'page' : null"
+                    [disabled]="loading()"
+                    (click)="goToPage(+item)"
+                  >
+                    {{ item }}
+                  </button>
+                }
+              }
+
+              <button
+                type="button"
+                class="page-btn"
+                [disabled]="currentPage() >= pagination().totalPages || loading()"
+                (click)="goToPage(currentPage() + 1)"
+              >
+                Next ›
+              </button>
+              <button
+                type="button"
+                class="page-btn icon-only"
+                [disabled]="currentPage() >= pagination().totalPages || loading()"
+                (click)="goToPage(pagination().totalPages)"
+                title="Last page"
+                aria-label="Last page"
+              >
+                »
+              </button>
+            </nav>
+          </div>
+        </section>
+      </main>
 
       <app-follow-up-modal
         [isOpen]="followUpModalOpen()"
@@ -291,324 +291,18 @@ import { LeadService } from '../lead.service';
       ></app-follow-up-modal>
     </div>
   `,
-
   styles: [
     `
-      .page-shell {
-        min-height: 100vh;
-        width: 100%;
-        background: #ffffff;
-        padding: 0.85rem 1.25rem;
-        color: #0f172a;
-        display: flex;
-        flex-direction: column;
-      }
-      .page-toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid #f1f5f9;
-        flex-wrap: wrap;
-      }
-      .toolbar-left {
-        display: flex;
-        align-items: center;
-        gap: 0.55rem;
-      }
-      .title-icon {
-        width: 28px;
-        height: 28px;
-        border-radius: 7px;
-        background: #4f46e5;
-        color: #ffffff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .title-icon svg {
-        width: 15px;
-        height: 15px;
-      }
-      .toolbar-left h1 {
-        margin: 0;
-        font-size: 0.98rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-      }
-      .lead-count {
-        font-size: 0.68rem;
-        font-weight: 600;
-        color: #4f46e5;
-        background: #eef2ff;
-        padding: 0.12rem 0.48rem;
-        border-radius: 9999px;
-      }
-      .toolbar-right {
-        display: flex;
-        align-items: center;
-        gap: 0.45rem;
-        flex-wrap: wrap;
-      }
-      .filter-select,
-      .outline-btn {
-        height: 30px;
-        padding: 0 0.6rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #334155;
-        font-size: 0.74rem;
-        font-weight: 500;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-      }
-      .filter-select:hover,
-      .outline-btn:hover {
-        background: #f8fafc;
-        border-color: #cbd5e1;
-      }
-      .outline-btn svg {
-        width: 12px;
-        height: 12px;
-        color: #64748b;
-      }
-      .primary-btn {
-        height: 30px;
-        padding: 0 0.8rem;
-        border: none;
-        border-radius: 6px;
-        background: #4f46e5;
-        color: #ffffff;
-        font-size: 0.74rem;
-        font-weight: 600;
+      .lead-clickable-row {
         cursor: pointer;
       }
-      .primary-btn:hover {
-        background: #4338ca;
-      }
-      .search-wrap {
-        position: relative;
-        width: 210px;
-      }
-      .search-wrap svg {
-        position: absolute;
-        left: 0.55rem;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 12px;
-        height: 12px;
-        color: #94a3b8;
-      }
-      .search-wrap input {
-        width: 100%;
-        height: 30px;
-        padding: 0 0.6rem 0 1.75rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 6px;
-        font-size: 0.74rem;
-        color: #0f172a;
-        outline: none;
-      }
-      .search-wrap input:focus {
-        border-color: #4f46e5;
-      }
-      .table-scroll {
-        overflow-x: auto;
-      }
-      .leads-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.75rem;
-        white-space: nowrap;
-      }
-      th,
-      td {
-        padding: 0.44rem 0.7rem;
-        text-align: left;
-        border-bottom: 1px solid #f1f5f9;
-        vertical-align: middle;
-      }
-      th {
-        font-size: 0.66rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
-        background: #f8fafc;
-      }
-      .lead-row {
-        cursor: pointer;
-      }
-      tbody tr:hover {
-        background: #f8fafc;
-      }
-      .check-col {
-        width: 34px;
-        text-align: center;
-      }
-      .check-col input {
-        width: 13px;
-        height: 13px;
-        accent-color: #4f46e5;
-        cursor: pointer;
-      }
-      .muted-cell {
-        color: #475569;
-        font-size: 0.74rem;
-      }
-      .name-cell {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-      }
-      .avatar {
-        width: 24px;
-        height: 24px;
-        border-radius: 6px;
-        font-size: 0.63rem;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-      }
-      .lead-name {
-        font-size: 0.76rem;
-        font-weight: 600;
-        color: #0f172a;
+      .lead-name-link {
         text-decoration: none;
+        color: inherit;
       }
-      .lead-name:hover {
-        color: #4f46e5;
-      }
-      .status-chip,
-      .priority-chip {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        height: 20px;
-        padding: 0 0.48rem;
-        border-radius: 5px;
-        font-size: 0.63rem;
-        font-weight: 700;
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
-        line-height: 1;
-      }
-      .st-default,
-      .pr-default {
-        color: #475569;
-        background: #f1f5f9;
-      }
-      .st-new {
-        color: #be185d;
-        background: #fce7f3;
-      }
-      .st-contacted {
-        color: #047857;
-        background: #d1fae5;
-      }
-      .st-qualified {
-        color: #a16207;
-        background: #fef9c3;
-      }
-      .st-negotiating {
-        color: #c2410c;
-        background: #ffedd5;
-      }
-      .st-proposal {
-        color: #6d28d9;
-        background: #ede9fe;
-      }
-      .st-hold {
-        color: #475569;
-        background: #f1f5f9;
-      }
-      .st-lost {
-        color: #b91c1c;
-        background: #fee2e2;
-      }
-      .st-sold {
-        color: #15803d;
-        background: #dcfce7;
-      }
-      .pr-critical {
-        color: #b91c1c;
-        background: #fee2e2;
-      }
-      .pr-high {
-        color: #c2410c;
-        background: #ffedd5;
-      }
-      .pr-medium {
-        color: #1d4ed8;
-        background: #dbeafe;
-      }
-      .pr-low {
-        color: #475569;
-        background: #f1f5f9;
-      }
-      .empty-row {
-        text-align: center;
-        padding: 2rem 1rem;
-        color: #64748b;
-      }
-      .pagination-bar {
-        margin-top: auto;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.65rem 0 0;
-        border-top: 1px solid #f1f5f9;
-        font-size: 0.74rem;
-        color: #64748b;
-        flex-wrap: wrap;
-      }
-      .pagination-info,
-      .pagination-controls,
-      .page-size-label {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-      }
-      .page-size-select,
-      .page-btn {
-        height: 27px;
-        padding: 0 0.55rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 5px;
-        background: #ffffff;
-        color: #334155;
-        font-size: 0.73rem;
-        font-weight: 500;
-        cursor: pointer;
-      }
-      .page-btn:hover:not(:disabled) {
-        background: #f8fafc;
-        border-color: #cbd5e1;
-      }
-      .page-btn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-      .page-num.active {
-        background: #4f46e5;
-        border-color: #4f46e5;
-        color: #ffffff;
-      }
-      @media (max-width: 768px) {
-        .page-shell {
-          padding: 0.75rem;
-        }
-        .search-wrap,
-        .toolbar-right {
-          width: 100%;
-        }
+      .lead-name-link:hover {
+        color: #1951fc;
+        text-decoration: underline;
       }
     `,
   ],
@@ -630,7 +324,6 @@ export class LeadListComponent implements OnInit, OnDestroy {
   readonly selectedStatus = signal('');
   readonly selectedPriority = signal('');
   readonly compactColumns = signal(false);
-  readonly selectedIds = signal<Set<number>>(new Set());
   readonly followUpModalOpen = signal(false);
   readonly selectedFollowUpLead = signal<Lead | null>(null);
 
@@ -646,16 +339,19 @@ export class LeadListComponent implements OnInit, OnDestroy {
     return Math.min(page * limit, total);
   });
 
-  readonly visiblePages = computed(() => {
+  readonly pageNumbers = computed<(number | '...')[]>(() => {
     const total = this.pagination().totalPages;
-    const current = this.currentPage();
-    const start = Math.max(1, current - 2);
-    const end = Math.min(total, start + 4);
-    const adjustedStart = Math.max(1, end - 4);
-    const pages: number[] = [];
-    for (let i = adjustedStart; i <= end; i++) {
-      pages.push(i);
+    const current = Math.min(this.currentPage(), total);
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
     }
+    const pages: (number | '...')[] = [1];
+    const start = Math.max(2, current - 1);
+    const end = Math.min(total - 1, current + 1);
+    if (start > 2) pages.push('...');
+    for (let p = start; p <= end; p++) pages.push(p);
+    if (end < total - 1) pages.push('...');
+    pages.push(total);
     return pages;
   });
 
@@ -716,16 +412,8 @@ export class LeadListComponent implements OnInit, OnDestroy {
     const target = Math.min(Math.max(1, page), totalPages);
     if (target === this.currentPage()) return;
     this.currentPage.set(target);
-    this.selectedIds.set(new Set());
     this.fetchLeads();
   }
-
-  readonly allSelected = computed(() => {
-    const list = this.filteredLeads();
-    const ids = this.selectedIds();
-
-    return list.length > 0 && list.every((l) => ids.has(l.id));
-  });
 
   navigateToAddLead(): void {
     void this.router.navigate(['/leads/add']);
@@ -757,93 +445,21 @@ export class LeadListComponent implements OnInit, OnDestroy {
     this.fetchLeads();
   }
 
-  toggleSelectAll(event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
-
-    if (!checked) {
-      this.selectedIds.set(new Set());
-      return;
-    }
-
-    this.selectedIds.set(
-      new Set(this.filteredLeads().map((l) => l.id))
-    );
-  }
-
-  toggleRow(id: number): void {
-    const next = new Set(this.selectedIds());
-
-    if (next.has(id)) {
-      next.delete(id);
-    } else {
-      next.add(id);
-    }
-
-    this.selectedIds.set(next);
-  }
-
   getInitials(name: string): string {
     const parts = name.trim().split(/\s+/).filter(Boolean);
-
     if (parts.length === 0) return 'L';
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-
-    return (
-      parts[0][0] + parts[parts.length - 1][0]
-    ).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
-  getAvatarStyle(id: number): Record<string, string> {
-    const palettes = [
-      { background: '#eef2ff', color: '#4f46e5' },
-      { background: '#fce7f3', color: '#be185d' },
-      { background: '#dcfce7', color: '#047857' },
-      { background: '#ffedd5', color: '#c2410c' },
-      { background: '#e0f2fe', color: '#0369a1' },
-      { background: '#f3e8ff', color: '#6d28d9' },
-    ];
-    return palettes[id % palettes.length];
-  }
-
-  getStatusClass(status: LeadStatus | string): string {
-    const value = String(status ?? '').trim().toLowerCase();
-
-    const map: Record<string, string> = {
-      new: 'st-new',
-      'new lead': 'st-new',
-      contacted: 'st-contacted',
-      interested: 'st-contacted',
-      intersted: 'st-contacted',
-      qualified: 'st-qualified',
-      'follow up': 'st-qualified',
-      negotiating: 'st-negotiating',
-      'meeting scheduled': 'st-proposal',
-      'proposal sent': 'st-proposal',
-      pending: 'st-proposal',
-      'on hold': 'st-hold',
-      'not responding': 'st-proposal',
-      'not interested': 'st-lost',
-      'closed lost': 'st-lost',
-      lost: 'st-lost',
-      converted: 'st-sold',
-      sold: 'st-sold',
-    };
-
-    return map[value] || 'st-default';
-  }
-
-  getPriorityClass(priority: LeadPriority | string): string {
+  getPriorityBadgeClass(priority: LeadPriority | string): string {
     const value = String(priority ?? '').trim().toLowerCase();
-
-    const map: Record<string, string> = {
-      critical: 'pr-critical',
-      urgent: 'pr-critical',
-      high: 'pr-high',
-      medium: 'pr-medium',
-      normal: 'pr-low',
-      low: 'pr-low',
-    };
-
-    return map[value] || 'pr-default';
+    if (value === 'critical' || value === 'urgent' || value === 'high') {
+      return 'role-admin';
+    }
+    if (value === 'medium') {
+      return 'role-manager';
+    }
+    return 'role-viewer';
   }
 }

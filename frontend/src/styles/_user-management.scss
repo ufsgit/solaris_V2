@@ -136,7 +136,7 @@
     border: none;
     border-radius: 0;
     box-shadow: none;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .toolbar-top {
@@ -600,6 +600,9 @@
   }
 
   .table-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 25;
     padding: 16px 28px;
     display: flex;
     align-items: center;
@@ -608,6 +611,7 @@
     flex-wrap: wrap;
     background: #f8fafd;
     border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
     margin-top: auto;
   }
 
@@ -1585,6 +1589,308 @@
     .filter-controls,
     .status-select {
       width: 100%;
+    }
+  }
+}
+
+/* ============================================================================
+   Dark Theme Support (matches Dashboard & _theme.scss tokens)
+   ============================================================================ */
+[data-theme='dark'] .um-shell {
+  background: var(--color-bg);
+  color: var(--color-text);
+
+  .page-hero {
+    background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%);
+    border-top-color: var(--color-primary);
+    border-bottom-color: var(--color-border);
+  }
+
+  .hero-title-row h1 {
+    color: var(--color-text);
+  }
+
+  .user-count-badge {
+    background: var(--color-primary-soft);
+    color: var(--color-info-text);
+  }
+
+  .secondary-pill-btn {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border-hover);
+    color: var(--color-text);
+
+    &:hover {
+      background: var(--color-surface-muted);
+      border-color: var(--color-primary-border);
+    }
+  }
+
+  .directory-card {
+    background: var(--color-bg);
+    border-color: var(--color-border);
+  }
+
+  .toolbar-top {
+    background: var(--color-surface);
+    border-bottom-color: var(--color-border);
+  }
+
+  .role-tab {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+    color: var(--color-text-muted);
+
+    &:hover {
+      background: var(--color-surface-muted);
+      color: var(--color-text);
+    }
+
+    &.active {
+      background: linear-gradient(90deg, #0b2cb1, #1951fc);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .tab-count {
+      background: rgba(255, 255, 255, 0.1);
+      color: inherit;
+    }
+  }
+
+  .search-field input,
+  .status-select,
+  .page-size-control select {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+    color: var(--color-text);
+
+    &::placeholder {
+      color: var(--color-text-faint);
+    }
+
+    &:focus {
+      background: var(--color-surface);
+      border-color: var(--color-primary);
+    }
+  }
+
+  .users-table {
+    thead tr,
+    thead th {
+      background: var(--color-table-header);
+      border-bottom-color: var(--color-border);
+      color: var(--color-text-muted);
+    }
+
+    .sort-btn {
+      color: var(--color-text-muted);
+
+      &:hover {
+        color: var(--color-text);
+      }
+    }
+
+    tbody tr {
+      background: var(--color-surface);
+      border-bottom-color: var(--color-border);
+
+      &:nth-child(even) {
+        background: var(--color-surface-subtle);
+      }
+
+      &:hover {
+        background: var(--color-surface-muted);
+      }
+    }
+
+    td {
+      border-bottom-color: var(--color-border);
+      color: var(--color-text);
+    }
+  }
+
+  .user-name,
+  .dept-text {
+    color: var(--color-text);
+  }
+
+  .user-sub,
+  .last-active,
+  .range-label,
+  .page-size-control {
+    color: var(--color-text-muted);
+  }
+
+  .action-chip-btn {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+    color: var(--color-text-subtle);
+
+    &.perm {
+      background: var(--color-primary-soft);
+      border-color: var(--color-primary-border);
+      color: var(--color-info-text);
+    }
+
+    &.edit {
+      background: var(--color-surface-muted);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+    }
+
+    &.danger {
+      background: var(--color-error-soft);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: var(--color-error-text);
+    }
+
+    &:hover {
+      filter: brightness(1.12);
+    }
+  }
+
+  .inline-toggle-switch {
+    background: #334155;
+  }
+
+  .inline-toggle-text {
+    color: var(--color-text-muted);
+
+    &.active {
+      color: var(--color-success-text);
+    }
+  }
+
+  .row-action-divider {
+    background: var(--color-border-hover);
+  }
+
+  .table-footer {
+    background: var(--color-surface);
+    border-top-color: var(--color-border);
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  .page-btn {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+    color: var(--color-text-subtle);
+
+    &:hover:not(:disabled) {
+      background: var(--color-surface-muted);
+      color: var(--color-text);
+    }
+
+    &.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+  }
+
+  .empty-state {
+    h3 {
+      color: var(--color-text);
+    }
+
+    p {
+      color: var(--color-text-muted);
+    }
+  }
+
+  .modal-card,
+  .confirm-card,
+  .permission-modal-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+  }
+
+  .modal-header-clean {
+    background: var(--color-surface);
+    border-bottom-color: var(--color-border);
+
+    h2 {
+      color: var(--color-text);
+    }
+  }
+
+  .modal-close-clean {
+    background: var(--color-surface-muted);
+    border-color: var(--color-border);
+    color: var(--color-text);
+  }
+
+  .form-field {
+    span {
+      color: var(--color-text-subtle);
+    }
+
+    input,
+    select,
+    textarea {
+      background: var(--color-surface-subtle);
+      border-color: var(--color-border-hover);
+      color: var(--color-text);
+
+      &::placeholder {
+        color: var(--color-text-faint);
+      }
+
+      &:focus {
+        background: var(--color-bg);
+        border-color: var(--color-primary);
+      }
+    }
+  }
+
+  .team-members-box {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+  }
+
+  .team-member-row {
+    color: var(--color-text);
+
+    &:hover {
+      background: var(--color-surface-muted);
+    }
+  }
+
+  .modal-actions {
+    border-top-color: var(--color-border);
+  }
+
+  .confirm-card {
+    h2 {
+      color: var(--color-text);
+    }
+
+    p {
+      color: var(--color-text-muted);
+    }
+  }
+
+  .perm-table {
+    thead th {
+      background: var(--color-table-header);
+      border-bottom-color: var(--color-border);
+      color: var(--color-text-muted);
+    }
+
+    tbody tr {
+      background: var(--color-surface);
+      border-bottom-color: var(--color-border);
+
+      &:hover {
+        background: var(--color-surface-subtle);
+      }
+    }
+
+    td {
+      border-bottom-color: var(--color-border);
+      color: var(--color-text);
     }
   }
 }

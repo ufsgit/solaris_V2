@@ -301,3 +301,78 @@
     min-width: 0;
   }
 }
+
+:host-context([data-theme='dark']) {
+  .ef-page {
+    background: var(--color-bg);
+  }
+
+  .ef-search-box input {
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+    color: var(--color-text);
+
+    &:focus {
+      background: var(--color-surface);
+      border-color: var(--color-primary);
+    }
+  }
+
+  .ef-cards-table thead th {
+    color: var(--color-text-muted);
+  }
+
+  .ef-data-row {
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+
+    td {
+      border-color: var(--color-border);
+    }
+
+    &:hover {
+      background: var(--color-surface-subtle);
+    }
+  }
+
+  .ef-id-chip {
+    background: var(--color-primary-soft);
+    color: var(--color-info-text);
+  }
+
+  .ef-name-text {
+    color: var(--color-text);
+  }
+
+  .ef-toggle-switch {
+    background: #334155;
+  }
+
+  .ef-toggle-text {
+    color: var(--color-text-muted);
+
+    &.active {
+      color: var(--color-success-text);
+    }
+  }
+
+  .ef-action-divider {
+    background: var(--color-border-hover);
+  }
+
+  .ef-state-row {
+    background: var(--color-surface);
+  }
+
+  .ef-state-cell {
+    border-color: var(--color-border);
+
+    h3 {
+      color: var(--color-text);
+    }
+
+    p {
+      color: var(--color-text-muted);
+    }
+  }
+}

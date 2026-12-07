@@ -23,6 +23,12 @@ function normalizeDateTime(value) {
   return normalized.length === 16 ? `${normalized}:00` : normalized;
 }
 
+function cleanStr(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 function mapLeadRow(row) {
   return {
     id: row.lead_id,
@@ -61,69 +67,59 @@ function mapLeadRow(row) {
   };
 }
 
-const SP_PLACEHOLDERS = new Array(41).fill('?').join(', ');
-
-/**
- * Executes the single unified stored procedure sp_manage_leads
- * for GET, SAVE, UPDATE, and DELETE operations.
- */
-async function callManageLeads(args = {}) {
-  const isFollowParam =
-    typeof args.isFollow === 'boolean' ? (args.isFollow ? 1 : 0) : null;
-
-  const params = [
-    args.operation,
-    args.leadId ?? null,
-    args.leadName ?? null,
-    args.countryCode ?? null,
-    args.phone ?? null,
-    args.email ?? null,
-    args.address ?? null,
-    args.assignedTo ?? null,
-    args.assignedToName ?? null,
-    args.userList ?? null,
-    args.companyId ?? null,
-    args.companyName ?? null,
-    args.branchId ?? null,
-    args.branchName ?? null,
-    args.departmentId ?? null,
-    args.departmentName ?? null,
-    args.enquiryForId ?? null,
-    args.enquiryForName ?? null,
-    args.statusId ?? null,
-    args.statusName ?? null,
-    isFollowParam,
-    args.color ?? null,
-    args.statusTypeId ?? null,
-    args.statusTypeName ?? null,
-    args.priorityId ?? null,
-    args.priorityName ?? null,
-    args.followUpCount ?? null,
-    normalizeDateTime(args.followUpDate),
-    null,
-    normalizeDateTime(args.saleWonDate),
-    args.saleWonById ?? null,
-    args.saleWonByName ?? null,
-    normalizeDateTime(args.saleLostDate),
-    args.saleLostById ?? null,
-    args.saleLostByName ?? null,
-    args.lossReason ?? null,
-    args.createdByUserId ?? null,
-    args.createdByUserName ?? null,
-    args.page ?? null,
-    args.limit ?? null,
-    args.search ?? null,
-  ];
-
-  const [results] = await pool.query(
-    `CALL sp_manage_leads(${SP_PLACEHOLDERS})`,
-    params
+async function lookupIdByName(table, idCol, nameCol, nameValue, checkDeleted = true) {
+  const cleaned = cleanStr(nameValue);
+  if (!cleaned) return null;
+  const whereDeleted = checkDeleted ? 'AND is_deleted = 0' : '';
+  const [rows] = await pool.query(
+    `SELECT \`${idCol}\` AS id FROM \`${table}\` WHERE \`${nameCol}\` = ? ${whereDeleted} LIMIT 1`,
+    [cleaned]
   );
-  return results;
+  return rows.length > 0 ? rows[0].id : null;
+}
+
+async function resolveStatusMeta(statusName) {
+  const cleaned = cleanStr(statusName);
+  if (!cleaned) {
+    return {
+      statusId: null,
+      statusName: null,
+      isFollow: 0,
+      color: '#007bff',
+      statusTypeId: null,
+      statusTypeName: null,
+    };
+  }
+  const [rows] = await pool.query(
+    `SELECT status_id, status_name, is_follow, color, status_type_id, status_type_name
+     FROM status
+     WHERE status_name = ? AND is_deleted = 0
+     LIMIT 1`,
+    [cleaned]
+  );
+  if (rows.length > 0) {
+    const r = rows[0];
+    return {
+      statusId: r.status_id,
+      statusName: r.status_name,
+      isFollow: Number(r.is_follow) === 1 ? 1 : 0,
+      color: r.color || '#007bff',
+      statusTypeId: r.status_type_id ?? null,
+      statusTypeName: r.status_type_name ?? null,
+    };
+  }
+  return {
+    statusId: null,
+    statusName: cleaned,
+    isFollow: 0,
+    color: '#007bff',
+    statusTypeId: null,
+    statusTypeName: null,
+  };
 }
 
 /**
- * GET (paginated list) via sp_manage_leads('GET', ...).
+ * GET (paginated list) directly from leads table via parameterized SQL.
  */
 async function getLeads({
   page = 1,
@@ -134,20 +130,49 @@ async function getLeads({
 } = {}) {
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+  const offset = (safePage - 1) * safeLimit;
 
-  const results = await callManageLeads({
-    operation: 'GET',
-    statusName: status || null,
-    priorityName: priority || null,
-    page: safePage,
-    limit: safeLimit,
-    search: search || null,
-  });
+  const conditions = ['is_deleted = 0'];
+  const params = [];
 
-  const rows = Array.isArray(results[0]) ? results[0] : [];
-  const totalRow = Array.isArray(results[1]) ? results[1][0] : null;
-  const total = Number(totalRow?.total ?? rows.length) || 0;
+  const searchTerm = typeof search === 'string' ? search.trim() : '';
+  if (searchTerm) {
+    const like = `%${searchTerm}%`;
+    conditions.push(
+      '(lead_name LIKE ? OR phone LIKE ? OR email LIKE ? OR assigned_to_name LIKE ?)'
+    );
+    params.push(like, like, like, like);
+  }
+
+  const statusTerm = typeof status === 'string' ? status.trim() : '';
+  if (statusTerm) {
+    conditions.push('status_name = ?');
+    params.push(statusTerm);
+  }
+
+  const priorityTerm = typeof priority === 'string' ? priority.trim() : '';
+  if (priorityTerm) {
+    conditions.push('priority_name = ?');
+    params.push(priorityTerm);
+  }
+
+  const whereClause = conditions.join(' AND ');
+
+  const [[countRow]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM leads WHERE ${whereClause}`,
+    params
+  );
+  const total = Number(countRow?.total ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+
+  const [rows] = await pool.query(
+    `SELECT *
+     FROM leads
+     WHERE ${whereClause}
+     ORDER BY lead_id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, safeLimit, offset]
+  );
 
   return {
     items: rows.map(mapLeadRow),
@@ -161,14 +186,16 @@ async function getLeads({
 }
 
 /**
- * GET (single lead by primary key) via sp_manage_leads('GET', leadId, ...).
+ * GET (single lead by primary key) directly from leads table.
  */
 async function getLeadById(leadId) {
-  const results = await callManageLeads({
-    operation: 'GET',
-    leadId,
-  });
-  const rows = Array.isArray(results[0]) ? results[0] : [];
+  const [rows] = await pool.query(
+    `SELECT *
+     FROM leads
+     WHERE lead_id = ? AND is_deleted = 0
+     LIMIT 1`,
+    [leadId]
+  );
   return rows.length > 0 ? mapLeadRow(rows[0]) : null;
 }
 
@@ -235,41 +262,223 @@ async function getLeadOptions() {
 }
 
 /**
- * SAVE via sp_manage_leads('SAVE', ...).
+ * Resolve foreign key references for a lead save/update payload.
+ */
+async function resolveLeadRefs(payload) {
+  const [
+    assignedToId,
+    companyId,
+    branchId,
+    departmentId,
+    enquiryForId,
+    priorityId,
+    statusMeta,
+    explicitStatusTypeId,
+  ] = await Promise.all([
+    payload.assignedTo ??
+      lookupIdByName('users', 'user_id', 'user_name', payload.assignedToName),
+    payload.companyId ??
+      lookupIdByName('companies', 'company_id', 'company_name', payload.companyName),
+    payload.branchId ??
+      lookupIdByName('branches', 'branch_id', 'branch_name', payload.branchName),
+    payload.departmentId ??
+      lookupIdByName('departments', 'department_id', 'department_name', payload.departmentName),
+    payload.enquiryForId ??
+      lookupIdByName('enquiry_for', 'enquiry_for_id', 'enquiry_for_name', payload.enquiryForName),
+    payload.priorityId ??
+      lookupIdByName('priorities', 'priority_id', 'priority_name', payload.priorityName),
+    resolveStatusMeta(payload.statusName),
+    payload.statusTypeName
+      ? lookupIdByName('status_types', 'status_type_id', 'status_type_name', payload.statusTypeName, false)
+      : Promise.resolve(null),
+  ]);
+
+  const statusTypeId = explicitStatusTypeId ?? statusMeta.statusTypeId;
+  const statusTypeName = cleanStr(payload.statusTypeName) ?? statusMeta.statusTypeName;
+  const isFollow =
+    typeof payload.isFollow === 'boolean'
+      ? payload.isFollow
+        ? 1
+        : 0
+      : statusMeta.isFollow;
+
+  return {
+    assignedToId,
+    companyId,
+    branchId,
+    departmentId,
+    enquiryForId,
+    priorityId,
+    statusId: statusMeta.statusId,
+    statusName: statusMeta.statusName,
+    color: cleanStr(payload.color) ?? statusMeta.color,
+    statusTypeId,
+    statusTypeName,
+    isFollow,
+  };
+}
+
+/**
+ * CREATE lead directly via parameterized SQL.
  */
 async function createLead(payload) {
-  const results = await callManageLeads({
-    operation: 'SAVE',
-    ...payload,
-  });
-  const rows = Array.isArray(results[0]) ? results[0] : [];
-  return rows.length > 0 ? mapLeadRow(rows[0]) : null;
+  const refs = await resolveLeadRefs(payload);
+  const createdByUserId = Number(payload.createdByUserId) || 1;
+  const createdByUserName = cleanStr(payload.createdByUserName) || 'Admin';
+
+  const [result] = await pool.query(
+    `INSERT INTO leads (
+       lead_name,
+       country_code,
+       phone,
+       email,
+       address,
+       assigned_to,
+       assigned_to_name,
+       user_list,
+       company_id,
+       company_name,
+       branch_id,
+       branch_name,
+       department_id,
+       department_name,
+       enquiry_for_id,
+       enquiry_for_name,
+       status_id,
+       status_name,
+       is_follow,
+       color,
+       status_type_id,
+       status_type_name,
+       priority_id,
+       priority_name,
+       follow_up_count,
+       follow_up_date,
+       loss_reason,
+       created_by_user_id,
+       created_by_user_name,
+       is_deleted
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0)`,
+    [
+      payload.leadName.trim(),
+      cleanStr(payload.countryCode),
+      cleanStr(payload.phone),
+      cleanStr(payload.email),
+      cleanStr(payload.address),
+      refs.assignedToId,
+      cleanStr(payload.assignedToName),
+      cleanStr(payload.userList),
+      refs.companyId,
+      cleanStr(payload.companyName),
+      refs.branchId,
+      cleanStr(payload.branchName),
+      refs.departmentId,
+      cleanStr(payload.departmentName),
+      refs.enquiryForId,
+      cleanStr(payload.enquiryForName),
+      refs.statusId,
+      refs.statusName,
+      refs.isFollow,
+      refs.color,
+      refs.statusTypeId,
+      refs.statusTypeName,
+      refs.priorityId,
+      cleanStr(payload.priorityName),
+      normalizeDateTime(payload.followUpDate),
+      cleanStr(payload.lossReason),
+      createdByUserId,
+      createdByUserName,
+    ]
+  );
+
+  return getLeadById(result.insertId);
 }
 
 /**
- * UPDATE via sp_manage_leads('UPDATE', leadId, ...).
+ * UPDATE lead directly via parameterized SQL.
  */
 async function updateLead(leadId, payload) {
-  const results = await callManageLeads({
-    operation: 'UPDATE',
-    leadId,
-    ...payload,
-  });
-  const rows = Array.isArray(results[0]) ? results[0] : [];
-  return rows.length > 0 ? mapLeadRow(rows[0]) : null;
+  const existing = await getLeadById(leadId);
+  if (!existing) {
+    return null;
+  }
+
+  const refs = await resolveLeadRefs(payload);
+
+  await pool.query(
+    `UPDATE leads
+     SET lead_name = ?,
+         country_code = ?,
+         phone = ?,
+         email = ?,
+         address = ?,
+         assigned_to = ?,
+         assigned_to_name = ?,
+         user_list = ?,
+         company_id = ?,
+         company_name = ?,
+         branch_id = ?,
+         branch_name = ?,
+         department_id = ?,
+         department_name = ?,
+         enquiry_for_id = ?,
+         enquiry_for_name = ?,
+         status_id = ?,
+         status_name = ?,
+         is_follow = ?,
+         color = ?,
+         status_type_id = ?,
+         status_type_name = ?,
+         priority_id = ?,
+         priority_name = ?,
+         follow_up_date = ?,
+         loss_reason = ?
+     WHERE lead_id = ? AND is_deleted = 0`,
+    [
+      payload.leadName.trim(),
+      cleanStr(payload.countryCode),
+      cleanStr(payload.phone),
+      cleanStr(payload.email),
+      cleanStr(payload.address),
+      refs.assignedToId,
+      cleanStr(payload.assignedToName),
+      cleanStr(payload.userList),
+      refs.companyId,
+      cleanStr(payload.companyName),
+      refs.branchId,
+      cleanStr(payload.branchName),
+      refs.departmentId,
+      cleanStr(payload.departmentName),
+      refs.enquiryForId,
+      cleanStr(payload.enquiryForName),
+      refs.statusId,
+      refs.statusName,
+      refs.isFollow,
+      refs.color,
+      refs.statusTypeId,
+      refs.statusTypeName,
+      refs.priorityId,
+      cleanStr(payload.priorityName),
+      normalizeDateTime(payload.followUpDate),
+      cleanStr(payload.lossReason),
+      leadId,
+    ]
+  );
+
+  return getLeadById(leadId);
 }
 
 /**
- * DELETE (soft delete) via sp_manage_leads('DELETE', leadId, ...).
+ * DELETE (soft delete) directly via parameterized SQL.
  */
 async function deleteLead(leadId) {
-  const results = await callManageLeads({
-    operation: 'DELETE',
-    leadId,
-  });
-  const rows = Array.isArray(results[0]) ? results[0] : [];
-  const affectedRows = rows[0]?.affected_rows ?? 0;
-  return Number(affectedRows) > 0;
+  const [result] = await pool.query(
+    `UPDATE leads
+     SET is_deleted = 1
+     WHERE lead_id = ? AND is_deleted = 0`,
+    [leadId]
+  );
+  return result.affectedRows > 0;
 }
 
 module.exports = {
