@@ -1,4 +1,23 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { AuthService } from './services/auth.service';
+
+/**
+ * Agents (non-admin authenticated users) only have access to the Chat Inbox.
+ * Unauthenticated preview access remains open while configuring /chatbot.
+ */
+const chatbotAdminGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+  if (!authService.isAuthenticated()) {
+    return true;
+  }
+  const role = (authService.currentUser()?.role || '').toLowerCase();
+  if (role === 'admin' || role === 'superadmin') {
+    return true;
+  }
+  return router.createUrlTree(['/chatbot/inbox']);
+};
 
 export const routes: Routes = [
   { path: '', redirectTo: 'company-code', pathMatch: 'full' },
@@ -109,5 +128,54 @@ export const routes: Routes = [
         (m) => m.CustomFieldsPageComponent
       ),
   },
+  {
+    path: 'chatbot',
+    loadComponent: () =>
+      import('./modules/chatbot/chatbot.component').then((m) => m.ChatbotComponent),
+    children: [
+      {
+        path: '',
+        canActivate: [chatbotAdminGuard],
+        loadComponent: () =>
+          import('./modules/chatbot/pages/bot-list/bot-list.component').then(
+            (m) => m.BotListComponent
+          ),
+      },
+      {
+        path: ':id/flow',
+        canActivate: [chatbotAdminGuard],
+        loadComponent: () =>
+          import('./modules/chatbot/pages/flow-editor/flow-editor.component').then(
+            (m) => m.FlowEditorComponent
+          ),
+      },
+      {
+        path: 'inbox',
+        loadComponent: () =>
+          import('./modules/chatbot/pages/agent-inbox/agent-inbox.component').then(
+            (m) => m.AgentInboxComponent
+          ),
+      },
+      {
+        path: 'channels',
+        canActivate: [chatbotAdminGuard],
+        loadComponent: () =>
+          import('./modules/chatbot/pages/channel-setup/channel-setup.component').then(
+            (m) => m.ChannelSetupComponent
+          ),
+      },
+      {
+        path: 'widgets',
+        canActivate: [chatbotAdminGuard],
+        loadComponent: () =>
+          import('./modules/chatbot/pages/widget-settings/widget-settings.component').then(
+            (m) => m.WidgetSettingsComponent
+          ),
+      },
+    ],
+  },
+  // Friendly aliases matching /chatbots and /chatbots/:id/flow
+  { path: 'chatbots', redirectTo: 'chatbot', pathMatch: 'full' },
+  { path: 'chatbots/:id/flow', redirectTo: 'chatbot/:id/flow', pathMatch: 'full' },
   { path: '**', redirectTo: 'company-code' },
 ];

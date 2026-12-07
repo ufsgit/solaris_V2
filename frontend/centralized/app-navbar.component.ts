@@ -48,7 +48,7 @@ export interface AppNavItem {
                   <button
                     type="button"
                     class="nav-link-btn"
-                    [class.active]="activeId === item.id || openDropdownId === item.id"
+                    [class.active]="isItemActive(item) || openDropdownId === item.id"
                     (click)="toggleDropdown(item.id)"
                   >
                     {{ item.label }} ▾
@@ -124,6 +124,7 @@ export class AppNavbarComponent {
         { id: 'enquiry-for', label: 'Enquiry For', route: '/enquiry-for' },
         { id: 'integration', label: 'Integration', route: '/integration' },
         { id: 'custom-field-sections', label: 'Custom Field Sections', route: '/custom-field-sections' },
+        { id: 'chatbot', label: 'Chatbot', route: '/chatbot' },
       ],
     },
   ];
@@ -149,6 +150,11 @@ export class AppNavbarComponent {
     }
     return name.slice(0, 2).toUpperCase();
   });
+
+  isItemActive(item: AppNavItem): boolean {
+    if (this.activeId === item.id) return true;
+    return !!item.children?.some((child) => child.id === this.activeId);
+  }
 
   toggleDropdown(id: string): void {
     this.openDropdownId = this.openDropdownId === id ? null : id;

@@ -1,0 +1,467 @@
+<div class="cb-page">
+  <!-- Unified Compact Flow Header + Palette -->
+  <div class="cb-flow-header-stack">
+    <div class="cb-toolbar cb-flow-toolbar">
+      <div class="cb-toolbar-left">
+        <a routerLink="/chatbot" class="cb-btn cb-btn-sm cb-btn-ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Bots
+        </a>
+
+        @if (bot(); as b) {
+          <div class="cb-flow-title">
+            <h2>{{ b.name }}</h2>
+            <span class="cb-channel-pill" [class]="'ch-' + b.channel">{{ b.channel }}</span>
+          </div>
+        }
+
+        <span class="cb-step-count-pill">
+          {{ nodes().length }} {{ nodes().length === 1 ? 'Step' : 'Steps' }}
+        </span>
+
+        @if (validation().errors.length > 0) {
+          <span class="cb-valid-pill error">
+            {{ validation().errors.length }} {{ validation().errors.length === 1 ? 'Error' : 'Errors' }}
+          </span>
+        } @else if (validation().warnings.length > 0) {
+          <span class="cb-valid-pill warn">
+            {{ validation().warnings.length }} {{ validation().warnings.length === 1 ? 'Warning' : 'Warnings' }}
+          </span>
+        } @else if (nodes().length > 0) {
+          <span class="cb-valid-pill ok">Flow Valid</span>
+        }
+      </div>
+
+      <div class="cb-toolbar-right">
+        <button
+          type="button"
+          class="cb-btn cb-btn-primary"
+          (click)="saveFlow()"
+          [disabled]="saving() || !validation().valid || !bot()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          {{ saving() ? 'Saving...' : 'Save Flow' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Color-Coded Add Step Palette -->
+    <div class="cb-palette">
+      <div class="cb-palette-left">
+        <span class="cb-palette-label">Add Step</span>
+        @for (nt of nodeTypes; track nt.type) {
+          <button
+            type="button"
+            class="cb-palette-pill"
+            [class]="'pill-' + nt.type"
+            (click)="addStep(nt.type)"
+          >
+            <span class="cb-pill-dot" aria-hidden="true"></span>
+            + {{ nt.label }}
+          </button>
+        }
+      </div>
+      <span class="cb-hint">Step 1 starts the flow · Live immediately on save</span>
+    </div>
+  </div>
+
+  <!-- Validation Feedback -->
+  @if (validation().errors.length > 0) {
+    <div class="cb-banner cb-banner-error">
+      <div>
+        <strong>Fix before saving:</strong>
+        <ul>
+          @for (err of validation().errors; track err) {
+            <li>{{ err }}</li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+  @if (validation().warnings.length > 0) {
+    <div class="cb-banner cb-banner-warn">
+      <div>
+        <strong>Warnings:</strong>
+        <ul>
+          @for (w of validation().warnings; track w) {
+            <li>{{ w }}</li>
+          }
+        </ul>
+      </div>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="cb-card cb-card-fill">
+      <div class="cb-empty">Loading chatbot flow...</div>
+    </div>
+  } @else if (nodes().length === 0) {
+    <div class="cb-flow-canvas">
+      <div class="cb-empty">
+        <div class="cb-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="6" cy="6" r="3" />
+            <circle cx="18" cy="18" r="3" />
+            <path d="M9 6h5a3 3 0 0 1 3 3v6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h3>Build your conversation flow</h3>
+        <p>Add step cards from the palette above to design greetings, interactive menus, input collection, smart routing, and human handoff.</p>
+        <button type="button" class="cb-btn cb-btn-primary" (click)="addStep('interactive')">
+          + Add Welcome Menu Step
+        </button>
+      </div>
+    </div>
+  } @else {
+    <!-- Architectural Dot-Grid Flow Canvas -->
+    <div class="cb-flow-canvas">
+      <div class="cb-scroll-area">
+        <div class="cb-flow-grid">
+          @for (node of nodes(); track node.id + '_' + $index; let idx = $index) {
+            <article class="cb-step-card" [class]="'type-' + node.type">
+              <!-- Tinted Node Header -->
+              <div class="cb-step-head">
+                <div class="cb-step-id-group">
+                  <span class="cb-node-icon" [class]="'ni-' + node.type" aria-hidden="true">
+                    @switch (node.type) {
+                      @case ('message') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8m-8 4h5m-7 6 2.8-2.8A2 2 0 0 1 10.2 17H17a4 4 0 0 0 4-4V8a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v5a4 4 0 0 0 3 3.87V20Z" />
+                        </svg>
+                      }
+                      @case ('interactive') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <rect x="3" y="5" width="18" height="4" rx="1.5" />
+                          <rect x="3" y="11" width="12" height="4" rx="1.5" />
+                          <rect x="3" y="17" width="15" height="4" rx="1.5" />
+                        </svg>
+                      }
+                      @case ('collect_input') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-5M16.5 3.5a2.1 2.1 0 0 1 3 3L12 14l-4 1 1-4 7.5-7.5Z" />
+                        </svg>
+                      }
+                      @case ('condition') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M6 3v12m0 0a3 3 0 1 0 3 3m-3-3a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V6m0 0-2.5 2.5M18 6l2.5 2.5" />
+                        </svg>
+                      }
+                      @case ('transfer') {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="8" r="4" />
+                          <path stroke-linecap="round" d="M5 20a7 7 0 0 1 14 0" />
+                        </svg>
+                      }
+                      @default {
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="12" r="9" />
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4" />
+                        </svg>
+                      }
+                    }
+                  </span>
+
+                  @if (idx === 0) {
+                    <span class="cb-badge cb-badge-start">START</span>
+                  } @else {
+                    <span class="cb-badge">#{{ idx + 1 }}</span>
+                  }
+
+                  <input
+                    type="text"
+                    class="cb-step-id-input"
+                    [(ngModel)]="node.id"
+                    (ngModelChange)="touchNodes()"
+                    aria-label="Step ID"
+                  />
+                </div>
+
+                <div class="cb-step-controls">
+                  <select
+                    class="cb-select cb-select-sm cb-type-select"
+                    [(ngModel)]="node.type"
+                    (ngModelChange)="onNodeTypeChange(node)"
+                    aria-label="Step type"
+                  >
+                    @for (nt of nodeTypes; track nt.type) {
+                      <option [value]="nt.type">{{ nt.label }}</option>
+                    }
+                  </select>
+
+                  <div class="cb-step-actions">
+                    <button
+                      type="button"
+                      class="cb-icon-sq"
+                      (click)="moveStep(idx, -1)"
+                      [disabled]="idx === 0"
+                      title="Move Up"
+                    >
+                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 15V5m0 0-4 4m4-4 4 4" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="cb-icon-sq"
+                      (click)="moveStep(idx, 1)"
+                      [disabled]="idx === nodes().length - 1"
+                      title="Move Down"
+                    >
+                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 5v10m0 0-4-4m4 4 4-4" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="cb-icon-sq"
+                      (click)="duplicateStep(idx)"
+                      title="Duplicate Step"
+                    >
+                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <rect x="7" y="7" width="9" height="9" rx="2" />
+                        <path d="M4 13V5a1 1 0 0 1 1-1h8" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="cb-icon-sq danger"
+                      (click)="requestDeleteStep(node)"
+                      title="Delete Step"
+                    >
+                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" d="M6 6l8 8M14 6l-8 8" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card Body -->
+              <div class="cb-step-body">
+                @if (node.type !== 'condition') {
+                  <label class="cb-field">
+                    <span>
+                      {{
+                        node.type === 'collect_input'
+                          ? 'Prompt Question'
+                          : node.type === 'transfer'
+                            ? 'Transfer Message'
+                            : node.type === 'end'
+                              ? 'Closing Message'
+                              : 'Message Text'
+                      }}
+                    </span>
+                    <textarea
+                      rows="2"
+                      class="cb-step-textarea"
+                      [(ngModel)]="node.content"
+                      (ngModelChange)="touchNodes()"
+                      placeholder="Enter the message sent to the customer..."
+                    ></textarea>
+                  </label>
+                }
+
+                @if (node.type === 'collect_input') {
+                  <label class="cb-field">
+                    <span>Save Reply Variable</span>
+                    <input
+                      type="text"
+                      [(ngModel)]="node.variable"
+                      (ngModelChange)="touchNodes()"
+                      placeholder="e.g. customer_name, city, email"
+                    />
+                  </label>
+                }
+
+                <!-- Interactive Buttons (max 3) -->
+                @if (node.type === 'interactive') {
+                  <div class="cb-sublist">
+                    <div class="cb-sublist-head">
+                      <span>Interactive Buttons ({{ (node.buttons || []).length }}/3)</span>
+                      <button
+                        type="button"
+                        class="cb-btn cb-btn-xs cb-btn-ghost"
+                        (click)="addButton(node)"
+                        [disabled]="(node.buttons || []).length >= 3"
+                      >
+                        + Add Button
+                      </button>
+                    </div>
+
+                    @for (btn of node.buttons || []; track $index; let bi = $index) {
+                      <div class="cb-subrow">
+                        <div class="cb-subrow-main">
+                          <input
+                            type="text"
+                            [(ngModel)]="btn.title"
+                            (ngModelChange)="touchNodes()"
+                            placeholder="Button title (<=20 chars)"
+                          />
+                          @if (bot()?.channel === 'whatsapp' && (btn.title.trim().length || 0) > 20) {
+                            <small class="cb-warn-inline">
+                              {{ btn.title.trim().length }}/20 chars (WhatsApp limit)
+                            </small>
+                          }
+                        </div>
+                        <select
+                          class="cb-select cb-select-sm"
+                          [(ngModel)]="btn.next"
+                          (ngModelChange)="touchNodes()"
+                          aria-label="Button next step"
+                        >
+                          <option [ngValue]="null">Next step...</option>
+                          @for (target of nodes(); track target.id) {
+                            <option [value]="target.id">&rarr; {{ target.id }}</option>
+                          }
+                        </select>
+                        <button
+                          type="button"
+                          class="cb-icon-sq danger"
+                          (click)="removeButton(node, bi)"
+                          title="Remove button"
+                        >
+                          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" d="M6 6l8 8M14 6l-8 8" />
+                          </svg>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+
+                <!-- Condition Rules -->
+                @if (node.type === 'condition') {
+                  <div class="cb-sublist">
+                    <div class="cb-sublist-head">
+                      <span>Match Rules (case-insensitive)</span>
+                      <button
+                        type="button"
+                        class="cb-btn cb-btn-xs cb-btn-ghost"
+                        (click)="addRule(node)"
+                      >
+                        + Add Rule
+                      </button>
+                    </div>
+
+                    @for (rule of node.rules || []; track $index; let ri = $index) {
+                      <div class="cb-subrow">
+                        <div class="cb-subrow-main">
+                          <input
+                            type="text"
+                            [(ngModel)]="rule.match"
+                            (ngModelChange)="touchNodes()"
+                            placeholder="Match text (e.g. yes)"
+                          />
+                        </div>
+                        <select
+                          class="cb-select cb-select-sm"
+                          [(ngModel)]="rule.next"
+                          (ngModelChange)="touchNodes()"
+                          aria-label="Rule next step"
+                        >
+                          <option [ngValue]="null">Go to step...</option>
+                          @for (target of nodes(); track target.id) {
+                            <option [value]="target.id">&rarr; {{ target.id }}</option>
+                          }
+                        </select>
+                        <button
+                          type="button"
+                          class="cb-icon-sq danger"
+                          (click)="removeRule(node, ri)"
+                          title="Remove rule"
+                        >
+                          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" d="M6 6l8 8M14 6l-8 8" />
+                          </svg>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Pinned Card Footer -->
+              <div class="cb-step-foot">
+                @if (node.type === 'condition') {
+                  <label class="cb-field">
+                    <span>Fallback (No Match)</span>
+                    <select
+                      class="cb-select cb-select-sm"
+                      [(ngModel)]="node.default"
+                      (ngModelChange)="touchNodes()"
+                    >
+                      <option [ngValue]="null">Default fallback message</option>
+                      @for (target of nodes(); track target.id) {
+                        <option [value]="target.id">&rarr; {{ target.id }}</option>
+                      }
+                    </select>
+                  </label>
+                } @else if (node.type === 'message' || node.type === 'collect_input' || node.type === 'interactive') {
+                  <label class="cb-field">
+                    <span>{{ node.type === 'interactive' ? 'Fallback Next Step' : 'Next Step' }}</span>
+                    <select
+                      class="cb-select cb-select-sm"
+                      [(ngModel)]="node.next"
+                      (ngModelChange)="touchNodes()"
+                    >
+                      <option [ngValue]="null">End flow (none)</option>
+                      @for (target of nodes(); track target.id) {
+                        @if (target.id !== node.id) {
+                          <option [value]="target.id">&rarr; {{ target.id }} ({{ target.type }})</option>
+                        }
+                      }
+                    </select>
+                  </label>
+                } @else if (node.type === 'transfer') {
+                  <div class="cb-hint-pill transfer">
+                    Hands conversation off to the <strong>Unassigned Inbox</strong> &amp; clears bot session.
+                  </div>
+                } @else if (node.type === 'end') {
+                  <div class="cb-hint-pill end">
+                    Closes active bot session after sending final message.
+                  </div>
+                }
+
+                @if (outgoingTargets(node).length > 0) {
+                  <div class="cb-flow-links">
+                    <span>Links:</span>
+                    @for (t of outgoingTargets(node); track t) {
+                      <span class="cb-link-tag">&rarr; {{ t }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Delete Reference Warning Modal -->
+  @if (pendingDeleteNode(); as pending) {
+    <div class="cb-modal-backdrop" (click)="cancelDeleteStep()">
+      <div class="cb-modal cb-modal-sm" (click)="$event.stopPropagation()">
+        <div class="cb-modal-head">
+          <h3>Step Is Referenced</h3>
+          <button type="button" class="cb-icon-close" (click)="cancelDeleteStep()">&times;</button>
+        </div>
+        <p class="cb-confirm-text">
+          Step <code>{{ pending.node.id }}</code> is currently linked from:
+          <strong>{{ pending.refs.join(', ') }}</strong>.
+          Deleting it will clear those links. Continue?
+        </p>
+        <div class="cb-modal-foot">
+          <button type="button" class="cb-btn cb-btn-ghost" (click)="cancelDeleteStep()">Cancel</button>
+          <button type="button" class="cb-btn cb-btn-danger" (click)="confirmDeleteStep()">
+            Delete &amp; Clear Links
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

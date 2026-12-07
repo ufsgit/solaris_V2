@@ -1,0 +1,378 @@
+<div class="cb-inbox-layout">
+  <!-- LEFT COLUMN: Conversation List -->
+  <aside class="cb-inbox-list">
+    <div class="cb-inbox-filters">
+      <div class="cb-mini-tabs">
+        @for (tab of statusTabs; track tab.key) {
+          <button
+            type="button"
+            class="cb-mini-tab"
+            [class.active]="statusFilter() === tab.key"
+            (click)="setStatusFilter(tab.key)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <div class="cb-pill-row">
+        @for (tab of assignedTabs; track tab.key) {
+          <button
+            type="button"
+            class="cb-filter-pill"
+            [class.active]="assignedFilter() === tab.key"
+            (click)="setAssignedFilter(tab.key)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+
+      <div class="cb-filter-inputs">
+        <div class="cb-search-mini">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input
+            type="search"
+            placeholder="Search name / phone"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            (keyup.enter)="onFilterChanged()"
+          />
+        </div>
+        <select
+          class="cb-select cb-select-sm"
+          [ngModel]="channelFilter()"
+          (ngModelChange)="channelFilter.set($event); onFilterChanged()"
+          aria-label="Filter channel"
+        >
+          <option value="all">All</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="facebook">Facebook</option>
+          <option value="instagram">Instagram</option>
+          <option value="website">Website</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="cb-conv-scroll">
+      @if (listLoading()) {
+        <div class="cb-empty">Loading conversations...</div>
+      } @else if (conversations().length === 0) {
+        <div class="cb-empty">
+          <div class="cb-empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6m16 0v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4m16 0h-4l-2 2h-4l-2-2H4" />
+            </svg>
+          </div>
+          <h3>Inbox is clear</h3>
+          <p>No conversations match the current filters.</p>
+        </div>
+      } @else {
+        @for (conv of conversations(); track conv.conversationId) {
+          <button
+            type="button"
+            class="cb-conv-item"
+            [class.selected]="selectedConversationId() === conv.conversationId"
+            (click)="selectConversation(conv)"
+          >
+            <div class="cb-conv-top">
+              <strong class="cb-conv-name">{{ conv.contactName || conv.contactPhone }}</strong>
+              <span class="cb-conv-time">{{ conv.lastMessageAt | date: 'shortTime' }}</span>
+            </div>
+
+            <div class="cb-conv-mid">
+              <span class="cb-conv-preview">{{ conv.lastMessagePreview || 'No messages yet' }}</span>
+              @if (conv.unreadCount > 0) {
+                <span class="cb-unread-badge">{{ conv.unreadCount }}</span>
+              }
+            </div>
+
+            <div class="cb-conv-meta">
+              <span class="cb-channel-pill cb-pill-xs" [class]="'ch-' + conv.channel">{{ conv.channel }}</span>
+              <span class="cb-status-dot" [class]="'st-' + conv.status">{{ conv.status }}</span>
+              <span class="cb-assigned-tag">
+                {{ conv.assignedTo ? (conv.assignedToName || 'Assigned') : 'Unassigned' }}
+              </span>
+            </div>
+          </button>
+        }
+      }
+    </div>
+  </aside>
+
+  <!-- CENTER COLUMN: Chat Thread -->
+  <section class="cb-inbox-thread">
+    @if (!selectedConversationId()) {
+      <div class="cb-empty">
+        <div class="cb-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M8 10h8m-8 4h5m-7 6 2.8-2.8A2 2 0 0 1 10.2 17H17a4 4 0 0 0 4-4V8a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v5a4 4 0 0 0 3 3.87V20Z"
+            />
+          </svg>
+        </div>
+        <h3>Select a conversation</h3>
+        <p>Pick a customer thread on the left to view messages, take over from the bot, or reply live.</p>
+      </div>
+    } @else if (threadLoading()) {
+      <div class="cb-empty">Loading chat thread...</div>
+    } @else {
+      @if (activeConversation(); as conv) {
+      <!-- Header Actions -->
+      <header class="cb-thread-head">
+        <div>
+          <strong>{{ activeContact()?.name || activeContact()?.phone }}</strong>
+          <div class="cb-thread-sub">
+            <span class="cb-channel-pill cb-pill-xs" [class]="'ch-' + conv.channel">{{ conv.channel }}</span>
+            <span>{{ conv.assignedTo ? 'Human handling (bot paused)' : 'Bot active (unassigned)' }}</span>
+          </div>
+        </div>
+
+        <div class="cb-thread-actions">
+          @if (conv.assignedTo !== currentUserId()) {
+            <button type="button" class="cb-btn cb-btn-xs cb-btn-primary" (click)="assignToMe()">
+              Assign to me
+            </button>
+          }
+
+          @if (isAdmin()) {
+            <select
+              class="cb-select cb-select-sm"
+              [ngModel]="conv.assignedTo ?? ''"
+              (ngModelChange)="assignToAgent($event)"
+              aria-label="Assign to agent"
+            >
+              <option value="">Unassigned (Bot active)</option>
+              @for (ag of agents(); track ag.userId) {
+                <option [value]="ag.userId">{{ ag.userName }} ({{ ag.role }})</option>
+              }
+            </select>
+          }
+
+          @if (conv.assignedTo) {
+            <button type="button" class="cb-btn cb-btn-xs cb-btn-ghost" (click)="unassignConversation()">
+              Unassign
+            </button>
+          }
+
+          @if (conv.status !== 'pending') {
+            <button type="button" class="cb-btn cb-btn-xs cb-btn-ghost" (click)="setConversationStatus('pending')">
+              Pending
+            </button>
+          }
+          @if (conv.status !== 'resolved') {
+            <button type="button" class="cb-btn cb-btn-xs cb-btn-success" (click)="setConversationStatus('resolved')">
+              Resolve
+            </button>
+          } @else {
+            <button type="button" class="cb-btn cb-btn-xs cb-btn-ghost" (click)="setConversationStatus('open')">
+              Reopen
+            </button>
+          }
+        </div>
+      </header>
+
+      <!-- Messages List -->
+      <div class="cb-messages-scroll" #threadScroll>
+        @for (msg of messages(); track msg.messageId) {
+          <div
+            class="cb-msg-row"
+            [class.outbound]="msg.direction === 'outbound'"
+            [class.bot]="msg.senderType === 'bot'"
+            [class.agent]="msg.senderType === 'agent'"
+          >
+            <div class="cb-msg-bubble">
+              <div class="cb-msg-sender">{{ senderLabel(msg) }}</div>
+
+              @if (msg.messageType === 'image' && msg.mediaUrl) {
+                <a [href]="msg.mediaUrl" target="_blank" rel="noopener">
+                  <img [src]="msg.mediaUrl" alt="Attachment" class="cb-media-img" />
+                </a>
+              } @else if (msg.messageType === 'video' && msg.mediaUrl) {
+                <video [src]="msg.mediaUrl" controls class="cb-media-video"></video>
+              } @else if ((msg.messageType === 'audio' || msg.messageType === 'voice') && msg.mediaUrl) {
+                <audio [src]="msg.mediaUrl" controls class="cb-media-audio"></audio>
+              } @else if (msg.messageType === 'document' && msg.mediaUrl) {
+                <a [href]="msg.mediaUrl" target="_blank" rel="noopener" class="cb-media-doc">
+                  Download Document
+                </a>
+              } @else if (msg.messageType === 'location') {
+                <div class="cb-media-location">
+                  <span>Location: {{ msg.content || 'Shared pin' }}</span>
+                  @if (locationMapUrl(msg); as mapUrl) {
+                    <a [href]="mapUrl" target="_blank" rel="noopener">Open in Maps</a>
+                  }
+                </div>
+              }
+
+              @if (msg.content && msg.messageType !== 'location') {
+                <p class="cb-msg-text">{{ msg.content }}</p>
+              }
+
+              @if (msg.metadata?.buttons && msg.metadata!.buttons!.length > 0) {
+                <div class="cb-msg-buttons">
+                  @for (btn of msg.metadata!.buttons!; track btn.id || btn.title) {
+                    <span class="cb-chip">{{ btn.title }}</span>
+                  }
+                </div>
+              }
+
+              <div class="cb-msg-foot">
+                <span>{{ msg.sentAt | date: 'short' }}</span>
+                @if (msg.direction === 'outbound') {
+                  <span class="cb-msg-status">{{ msg.status }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- 24-Hour Messaging Window Warning -->
+      @if (isWindowExpired()) {
+        <div class="cb-window-warn">
+          <div>
+            <strong>24-hour messaging window expired.</strong>
+            <span>
+              {{
+                conv.channel === 'whatsapp'
+                  ? 'Free-form replies are blocked after 24 hours; WhatsApp requires an approved template message.'
+                  : 'Free-form replies are generally blocked more than 24 hours after the customer’s last message.'
+              }}
+            </span>
+          </div>
+          @if (conv.channel === 'whatsapp') {
+            <label class="cb-checkbox">
+              <input type="checkbox" [(ngModel)]="replyAsTemplate" />
+              <span>Send as template</span>
+            </label>
+          }
+        </div>
+      }
+
+      <!-- Reply Composer -->
+      <form class="cb-composer" (ngSubmit)="sendReply()">
+        @if (selectedFile(); as f) {
+          <div class="cb-attachment-chip">
+            <span>{{ f.name }}</span>
+            <button type="button" (click)="clearFile()">&times;</button>
+          </div>
+        }
+        <div class="cb-composer-row">
+          <label class="cb-attach-btn" title="Attach image, video, audio, or document">
+            <input type="file" (change)="onFileSelected($event)" hidden />
+            Attach
+          </label>
+          <input
+            type="text"
+            name="replyText"
+            [(ngModel)]="replyText"
+            placeholder="Type your reply to the customer..."
+            [disabled]="sending() || (isWindowExpired() && !replyAsTemplate)"
+          />
+          <button
+            type="submit"
+            class="cb-btn cb-btn-primary"
+            [disabled]="sending() || (isWindowExpired() && !replyAsTemplate)"
+          >
+            {{ sending() ? 'Sending...' : 'Send' }}
+          </button>
+        </div>
+      </form>
+      }
+    }
+  </section>
+
+  <!-- RIGHT COLUMN: Contact Panel -->
+  <aside class="cb-inbox-contact">
+    @if (activeContact(); as contact) {
+      <div class="cb-contact-head">
+        <h3>Contact Details</h3>
+        @if (activeConversation(); as conv) {
+          <span class="cb-channel-pill cb-pill-xs" [class]="'ch-' + conv.channel">{{ conv.channel }}</span>
+        }
+      </div>
+
+      <form class="cb-form cb-contact-form" (ngSubmit)="saveContact()">
+        <label class="cb-field">
+          <span>Name</span>
+          <input type="text" name="cName" [(ngModel)]="contactName" />
+        </label>
+
+        <label class="cb-field">
+          <span>Phone / Sender ID</span>
+          <input type="text" [value]="contact.phone" disabled />
+        </label>
+
+        <label class="cb-field">
+          <span>Email</span>
+          <input type="email" name="cEmail" [(ngModel)]="contactEmail" placeholder="customer@example.com" />
+        </label>
+
+        <div class="cb-field">
+          <span>Tags</span>
+          <div class="cb-chips">
+            @for (tag of contactTags; track tag) {
+              <span class="cb-chip cb-chip-removable">
+                {{ tag }}
+                <button type="button" (click)="removeTag(tag)">&times;</button>
+              </span>
+            }
+          </div>
+          <div class="cb-inline-input">
+            <input
+              type="text"
+              name="newTag"
+              [(ngModel)]="newTagInput"
+              placeholder="Add tag..."
+              (keydown.enter)="$event.preventDefault(); addTag()"
+            />
+            <button type="button" class="cb-btn cb-btn-xs cb-btn-ghost" (click)="addTag()">Add</button>
+          </div>
+        </div>
+
+        <label class="cb-checkbox">
+          <input type="checkbox" name="cOptedIn" [(ngModel)]="contactOptedIn" />
+          <span>Opted in ({{ contact.optInSource }})</span>
+        </label>
+
+        <button type="submit" class="cb-btn cb-btn-primary cb-btn-sm" [disabled]="savingContact()">
+          {{ savingContact() ? 'Saving...' : 'Save Contact' }}
+        </button>
+      </form>
+
+      <div class="cb-crm-box">
+        <h4>Solaris CRM Lead</h4>
+        @if (contact.leadId) {
+          <div class="cb-badge cb-badge-success">Linked to Lead #{{ contact.leadId }}</div>
+        } @else {
+          <p class="cb-hint">Convert this chat contact into a tracked Solaris V2 CRM lead.</p>
+          <button
+            type="button"
+            class="cb-btn cb-btn-sm cb-btn-ghost"
+            (click)="createCrmLead()"
+            [disabled]="convertingLead()"
+          >
+            {{ convertingLead() ? 'Creating Lead...' : '+ Create CRM Lead' }}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="cb-empty">
+        <div class="cb-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="8" r="4" />
+            <path stroke-linecap="round" d="M5 20a7 7 0 0 1 14 0" />
+          </svg>
+        </div>
+        <h3>Contact Details</h3>
+        <p>Select a conversation to view contact profile, tags, opt-in status, and Solaris CRM lead links.</p>
+      </div>
+    }
+  </aside>
+</div>

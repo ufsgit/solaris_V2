@@ -1,7 +1,24 @@
 const usersService = require('../../shared/users/users.service');
+const { verifyToken } = require('../../shared/auth/auth.service');
+const { listCompanyAgents } = require('../chatbot/inbox/agents.service');
 
 async function getUsers(req, res) {
   try {
+    if (typeof req.query.role === 'string' && req.query.role.trim()) {
+      const header = req.headers.authorization || '';
+      const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+      if (!token) {
+        return res.status(401).json({ success: false, message: 'Authentication token is required.' });
+      }
+      const decoded = verifyToken(token);
+      const companyId = Number(decoded?.companyId);
+      if (!companyId) {
+        return res.status(401).json({ success: false, message: 'Invalid authentication token payload.' });
+      }
+      const agents = await listCompanyAgents(companyId, req.query.role);
+      return res.status(200).json({ success: true, data: agents });
+    }
+
     const users = await usersService.listUsers();
     return res.status(200).json({ success: true, data: users });
   } catch (error) {

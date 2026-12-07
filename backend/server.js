@@ -1,7 +1,9 @@
 require('dotenv').config();
 
+const http = require('http');
 const app = require('./src/app');
 const { connectDB, pool } = require('./db');
+const { initSocket, closeSocket } = require('./src/config/socket');
 
 const PORT = Number(process.env.PORT) || 5000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -11,9 +13,14 @@ let server;
 async function startServer() {
   try {
     await connectDB();
-    server = app.listen(PORT, () => {
+
+    server = http.createServer(app);
+    initSocket(server);
+
+    server.listen(PORT, () => {
       console.log(`Server running in ${NODE_ENV} mode on port ${PORT}`);
       console.log(`Swagger docs available at http://localhost:${PORT}/api-docs`);
+      console.log(`Socket.IO attached on port ${PORT}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error.message);
@@ -21,16 +28,23 @@ async function startServer() {
   }
 }
 
+let isShuttingDown = false;
+
 async function shutdown(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
   console.log(`${signal} received. Shutting down gracefully...`);
-  if (server) {
-    server.close(async () => {
-      await pool.end();
-      process.exit(0);
-    });
-  } else {
+
+  try {
+    await closeSocket();
+    if (server) {
+      await new Promise((resolve) => server.close(() => resolve()));
+    }
     await pool.end();
     process.exit(0);
+  } catch (err) {
+    console.error('Error during shutdown:', err.message);
+    process.exit(1);
   }
 }
 

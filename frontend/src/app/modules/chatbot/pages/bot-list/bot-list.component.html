@@ -1,0 +1,436 @@
+<div class="cb-page">
+  <!-- Summary KPI Strip -->
+  <div class="cb-stats-strip">
+    <div class="cb-stat-tile">
+      <div>
+        <span>Total Chatbots</span>
+        <strong>{{ bots().length }}</strong>
+      </div>
+      <div class="cb-stat-dot blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="8" width="16" height="11" rx="3" />
+          <path d="M12 4v4M9 13h.01M15 13h.01" stroke-linecap="round" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="cb-stat-tile">
+      <div>
+        <span>Active &amp; Live</span>
+        <strong>{{ activeBotsCount() }}</strong>
+      </div>
+      <div class="cb-stat-dot green" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="cb-stat-tile">
+      <div>
+        <span>Active Sessions</span>
+        <strong>{{ totalActiveSessions() }}</strong>
+      </div>
+      <div class="cb-stat-dot violet" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m6-7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="cb-stat-tile">
+      <div>
+        <span>Channels Active</span>
+        <strong>{{ activeChannelsCount() }} / 4</strong>
+      </div>
+      <div class="cb-stat-dot amber" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter & Action Toolbar -->
+  <div class="cb-toolbar">
+    <div class="cb-toolbar-left">
+      <div class="cb-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" stroke-linecap="round" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Search bots by name or keyword..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+      </div>
+
+      <select
+        class="cb-select"
+        [ngModel]="channelFilter()"
+        (ngModelChange)="channelFilter.set($event)"
+        aria-label="Filter by channel"
+      >
+        <option value="all">All Channels</option>
+        <option value="whatsapp">WhatsApp</option>
+        <option value="facebook">Facebook</option>
+        <option value="instagram">Instagram</option>
+        <option value="website">Website Widget</option>
+      </select>
+    </div>
+
+    <div class="cb-toolbar-right">
+      <button type="button" class="cb-btn cb-btn-ghost" (click)="loadBots()" [disabled]="loading()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 15A8 8 0 0 0 19.5 14M18.4 9A8 8 0 0 0 4.5 10" />
+        </svg>
+        Refresh
+      </button>
+      <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
+        + Add Chatbot
+      </button>
+    </div>
+  </div>
+
+  <!-- Full-Height Main Table / Empty Card -->
+  <div class="cb-card cb-card-fill">
+    @if (loading()) {
+      <div class="cb-empty">Loading chatbots...</div>
+    } @else if (filteredBots().length === 0) {
+      <div class="cb-empty">
+        <div class="cb-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="4" y="8" width="16" height="11" rx="3" />
+            <path d="M12 4v4M9 13h.01M15 13h.01M9.5 16h5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h3>No chatbots yet</h3>
+        <p>
+          Build automated rule-based flows with buttons, input collection, conditions, and seamless human handoff across all 4 channels.
+        </p>
+        <div class="cb-empty-channels">
+          <span class="cb-channel-pill ch-whatsapp">WhatsApp</span>
+          <span class="cb-channel-pill ch-facebook">Facebook</span>
+          <span class="cb-channel-pill ch-instagram">Instagram</span>
+          <span class="cb-channel-pill ch-website">Website Widget</span>
+        </div>
+        <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
+          + Create First Bot
+        </button>
+      </div>
+    } @else {
+      <div class="cb-table-wrap">
+        <table class="cb-table">
+          <thead>
+            <tr>
+              <th>Bot Name</th>
+              <th>Channel</th>
+              <th>Trigger Keywords</th>
+              <th>Sessions</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bot of filteredBots(); track bot.chatbotId) {
+              <tr>
+                <td>
+                  <div class="cb-bot-name">
+                    <strong>{{ bot.name }}</strong>
+                    @if (bot.isWelcome) {
+                      <span class="cb-badge cb-badge-info">Welcome</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="cb-channel-pill" [class]="'ch-' + bot.channel">{{ bot.channel }}</span>
+                </td>
+                <td>
+                  <div class="cb-chips">
+                    @for (kw of bot.triggerKeywords; track kw) {
+                      <span class="cb-chip">{{ kw }}</span>
+                    }
+                  </div>
+                </td>
+                <td><strong>{{ bot.activeSessions ?? 0 }}</strong></td>
+                <td>
+                  <button
+                    type="button"
+                    class="cb-toggle"
+                    [class.on]="bot.isActive"
+                    (click)="onToggleStatus(bot)"
+                    [attr.aria-pressed]="bot.isActive"
+                  >
+                    <span class="cb-toggle-knob"></span>
+                    <span>{{ bot.isActive ? 'Active' : 'Paused' }}</span>
+                  </button>
+                </td>
+                <td class="text-right">
+                  <div class="cb-row-actions">
+                    <a
+                      [routerLink]="['/chatbot', bot.chatbotId, 'flow']"
+                      class="cb-btn cb-btn-sm cb-btn-primary"
+                    >
+                      Flow Editor
+                    </a>
+                    <button
+                      type="button"
+                      class="cb-btn cb-btn-sm cb-btn-ghost"
+                      (click)="openTestModal(bot)"
+                    >
+                      Test
+                    </button>
+                    <button
+                      type="button"
+                      class="cb-btn cb-btn-sm cb-btn-ghost"
+                      (click)="openAnalyticsModal(bot)"
+                    >
+                      Stats
+                    </button>
+                    <button
+                      type="button"
+                      class="cb-btn cb-btn-sm cb-btn-ghost"
+                      (click)="openEditModal(bot)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="cb-btn cb-btn-sm cb-btn-danger"
+                      (click)="confirmDelete(bot)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Create / Edit Bot Modal -->
+  @if (formOpen()) {
+    <div class="cb-modal-backdrop" (click)="closeFormModal()">
+      <div class="cb-modal" (click)="$event.stopPropagation()">
+        <div class="cb-modal-head">
+          <h3>{{ editingBotId() ? 'Edit Chatbot' : 'Create Chatbot' }}</h3>
+          <button type="button" class="cb-icon-close" (click)="closeFormModal()">&times;</button>
+        </div>
+
+        <form class="cb-form" (ngSubmit)="saveBot()">
+          <label class="cb-field">
+            <span>Bot Name *</span>
+            <input
+              type="text"
+              name="botName"
+              [(ngModel)]="formName"
+              placeholder="e.g. Solaris Welcome Bot"
+              required
+            />
+          </label>
+
+          <label class="cb-field">
+            <span>Channel *</span>
+            <select name="botChannel" [(ngModel)]="formChannel">
+              @for (ch of channels; track ch) {
+                <option [value]="ch">{{ ch | titlecase }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="cb-field">
+            <span>Trigger Keywords (comma-separated or <code>*</code>)</span>
+            <input
+              type="text"
+              name="botKeywords"
+              [(ngModel)]="formKeywords"
+              placeholder="hi, hello, menu or *"
+            />
+            <small class="cb-hint">
+              Use <code>*</code> to match any message. Website Widget bots run directly without keyword matching.
+            </small>
+          </label>
+
+          <div class="cb-check-row">
+            <label class="cb-checkbox">
+              <input type="checkbox" name="botActive" [(ngModel)]="formIsActive" />
+              <span>Active (live immediately on save)</span>
+            </label>
+
+            <label class="cb-checkbox">
+              <input type="checkbox" name="botWelcome" [(ngModel)]="formIsWelcome" />
+              <span>Mark as Welcome / Fallback Bot (required for Instagram fallback)</span>
+            </label>
+          </div>
+
+          <div class="cb-modal-foot">
+            <button type="button" class="cb-btn cb-btn-ghost" (click)="closeFormModal()">Cancel</button>
+            <button type="submit" class="cb-btn cb-btn-primary" [disabled]="saving()">
+              {{ saving() ? 'Saving...' : editingBotId() ? 'Save Changes' : 'Create Bot' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Test Bot Simulator Modal -->
+  @if (testBot(); as bot) {
+    <div class="cb-modal-backdrop" (click)="closeTestModal()">
+      <div class="cb-modal cb-modal-lg" (click)="$event.stopPropagation()">
+        <div class="cb-modal-head">
+          <div>
+            <h3>Test Bot: {{ bot.name }}</h3>
+            <small class="cb-hint">
+              Channel: {{ bot.channel }} · Current node: {{ testCurrentNodeId() || 'start (node 1)' }}
+            </small>
+          </div>
+          <div class="cb-head-actions">
+            <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="resetTestSession()">
+              Reset
+            </button>
+            <button type="button" class="cb-icon-close" (click)="closeTestModal()">&times;</button>
+          </div>
+        </div>
+
+        @if (hasSessionData()) {
+          <div class="cb-session-strip">
+            <span>Collected data:</span>
+            @for (entry of displaySessionEntries(); track entry.key) {
+              <span class="cb-chip">{{ entry.key }}: {{ entry.value }}</span>
+            }
+          </div>
+        }
+
+        <div class="cb-test-chat">
+          @if (testMessages().length === 0) {
+            <div class="cb-test-placeholder">
+              Send a sample message below (e.g. <strong>hi</strong>) to simulate your bot flow without hitting Meta APIs.
+            </div>
+          }
+          @for (msg of testMessages(); track $index) {
+            <div class="cb-test-row" [class.user]="msg.sender === 'user'">
+              <div class="cb-test-bubble">
+                <span class="cb-bubble-label">{{ msg.sender === 'user' ? 'Customer' : 'Bot' }}</span>
+                <p>{{ msg.text }}</p>
+                @if (msg.buttons && msg.buttons.length > 0) {
+                  <div class="cb-test-buttons">
+                    @for (btn of msg.buttons; track btn.id || btn.title) {
+                      <button
+                        type="button"
+                        class="cb-opt-btn"
+                        (click)="sendTestMessage(btn.id || btn.title, btn.title)"
+                      >
+                        {{ btn.title }}
+                      </button>
+                    }
+                  </div>
+                }
+                @if (msg.meta) {
+                  <small class="cb-bubble-meta">{{ msg.meta }}</small>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <form class="cb-test-composer" (ngSubmit)="sendTestMessage()">
+          <input
+            type="text"
+            name="testInput"
+            [(ngModel)]="testInput"
+            placeholder="Type a sample customer message..."
+            [disabled]="testSending()"
+          />
+          <button type="submit" class="cb-btn cb-btn-primary" [disabled]="testSending()">
+            {{ testSending() ? 'Sending...' : 'Send' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Analytics Modal -->
+  @if (analyticsOpen()) {
+    <div class="cb-modal-backdrop" (click)="closeAnalyticsModal()">
+      <div class="cb-modal" (click)="$event.stopPropagation()">
+        <div class="cb-modal-head">
+          <h3>Chatbot Analytics</h3>
+          <button type="button" class="cb-icon-close" (click)="closeAnalyticsModal()">&times;</button>
+        </div>
+
+        @if (analyticsLoading()) {
+          <div class="cb-empty">Loading session analytics...</div>
+        } @else {
+          @if (analyticsData(); as stats) {
+            <div class="cb-analytics-body">
+              <div class="cb-stat-summary">
+                <div>
+                  <strong>{{ stats.name }}</strong>
+                  <span class="cb-channel-pill" [class]="'ch-' + stats.channel">{{ stats.channel }}</span>
+                </div>
+                <div class="cb-stat-big">
+                  <strong>{{ stats.activeSessions }}</strong>
+                  <span>Active Sessions</span>
+                </div>
+              </div>
+
+              <h4>Drop-Off by Current Node</h4>
+              @if (stats.dropOffByNode.length === 0) {
+                <p class="cb-hint">No active sessions recorded for this chatbot yet.</p>
+              } @else {
+                <table class="cb-table">
+                  <thead>
+                    <tr>
+                      <th>Node ID</th>
+                      <th>Type</th>
+                      <th>Preview</th>
+                      <th>Sessions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of stats.dropOffByNode; track row.nodeId) {
+                      <tr>
+                        <td><code>{{ row.nodeId }}</code></td>
+                        <td>{{ row.nodeType }}</td>
+                        <td>{{ row.nodeContentPreview || '—' }}</td>
+                        <td><strong>{{ row.sessionCount }}</strong></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </div>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Delete Confirmation Modal -->
+  @if (deleteTarget(); as target) {
+    <div class="cb-modal-backdrop" (click)="cancelDelete()">
+      <div class="cb-modal cb-modal-sm" (click)="$event.stopPropagation()">
+        <div class="cb-modal-head">
+          <h3>Delete Chatbot</h3>
+          <button type="button" class="cb-icon-close" (click)="cancelDelete()">&times;</button>
+        </div>
+        <p class="cb-confirm-text">
+          Are you sure you want to delete <strong>{{ target.name }}</strong>? Active sessions for this bot will be cleared.
+        </p>
+        <div class="cb-modal-foot">
+          <button type="button" class="cb-btn cb-btn-ghost" (click)="cancelDelete()">Cancel</button>
+          <button type="button" class="cb-btn cb-btn-danger" (click)="executeDelete()" [disabled]="deleting()">
+            {{ deleting() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

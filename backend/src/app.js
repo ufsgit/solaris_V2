@@ -1,17 +1,20 @@
-const path = require('path');
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
-const webAuthRoutes = require('./modules/web/auth/auth.routes');
-const webDashboardRoutes = require('./modules/web/dashboard/dashboard.routes');
+const { UPLOAD_DIR } = require('./config/upload');
+const { notFoundHandler, errorHandler } = require('./middleware/error.middleware');
+
+// Shared routes
 const sharedCompanyConfigRoutes = require('./modules/shared/companyconfig/companyconfig.routes');
 const sharedLeadsRoutes = require('./modules/shared/leads/leads.routes');
+
+// Web routes
+const webAuthRoutes = require('./modules/web/auth/auth.routes');
+const webDashboardRoutes = require('./modules/web/dashboard/dashboard.routes');
 const webUsersRoutes = require('./modules/web/users/users.routes');
 const webLeadsRoutes = require('./modules/web/leads/leads.routes');
-
-const mobileAuthRoutes = require('./modules/mobile/auth/auth.routes');
-const mobileLeadsRoutes = require('./modules/mobile/leads/leads.routes');
 const webCompaniesRoutes = require('./modules/web/companies/companies.routes');
 const webEnquiryForRoutes = require('./modules/web/enquiry-for/enquiry-for.routes');
 const webStatusRoutes = require('./modules/web/status/status.routes');
@@ -20,22 +23,127 @@ const webCustomFieldsRoutes = require('./modules/web/custom-fields/custom-fields
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 const webBranchesRoutes = require('./modules/web/branches/branches.routes');
 
+// Web Chatbot routes (inside modules/web/chatbot)
+const webChatbotsRoutes = require('./modules/web/chatbot/chatbots/chatbots.routes');
+const webSocialAccountsRoutes = require('./modules/web/chatbot/social-accounts/social-accounts.routes');
+const webWidgetsRoutes = require('./modules/web/chatbot/widgets/widgets.routes');
+const webWebhooksRoutes = require('./modules/web/chatbot/webhooks/webhooks.routes');
+const webInboxRoutes = require('./modules/web/chatbot/inbox/inbox.routes');
+const webAnalyticsRoutes = require('./modules/web/chatbot/analytics/analytics.routes');
+
+// Mobile routes
+const mobileAuthRoutes = require('./modules/mobile/auth/auth.routes');
+const mobileLeadsRoutes = require('./modules/mobile/leads/leads.routes');
+
 const app = express();
 
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Trust first proxy (for accurate req.ip behind ngrok / reverse proxy)
+app.set('trust proxy', 1);
+
+// Security headers (cross-origin resource policy allows /uploads & public widget embed.js)
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+
+function getAllowedFrontendOrigins() {
+  const raw = [
+    process.env.FRONTEND_URL || 'http://localhost:4200',
+    process.env.MOBILE_URL || '',
+    process.env.PUBLIC_BASE_URL || '',
+  ]
+    .filter(Boolean)
+    .join(',');
+
+  return raw
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+}
+
+function isLocalOrMobileDevOrigin(origin) {
+  if (process.env.NODE_ENV === 'production') return false;
+  return (
+    /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin) ||
+    /^(capacitor|ionic):\/\/localhost$/i.test(origin)
+  );
+}
+
+const strictCors = cors({
+  origin: (origin, callback) => {
+    const allowed = getAllowedFrontendOrigins();
+    if (
+      !origin ||
+      allowed.includes('*') ||
+      allowed.includes(origin) ||
+      isLocalOrMobileDevOrigin(origin)
+    ) {
+      return callback(null, true);
+    }
+    const err = new Error('Origin not allowed by CORS');
+    err.statusCode = 403;
+    return callback(err);
+  },
+  credentials: true,
+});
+
+const mobileCors = cors({
+  origin: true,
+  credentials: true,
+});
+
+const publicWidgetCors = cors({
+  origin: true,
+  methods: ['GET', 'POST', 'OPTIONS'],
+});
+
+// Route-aware CORS: public widget & mobile/shared APIs vs web frontend origins
+app.use((req, res, next) => {
+  if (/^\/api(?:\/web)?\/widget\/[^/]+\/(embed\.js|message)$/.test(req.path)) {
+    return publicWidgetCors(req, res, next);
+  }
+  if (/^\/api\/(?:mobile|shared)\//.test(req.path)) {
+    return mobileCors(req, res, next);
+  }
+  return strictCors(req, res, next);
+});
+
+// Capture rawBody buffer for Meta webhook HMAC-SHA256 verification
+app.use(
+  express.json({
+    limit: '5mb',
+    verify: (req, _res, buf) => {
+      if (
+        req.originalUrl &&
+        (req.originalUrl.startsWith('/api/webhooks') ||
+          req.originalUrl.startsWith('/api/web/webhooks'))
+      ) {
+        req.rawBody = buf;
+      }
+    },
+  })
+);
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+
+// Request logger
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
     const duration = Date.now() - start;
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`);
+    console.log(
+      `[${new Date().toISOString()}] ${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`
+    );
   });
   next();
 });
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
+// Static media & logo uploads
+app.use('/uploads', express.static(UPLOAD_DIR));
+
+// Swagger documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 // Shared routes
 app.use('/api/shared/companyconfig', sharedCompanyConfigRoutes);
 app.use('/api/shared/leads', sharedLeadsRoutes);
@@ -53,8 +161,29 @@ app.use('/api/web/status', webStatusRoutes);
 app.use('/api/web/custom-fields', webCustomSectionsRoutes);
 app.use('/api/web/custom-fields', webCustomFieldsRoutes);
 
+// Web Chatbot routes
+app.use('/api/web/chatbots', webChatbotsRoutes);
+app.use('/api/web/social-accounts', webSocialAccountsRoutes);
+app.use('/api/web/widget', webWidgetsRoutes);
+app.use('/api/web/conversations', webInboxRoutes);
+app.use('/api/web/analytics', webAnalyticsRoutes);
+app.use('/api/web/webhooks', webWebhooksRoutes);
+
+// Public webhook & widget embed aliases (for Meta callbacks & external widget <script> tags)
+app.use('/api/webhooks', webWebhooksRoutes);
+app.use('/api/widget', webWidgetsRoutes);
+
 // Mobile routes
 app.use('/api/mobile/auth', mobileAuthRoutes);
 app.use('/api/mobile/leads', mobileLeadsRoutes);
+
+// Health check
+app.get('/health', (_req, res) => {
+  res.status(200).json({ success: true, status: 'ok' });
+});
+
+// Centralized 404 & error handlers
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 module.exports = app;

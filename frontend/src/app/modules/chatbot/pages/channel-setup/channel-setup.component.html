@@ -1,0 +1,252 @@
+<div class="cb-page">
+  <!-- Meta Webhook Callback Reference Card -->
+  <section class="cb-card cb-webhook-card">
+    <div class="cb-section-head">
+      <div>
+        <h3>Meta Webhook Endpoints</h3>
+        <p class="cb-hint">
+          WhatsApp, Facebook, and Instagram require a public <strong>HTTPS</strong> callback URL (use ngrok or Cloudflare Tunnel in local dev) configured in your Meta Developer App.
+        </p>
+      </div>
+      <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
+        + Connect Channel Account
+      </button>
+    </div>
+
+    <div class="cb-webhook-grid">
+      @for (ep of webhookEndpoints; track ep.platform) {
+        <div class="cb-webhook-item">
+          <div class="cb-webhook-top">
+            <span class="cb-channel-pill" [class]="'ch-' + ep.platform">{{ ep.label }}</span>
+            <button
+              type="button"
+              class="cb-btn cb-btn-xs cb-btn-ghost"
+              (click)="copyText(ep.url, ep.label + ' Webhook URL')"
+            >
+              Copy URL
+            </button>
+          </div>
+          <code class="cb-webhook-url" [title]="ep.url">{{ ep.url }}</code>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Connected Accounts Table (Full Height) -->
+  <section class="cb-card cb-card-fill">
+    <div class="cb-section-head">
+      <div>
+        <h3>Connected Social Accounts</h3>
+        <p class="cb-hint">All access tokens are encrypted at rest with AES-256-GCM.</p>
+      </div>
+      <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="loadAccounts()" [disabled]="loading()">
+        Refresh
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="cb-empty">Loading social accounts...</div>
+    } @else if (accounts().length === 0) {
+      <div class="cb-empty">
+        <div class="cb-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M13.828 10.172a4 4 0 0 0-5.656 0l-3 3a4 4 0 1 0 5.656 5.656l1.5-1.5m-.172-7.156a4 4 0 0 1 5.656 0l3 3a4 4 0 0 1-5.656 5.656l-1.5-1.5"
+            />
+          </svg>
+        </div>
+        <h3>No Meta channels connected</h3>
+        <p>Connect your WhatsApp Business Cloud API, Facebook Page, or Instagram account to receive and reply to live messages.</p>
+        <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
+          + Connect First Channel
+        </button>
+      </div>
+    } @else {
+      <div class="cb-table-wrap">
+        <table class="cb-table">
+          <thead>
+            <tr>
+              <th>Account Name</th>
+              <th>Platform</th>
+              <th>Phone / Lookup ID</th>
+              <th>Verify Token</th>
+              <th>Status</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (acc of accounts(); track acc.socialAccountId) {
+              <tr>
+                <td>
+                  <strong>{{ acc.accountName }}</strong>
+                  @if (acc.phoneNumber) {
+                    <div class="cb-hint">{{ acc.phoneNumber }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="cb-channel-pill" [class]="'ch-' + acc.platform">{{ acc.platform }}</span>
+                </td>
+                <td>
+                  <code>{{ acc.platform === 'whatsapp' ? (acc.phoneId || '—') : (acc.accountId || '—') }}</code>
+                </td>
+                <td>
+                  @if (acc.verifyToken) {
+                    <div class="cb-inline-copy">
+                      <code>{{ acc.verifyToken }}</code>
+                      <button
+                        type="button"
+                        class="cb-btn cb-btn-xs cb-btn-ghost"
+                        (click)="copyText(acc.verifyToken!, 'Verify token')"
+                      >
+                        Copy
+                      </button>
+                    </div>
+                  } @else {
+                    <span>—</span>
+                  }
+                </td>
+                <td>
+                  <span class="cb-badge" [class.cb-badge-success]="acc.isActive">
+                    {{ acc.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <div class="cb-row-actions">
+                    <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="openEditModal(acc)">
+                      Edit
+                    </button>
+                    <button type="button" class="cb-btn cb-btn-sm cb-btn-danger" (click)="deleteAccount(acc)">
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- Create / Edit Account Modal -->
+  @if (formOpen()) {
+    <div class="cb-modal-backdrop" (click)="closeModal()">
+      <div class="cb-modal" (click)="$event.stopPropagation()">
+        <div class="cb-modal-head">
+          <h3>{{ editingId() ? 'Edit Channel Account' : 'Connect Channel Account' }}</h3>
+          <button type="button" class="cb-icon-close" (click)="closeModal()">&times;</button>
+        </div>
+
+        <form class="cb-form" (ngSubmit)="saveAccount()">
+          <div class="cb-form-grid">
+            <label class="cb-field">
+              <span>Platform *</span>
+              <select name="platform" [(ngModel)]="formPlatform">
+                @for (p of platforms; track p) {
+                  <option [value]="p">{{ p | titlecase }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="cb-field">
+              <span>Account Name *</span>
+              <input
+                type="text"
+                name="accountName"
+                [(ngModel)]="formAccountName"
+                placeholder="e.g. Solaris Main WhatsApp"
+                required
+              />
+            </label>
+          </div>
+
+          @if (formPlatform === 'whatsapp') {
+            <div class="cb-form-grid">
+              <label class="cb-field">
+                <span>WhatsApp Phone Number</span>
+                <input
+                  type="text"
+                  name="phoneNumber"
+                  [(ngModel)]="formPhoneNumber"
+                  placeholder="+91 9876543210"
+                />
+              </label>
+
+              <label class="cb-field">
+                <span>Phone Number ID (Meta Cloud API) *</span>
+                <input
+                  type="text"
+                  name="phoneId"
+                  [(ngModel)]="formPhoneId"
+                  placeholder="e.g. 109876543210987"
+                />
+              </label>
+            </div>
+          } @else {
+            <label class="cb-field">
+              <span>{{ formPlatform === 'facebook' ? 'Facebook Page ID *' : 'Instagram Account ID *' }}</span>
+              <input
+                type="text"
+                name="accountId"
+                [(ngModel)]="formAccountId"
+                placeholder="Enter Meta Page / IG Account ID"
+              />
+            </label>
+          }
+
+          <label class="cb-field">
+            <span>Access Token {{ editingId() ? '(leave blank to keep existing)' : '*' }}</span>
+            <input
+              type="password"
+              name="token"
+              [(ngModel)]="formToken"
+              placeholder="Paste permanent Meta access token"
+              autocomplete="off"
+            />
+            <small class="cb-hint">Encrypted at rest in MySQL via AES-256-GCM.</small>
+          </label>
+
+          <label class="cb-field">
+            <span>Webhook Verify Token</span>
+            <div class="cb-inline-input">
+              <input
+                type="text"
+                name="verifyToken"
+                [(ngModel)]="formVerifyToken"
+                placeholder="Verify token matching Meta App webhook"
+              />
+              <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="regenerateVerifyToken()">
+                Generate
+              </button>
+            </div>
+          </label>
+
+          <div class="cb-form-grid">
+            <label class="cb-field">
+              <span>WABA ID (optional)</span>
+              <input type="text" name="wabaId" [(ngModel)]="formWabaId" />
+            </label>
+            <label class="cb-field">
+              <span>Meta App ID (optional)</span>
+              <input type="text" name="appId" [(ngModel)]="formAppId" />
+            </label>
+          </div>
+
+          <label class="cb-checkbox">
+            <input type="checkbox" name="isActive" [(ngModel)]="formIsActive" />
+            <span>Active</span>
+          </label>
+
+          <div class="cb-modal-foot">
+            <button type="button" class="cb-btn cb-btn-ghost" (click)="closeModal()">Cancel</button>
+            <button type="submit" class="cb-btn cb-btn-primary" [disabled]="saving()">
+              {{ saving() ? 'Saving...' : 'Save Account' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

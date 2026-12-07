@@ -1,0 +1,213 @@
+<div class="cb-page">
+  <div class="cb-toolbar">
+    <div>
+      <h3 class="cb-heading-inline">Website Chat Widgets</h3>
+      <p class="cb-hint">Embed a floating chat launcher on any external site linked directly to a Website chatbot.</p>
+    </div>
+    <div class="cb-toolbar-right">
+      <button type="button" class="cb-btn cb-btn-ghost" (click)="loadAll()" [disabled]="loading()">
+        Refresh
+      </button>
+      <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
+        + Create Widget
+      </button>
+    </div>
+  </div>
+
+  @if (websiteBots().length === 0 && !loading()) {
+    <div class="cb-banner cb-banner-warn">
+      <div class="cb-banner-content">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+        </svg>
+        <span>
+          Create at least one chatbot with channel set to <strong>Website</strong> before linking a website widget.
+        </span>
+      </div>
+      <a routerLink="/chatbot" class="cb-btn cb-btn-xs cb-btn-ghost">Go to Bots &rarr;</a>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="cb-card cb-card-fill">
+      <div class="cb-empty">Loading website widgets...</div>
+    </div>
+  } @else if (widgets().length === 0) {
+    <div class="cb-card cb-card-fill">
+      <div class="cb-empty">
+        <div class="cb-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="14" rx="2.5" />
+            <path d="M8 20h8M12 18v2M8 9h5m-5 3h8" stroke-linecap="round" />
+          </svg>
+        </div>
+        <h3>No website widgets configured</h3>
+        <p>
+          Create a branded chat widget to generate a single copyable <code>&lt;script&gt;</code> embed snippet for your website.
+        </p>
+        <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
+          + Create First Widget
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="cb-scroll-area">
+      <div class="cb-widget-grid">
+        @for (w of widgets(); track w.widgetId) {
+          <article class="cb-card cb-widget-card">
+            <div class="cb-section-head">
+              <div class="cb-widget-title">
+                <span class="cb-color-swatch" [style.background]="w.brandColor"></span>
+                <div>
+                  <strong>{{ w.widgetName }}</strong>
+                  <div class="cb-hint">Linked bot: {{ w.chatbotName }} · {{ w.position }}</div>
+                </div>
+              </div>
+              <span class="cb-badge" [class.cb-badge-success]="w.isActive">
+                {{ w.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+
+            <p class="cb-widget-welcome">"{{ w.welcomeMessage }}"</p>
+
+            <div class="cb-chips">
+              <span class="cb-hint">Domains:</span>
+              @if (w.allowedDomains.length === 0) {
+                <span class="cb-chip">All domains (*)</span>
+              } @else {
+                @for (d of w.allowedDomains; track d) {
+                  <span class="cb-chip">{{ d }}</span>
+                }
+              }
+            </div>
+
+            <div class="cb-embed-box">
+              <code [title]="w.embedScript">{{ w.embedScript }}</code>
+              <button
+                type="button"
+                class="cb-btn cb-btn-xs cb-btn-primary"
+                (click)="copyScript(w.embedScript)"
+              >
+                Copy Script
+              </button>
+            </div>
+
+            <div class="cb-row-actions">
+              <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="openEditModal(w)">
+                Edit
+              </button>
+              <button type="button" class="cb-btn cb-btn-sm cb-btn-danger" (click)="deleteWidget(w)">
+                Delete
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Create / Edit Widget Modal -->
+  @if (formOpen()) {
+    <div class="cb-modal-backdrop" (click)="closeModal()">
+      <div class="cb-modal cb-modal-lg" (click)="$event.stopPropagation()">
+        <div class="cb-modal-head">
+          <h3>{{ editingId() ? 'Edit Website Widget' : 'Create Website Widget' }}</h3>
+          <button type="button" class="cb-icon-close" (click)="closeModal()">&times;</button>
+        </div>
+
+        <div class="cb-widget-modal-layout">
+          <form class="cb-form" (ngSubmit)="saveWidget()">
+            <label class="cb-field">
+              <span>Widget Name *</span>
+              <input
+                type="text"
+                name="widgetName"
+                [(ngModel)]="formWidgetName"
+                placeholder="e.g. Solaris Support Chat"
+                required
+              />
+            </label>
+
+            <label class="cb-field">
+              <span>Linked Website Chatbot *</span>
+              <select name="chatbotId" [(ngModel)]="formChatbotId" required>
+                <option [ngValue]="null">Select a website bot...</option>
+                @for (b of websiteBots(); track b.chatbotId) {
+                  <option [ngValue]="b.chatbotId">{{ b.name }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="cb-field">
+              <span>Welcome Message</span>
+              <textarea
+                rows="2"
+                name="welcomeMessage"
+                [(ngModel)]="formWelcomeMessage"
+                placeholder="Hi! How can we help you today?"
+              ></textarea>
+            </label>
+
+            <div class="cb-form-grid">
+              <label class="cb-field">
+                <span>Brand Colour</span>
+                <div class="cb-color-input">
+                  <input type="color" name="brandColorPicker" [(ngModel)]="formBrandColor" />
+                  <input type="text" name="brandColorHex" [(ngModel)]="formBrandColor" />
+                </div>
+              </label>
+
+              <label class="cb-field">
+                <span>Position</span>
+                <select name="position" [(ngModel)]="formPosition">
+                  <option value="bottom-right">Bottom Right</option>
+                  <option value="bottom-left">Bottom Left</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="cb-field">
+              <span>Allowed Domains (comma-separated or <code>*</code>)</span>
+              <input
+                type="text"
+                name="allowedDomains"
+                [(ngModel)]="formAllowedDomains"
+                placeholder="example.com, *.solaris.in or *"
+              />
+            </label>
+
+            <label class="cb-checkbox">
+              <input type="checkbox" name="widgetActive" [(ngModel)]="formIsActive" />
+              <span>Active</span>
+            </label>
+
+            <div class="cb-modal-foot">
+              <button type="button" class="cb-btn cb-btn-ghost" (click)="closeModal()">Cancel</button>
+              <button type="submit" class="cb-btn cb-btn-primary" [disabled]="saving()">
+                {{ saving() ? 'Saving...' : 'Save Widget' }}
+              </button>
+            </div>
+          </form>
+
+          <!-- Live Widget Preview -->
+          <div class="cb-widget-preview-pane">
+            <span class="cb-hint">Live Preview ({{ formPosition }})</span>
+            <div class="cb-preview-stage" [class.align-left]="formPosition === 'bottom-left'">
+              <div class="cb-preview-box">
+                <div class="cb-preview-head" [style.background]="formBrandColor">
+                  {{ formWidgetName || 'Support Chat' }}
+                </div>
+                <div class="cb-preview-body">
+                  <div class="cb-preview-bubble">
+                    {{ formWelcomeMessage || 'Hi! How can we help you today?' }}
+                  </div>
+                </div>
+              </div>
+              <div class="cb-preview-launcher" [style.background]="formBrandColor">Chat</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

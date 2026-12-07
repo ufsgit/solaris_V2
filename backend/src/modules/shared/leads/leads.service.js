@@ -29,6 +29,40 @@ function cleanStr(value) {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+const MOBILE_LEAD_COLUMNS = [
+  'lead_id',
+  'lead_name',
+  'country_code',
+  'phone',
+  'enquiry_for_name',
+  'status_name',
+  'is_follow',
+  'color',
+  'priority_name',
+  'assigned_to_name',
+  'follow_up_date',
+  'created_at',
+].join(', ');
+
+function mapMobileLeadRow(row) {
+  return {
+    id: row.lead_id,
+    leadCode: `L${String(row.lead_id).padStart(6, '0')}`,
+    leadName: row.lead_name || '',
+    countryCode: row.country_code || '',
+    phone: row.phone || '',
+    enquiryFor: row.enquiry_for_name || '',
+    statusName: row.status_name || '',
+    isFollow: Boolean(row.is_follow),
+    color: row.color || '#000000',
+    priority: row.priority_name || '',
+    assignedTo: row.assigned_to_name || '',
+    followUpDate: formatDateTimeInput(row.follow_up_date),
+    dateAdded: formatDateAdded(row.created_at),
+    createdAt: row.created_at,
+  };
+}
+
 function mapLeadRow(row) {
   return {
     id: row.lead_id,
@@ -119,14 +153,17 @@ async function resolveStatusMeta(statusName) {
 }
 
 /**
- * GET (paginated list) directly from leads table via parameterized SQL.
+ * Shared parameterized paginated query helper for Web (full) and Mobile (summary) lead lists.
  */
-async function getLeads({
+async function queryPaginatedLeads({
   page = 1,
   limit = 10,
   search = '',
   status = '',
   priority = '',
+  assignedTo = null,
+  columns = '*',
+  mapper = mapLeadRow,
 } = {}) {
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
@@ -156,6 +193,12 @@ async function getLeads({
     params.push(priorityTerm);
   }
 
+  const assignedId = Number(assignedTo);
+  if (Number.isInteger(assignedId) && assignedId > 0) {
+    conditions.push('assigned_to = ?');
+    params.push(assignedId);
+  }
+
   const whereClause = conditions.join(' AND ');
 
   const [[countRow]] = await pool.query(
@@ -166,7 +209,7 @@ async function getLeads({
   const totalPages = Math.max(1, Math.ceil(total / safeLimit));
 
   const [rows] = await pool.query(
-    `SELECT *
+    `SELECT ${columns}
      FROM leads
      WHERE ${whereClause}
      ORDER BY lead_id DESC
@@ -175,7 +218,7 @@ async function getLeads({
   );
 
   return {
-    items: rows.map(mapLeadRow),
+    items: rows.map(mapper),
     pagination: {
       page: safePage,
       limit: safeLimit,
@@ -183,6 +226,28 @@ async function getLeads({
       totalPages,
     },
   };
+}
+
+/**
+ * GET (paginated full list for Web) directly from leads table via parameterized SQL.
+ */
+async function getLeads(filters = {}) {
+  return queryPaginatedLeads({
+    ...filters,
+    columns: '*',
+    mapper: mapLeadRow,
+  });
+}
+
+/**
+ * GET (paginated lightweight summary list for Mobile) directly from leads table via parameterized SQL.
+ */
+async function getMobileLeads(filters = {}) {
+  return queryPaginatedLeads({
+    ...filters,
+    columns: MOBILE_LEAD_COLUMNS,
+    mapper: mapMobileLeadRow,
+  });
 }
 
 /**
@@ -318,13 +383,47 @@ async function resolveLeadRefs(payload) {
   };
 }
 
+async function resolveCreator(payload) {
+  const requestedId = Number(payload.createdByUserId);
+  if (Number.isInteger(requestedId) && requestedId > 0) {
+    const [rows] = await pool.query(
+      'SELECT user_id, user_name FROM users WHERE user_id = ? AND is_deleted = 0 LIMIT 1',
+      [requestedId]
+    );
+    if (rows.length > 0) {
+      return {
+        userId: rows[0].user_id,
+        userName: cleanStr(payload.createdByUserName) || rows[0].user_name || 'Admin',
+      };
+    }
+  }
+
+  const [fallbackRows] = await pool.query(
+    'SELECT user_id, user_name FROM users WHERE is_deleted = 0 ORDER BY (user_id = 1) DESC, user_id ASC LIMIT 1'
+  );
+  if (fallbackRows.length > 0) {
+    return {
+      userId: fallbackRows[0].user_id,
+      userName: cleanStr(payload.createdByUserName) || fallbackRows[0].user_name || 'Admin',
+    };
+  }
+
+  return {
+    userId: 1,
+    userName: cleanStr(payload.createdByUserName) || 'Admin',
+  };
+}
+
 /**
  * CREATE lead directly via parameterized SQL.
  */
 async function createLead(payload) {
-  const refs = await resolveLeadRefs(payload);
-  const createdByUserId = Number(payload.createdByUserId) || 1;
-  const createdByUserName = cleanStr(payload.createdByUserName) || 'Admin';
+  const [refs, creator] = await Promise.all([
+    resolveLeadRefs(payload),
+    resolveCreator(payload),
+  ]);
+  const createdByUserId = creator.userId;
+  const createdByUserName = creator.userName;
 
   const [result] = await pool.query(
     `INSERT INTO leads (
@@ -483,6 +582,7 @@ async function deleteLead(leadId) {
 
 module.exports = {
   getLeads,
+  getMobileLeads,
   getLeadById,
   getLeadOptions,
   createLead,

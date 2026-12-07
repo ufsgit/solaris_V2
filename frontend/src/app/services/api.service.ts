@@ -70,6 +70,10 @@ export class ApiService {
       .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
   }
 
+  getApiOrigin(): string {
+    return this.getBaseUrl().replace(/\/api$/i, '');
+  }
+
   private handleError(error: HttpErrorResponse): Observable<never> {
     const message =
       error.error?.message ||

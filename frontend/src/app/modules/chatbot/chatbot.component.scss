@@ -1,0 +1,13 @@
+:host {
+  display: block;
+  height: 100vh;
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  :host {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+}

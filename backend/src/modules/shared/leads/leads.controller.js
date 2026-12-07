@@ -7,6 +7,11 @@ const {
   deleteLead,
 } = require('./leads.service');
 
+function parseOptionalPositiveInt(value) {
+  const num = Number(value);
+  return Number.isInteger(num) && num > 0 ? num : undefined;
+}
+
 function sanitizeLeadPayload(body = {}) {
   const rawPhone =
     typeof body.phone === 'string'
@@ -39,18 +44,27 @@ function sanitizeLeadPayload(body = {}) {
     phone: rawPhone.trim(),
     email: typeof body.email === 'string' ? body.email.trim() : '',
     address: typeof body.address === 'string' ? body.address.trim() : '',
+    assignedTo: parseOptionalPositiveInt(body.assignedToId ?? body.assignedTo),
     assignedToName: rawAssignedTo.trim(),
     userList: typeof body.userList === 'string' ? body.userList.trim() : '',
+    companyId: parseOptionalPositiveInt(body.companyId),
     companyName: typeof body.companyName === 'string' ? body.companyName.trim() : '',
+    branchId: parseOptionalPositiveInt(body.branchId),
     branchName: typeof body.branchName === 'string' ? body.branchName.trim() : '',
+    departmentId: parseOptionalPositiveInt(body.departmentId),
     departmentName: typeof body.departmentName === 'string' ? body.departmentName.trim() : '',
+    enquiryForId: parseOptionalPositiveInt(body.enquiryForId),
     enquiryForName: rawEnquiryFor.trim(),
     statusName: typeof body.statusName === 'string' ? body.statusName.trim() : '',
     statusTypeName: typeof body.statusTypeName === 'string' ? body.statusTypeName.trim() : '',
+    priorityId: parseOptionalPositiveInt(body.priorityId),
     priorityName: rawPriority.trim(),
     followUpDate: typeof body.followUpDate === 'string' ? body.followUpDate.trim() : '',
     lossReason: typeof body.lossReason === 'string' ? body.lossReason.trim() : '',
     isFollow: typeof body.isFollow === 'boolean' ? body.isFollow : undefined,
+    createdByUserId: parseOptionalPositiveInt(body.createdByUserId),
+    createdByUserName:
+      typeof body.createdByUserName === 'string' ? body.createdByUserName.trim() : '',
   };
 }
 
@@ -167,7 +181,12 @@ async function addLead(req, res) {
       });
     }
 
-    const data = await createLead(payload);
+    const data = await createLead({
+      ...payload,
+      createdByUserId: payload.createdByUserId || req.user?.userId || req.user?.id,
+      createdByUserName:
+        payload.createdByUserName || req.user?.userName || req.user?.username || '',
+    });
     return res.status(201).json({
       success: true,
       message: 'Lead saved successfully.',

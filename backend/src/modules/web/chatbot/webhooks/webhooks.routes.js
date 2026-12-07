@@ -1,0 +1,18 @@
+const express = require('express');
+const { webhookLimiter } = require('../../../../middleware/rate-limit.middleware');
+const controller = require('./webhooks.controller');
+
+const router = express.Router();
+
+router.use(webhookLimiter);
+
+router.get('/whatsapp', controller.verifyWhatsApp);
+router.post('/whatsapp', controller.receiveWhatsApp);
+
+router.get('/facebook', controller.verifyFacebook);
+router.post('/facebook', controller.receiveFacebook);
+
+router.get('/instagram', controller.verifyInstagram);
+router.post('/instagram', controller.receiveInstagram);
+
+module.exports = router;

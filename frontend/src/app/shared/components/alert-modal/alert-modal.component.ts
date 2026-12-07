@@ -1,10 +1,5 @@
 import { CommonModule } from '@angular/common';
-import {
-  Component,
-  HostListener,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { AlertService } from '../../../services/alert.service';
 
 @Component({
@@ -12,11 +7,11 @@ import { AlertService } from '../../../services/alert.service';
   standalone: true,
   imports: [CommonModule],
   template: `
-    @if (alert.isOpen) {
-      <div class="alert-region" aria-live="polite" aria-atomic="true">
+    <div class="toast-viewport" aria-live="polite" aria-atomic="true">
+      @for (alert of activeAlerts(); track alert.id) {
         <div
           class="toast-card"
-          [ngClass]="'toast-' + alert.type"
+          [ngClass]="['toast-' + alert.type, alert.isClosing ? 'is-closing' : 'is-open']"
           [class.is-paused]="paused()"
           role="alertdialog"
           aria-labelledby="alert-title"
@@ -24,7 +19,9 @@ import { AlertService } from '../../../services/alert.service';
           (mouseenter)="onMouseEnter()"
           (mouseleave)="onMouseLeave()"
         >
-          <div class="toast-icon-wrap" [ngClass]="'icon-' + alert.type">
+          <span class="toast-accent" aria-hidden="true"></span>
+
+          <div class="toast-icon" [ngClass]="'icon-' + alert.type" aria-hidden="true">
             <span class="toast-pulse"></span>
             @switch (alert.type) {
               @case ('success') {
@@ -64,72 +61,131 @@ import { AlertService } from '../../../services/alert.service';
           <button
             type="button"
             class="toast-close"
+            (click)="dismiss()"
             aria-label="Dismiss notification"
-            (click)="confirm()"
+            title="Dismiss"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
 
-          <div
-            class="toast-progress"
-            [style.animation-duration.ms]="alert.durationMs"
-          ></div>
+          @if (alert.durationMs > 0) {
+            <div class="toast-progress-track" aria-hidden="true">
+              <div
+                class="toast-progress-bar"
+                [style.animation-duration.ms]="alert.durationMs"
+              ></div>
+            </div>
+          }
         </div>
-      </div>
-    }
+      }
+    </div>
   `,
   styles: [
     `
-      .alert-region {
+      .toast-viewport {
         position: fixed;
         top: 18px;
-        right: 20px;
-        z-index: 1000;
+        right: 18px;
+        z-index: 2000;
         pointer-events: none;
-        max-width: calc(100vw - 32px);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: calc(100vw - 36px);
       }
 
       .toast-card {
+        --toast-color: var(--color-primary, #2563eb);
+        --toast-bg-tint: var(--color-info-soft, #dbeafe);
+        --toast-ring: rgba(37, 99, 235, 0.16);
+
         position: relative;
-        overflow: hidden;
-        width: 356px;
+        width: 360px;
         max-width: 100%;
         display: flex;
         align-items: flex-start;
         gap: 12px;
-        padding: 14px 14px 16px;
-        border-radius: 14px;
-        background: var(--color-navbar-glass);
+        padding: 13px 14px 16px 18px;
+        border-radius: 15px;
+        background: var(--color-navbar-glass, rgba(255, 255, 255, 0.96));
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border: 1px solid var(--color-border);
+        border: 1px solid var(--color-border, rgba(226, 232, 240, 0.95));
         box-shadow:
           0 16px 38px -8px rgba(15, 23, 42, 0.16),
-          0 4px 12px -2px rgba(15, 23, 42, 0.06);
+          0 4px 12px var(--toast-ring);
+        overflow: hidden;
         pointer-events: auto;
-        animation: toastIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+        transform-origin: top right;
       }
 
-      .toast-icon-wrap {
+      .toast-card.is-open {
+        animation: toastEnter 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      .toast-card.is-closing {
+        animation: toastExit 0.25s cubic-bezier(0.4, 0, 1, 1) forwards;
+      }
+
+      .toast-card.is-paused .toast-progress-bar {
+        animation-play-state: paused;
+      }
+
+      .toast-success {
+        --toast-color: var(--color-success, #16a34a);
+        --toast-bg-tint: var(--color-success-soft, #dcfce7);
+        --toast-ring: rgba(16, 185, 129, 0.16);
+      }
+
+      .toast-error {
+        --toast-color: var(--color-error, #dc2626);
+        --toast-bg-tint: var(--color-error-soft, #fee2e2);
+        --toast-ring: rgba(239, 68, 68, 0.16);
+      }
+
+      .toast-warning {
+        --toast-color: var(--color-warning, #d97706);
+        --toast-bg-tint: var(--color-warning-soft, #fef3c7);
+        --toast-ring: rgba(245, 158, 11, 0.16);
+      }
+
+      .toast-info {
+        --toast-color: var(--color-primary, #2563eb);
+        --toast-bg-tint: var(--color-info-soft, #dbeafe);
+        --toast-ring: rgba(37, 99, 235, 0.16);
+      }
+
+      .toast-accent {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: var(--toast-color);
+      }
+
+      .toast-icon {
         position: relative;
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        background: var(--toast-bg-tint);
+        color: var(--toast-color);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        animation: iconPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation: toastIconPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both;
+      }
 
-        svg {
-          width: 18px;
-          height: 18px;
-          position: relative;
-          z-index: 1;
-        }
+      .toast-icon svg {
+        width: 18px;
+        height: 18px;
+        position: relative;
+        z-index: 1;
       }
 
       .toast-pulse {
@@ -147,26 +203,6 @@ import { AlertService } from '../../../services/alert.service';
         animation: drawCheck 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
       }
 
-      .icon-success {
-        background: var(--color-success-soft);
-        color: var(--color-success-text);
-      }
-
-      .icon-error {
-        background: var(--color-error-soft);
-        color: var(--color-error-text);
-      }
-
-      .icon-warning {
-        background: var(--color-warning-soft);
-        color: var(--color-warning-text);
-      }
-
-      .icon-info {
-        background: var(--color-info-soft);
-        color: var(--color-info-text);
-      }
-
       .toast-body {
         flex: 1;
         min-width: 0;
@@ -174,95 +210,134 @@ import { AlertService } from '../../../services/alert.service';
       }
 
       .toast-title {
-        margin: 0 0 2px;
+        margin: 0 0 3px;
         font-size: 13.5px;
         font-weight: 700;
         letter-spacing: -0.01em;
-        color: var(--color-text);
+        color: var(--color-text, #0f172a);
+        line-height: 1.25;
       }
 
       .toast-message {
         margin: 0;
         font-size: 12.5px;
-        line-height: 1.4;
-        color: var(--color-text-muted);
+        line-height: 1.42;
+        color: var(--color-text-muted, #475569);
+        word-break: break-word;
       }
 
       .toast-close {
         width: 26px;
         height: 26px;
-        border: none;
         border-radius: 8px;
+        border: none;
         background: transparent;
-        color: var(--color-text-faint);
+        color: var(--color-text-faint, #94a3b8);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         cursor: pointer;
         flex-shrink: 0;
         transition: background-color 0.15s ease, color 0.15s ease;
-
-        svg {
-          width: 14px;
-          height: 14px;
-        }
-
-        &:hover {
-          background: var(--color-surface-muted);
-          color: var(--color-text);
-        }
       }
 
-      .toast-progress {
+      .toast-close:hover {
+        background: var(--color-surface-muted, #f1f5f9);
+        color: var(--color-text, #0f172a);
+      }
+
+      .toast-close svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .toast-progress-track {
         position: absolute;
-        left: 0;
+        left: 4px;
         right: 0;
         bottom: 0;
         height: 3px;
+        background: rgba(226, 232, 240, 0.45);
+      }
+
+      .toast-progress-bar {
+        height: 100%;
+        width: 100%;
+        background: var(--toast-color);
         transform-origin: left;
-        background: var(--color-primary);
-        animation-name: progressShrink;
+        animation-name: toastCountdown;
         animation-timing-function: linear;
         animation-fill-mode: forwards;
       }
 
-      .toast-success .toast-progress { background: var(--color-success); }
-      .toast-error .toast-progress { background: var(--color-error); }
-      .toast-warning .toast-progress { background: var(--color-warning); }
-
-      .toast-card.is-paused .toast-progress {
-        animation-play-state: paused;
-      }
-
-      @keyframes toastIn {
-        from {
+      @keyframes toastEnter {
+        0% {
           opacity: 0;
-          transform: translate3d(24px, -6px, 0) scale(0.95);
+          transform: translate3d(28px, -10px, 0) scale(0.94);
         }
-        to {
+        100% {
           opacity: 1;
           transform: translate3d(0, 0, 0) scale(1);
         }
       }
 
-      @keyframes iconPop {
-        0% { transform: scale(0.7); }
-        65% { transform: scale(1.08); }
-        100% { transform: scale(1); }
+      @keyframes toastExit {
+        0% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(32px, -6px, 0) scale(0.95);
+        }
+      }
+
+      @keyframes toastIconPop {
+        0% {
+          opacity: 0;
+          transform: scale(0.6);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
       }
 
       @keyframes pulseRing {
-        0% { transform: scale(0.85); opacity: 0.28; }
-        100% { transform: scale(1.45); opacity: 0; }
+        0% {
+          transform: scale(0.85);
+          opacity: 0.28;
+        }
+        100% {
+          transform: scale(1.45);
+          opacity: 0;
+        }
       }
 
       @keyframes drawCheck {
-        to { stroke-dashoffset: 0; }
+        to {
+          stroke-dashoffset: 0;
+        }
       }
 
-      @keyframes progressShrink {
-        from { transform: scaleX(1); }
-        to { transform: scaleX(0); }
+      @keyframes toastCountdown {
+        from {
+          transform: scaleX(1);
+        }
+        to {
+          transform: scaleX(0);
+        }
+      }
+
+      @media (max-width: 520px) {
+        .toast-viewport {
+          top: 12px;
+          right: 12px;
+          left: 12px;
+        }
+        .toast-card {
+          width: 100%;
+        }
       }
     `,
   ],
@@ -271,29 +346,29 @@ export class AlertModalComponent {
   private readonly alertService = inject(AlertService);
   readonly paused = signal(false);
 
-  get alert() {
-    return this.alertService.state();
+  readonly activeAlerts = computed(() => {
+    const current = this.alertService.state();
+    return current.isOpen ? [current] : [];
+  });
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.alertService.state().isOpen) {
+      this.dismiss();
+    }
   }
 
   onMouseEnter(): void {
     this.paused.set(true);
-    this.alertService.pauseAutoClose();
+    this.alertService.pause();
   }
 
   onMouseLeave(): void {
     this.paused.set(false);
-    this.alertService.resumeAutoClose();
+    this.alertService.resume();
   }
 
-  @HostListener('document:keydown.escape')
-  @HostListener('document:keydown.enter')
-  onKeyDismiss(): void {
-    if (this.alert.isOpen) {
-      this.confirm();
-    }
-  }
-
-  confirm(): void {
+  dismiss(): void {
     this.paused.set(false);
     this.alertService.acknowledge();
   }

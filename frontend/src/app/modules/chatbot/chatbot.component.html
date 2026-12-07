@@ -1,0 +1,130 @@
+<div class="cb-workspace">
+  <!-- Shared CRM Top Navigation Bar -->
+  <app-navbar activeId="chatbot">
+    <ng-container navbar-actions>
+      @if (!isAuthenticated()) {
+        <a routerLink="/company-code" class="cb-nav-signin-btn">Sign In</a>
+      }
+    </ng-container>
+  </app-navbar>
+
+  <div class="cb-shell">
+    <div class="cb-frame">
+      <!-- Chatbot Header & Left Collapsible Navigation Menu -->
+      <header class="cb-topbar">
+        <div class="cb-left-bar">
+          <div class="cb-menu-anchor" #menuAnchor>
+            <button
+              type="button"
+              class="cb-menu-trigger"
+              [class.open]="menuOpen()"
+              (click)="toggleMenu($event)"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="menuOpen()"
+              aria-label="Chatbot sections menu"
+            >
+              <svg class="cb-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+              <span>Menu</span>
+              <svg class="cb-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            @if (menuOpen()) {
+              <nav class="cb-left-menu" role="menu" aria-label="Chatbot sections">
+                @if (isAdmin()) {
+                  <a
+                    routerLink="/chatbot"
+                    [class.active]="isBotsRouteActive()"
+                    (click)="closeMenu()"
+                    class="cb-left-menu-item"
+                    role="menuitem"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="4" y="8" width="16" height="11" rx="3" />
+                      <path d="M12 4v4M9 13h.01M15 13h.01" stroke-linecap="round" />
+                    </svg>
+                    <span>Bots</span>
+                  </a>
+                }
+                <a
+                  routerLink="/chatbot/inbox"
+                  routerLinkActive="active"
+                  (click)="closeMenu()"
+                  class="cb-left-menu-item"
+                  role="menuitem"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M8 10h8m-8 4h5m-7 6 2.8-2.8A2 2 0 0 1 10.2 17H17a4 4 0 0 0 4-4V8a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v5a4 4 0 0 0 3 3.87V20Z"
+                    />
+                  </svg>
+                  <span>Chat Inbox</span>
+                </a>
+                @if (isAdmin()) {
+                  <a
+                    routerLink="/chatbot/channels"
+                    routerLinkActive="active"
+                    (click)="closeMenu()"
+                    class="cb-left-menu-item"
+                    role="menuitem"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M13.828 10.172a4 4 0 0 0-5.656 0l-3 3a4 4 0 1 0 5.656 5.656l1.5-1.5m-.172-7.156a4 4 0 0 1 5.656 0l3 3a4 4 0 0 1-5.656 5.656l-1.5-1.5"
+                      />
+                    </svg>
+                    <span>Channels</span>
+                  </a>
+                  <a
+                    routerLink="/chatbot/widgets"
+                    routerLinkActive="active"
+                    (click)="closeMenu()"
+                    class="cb-left-menu-item"
+                    role="menuitem"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="14" rx="2.5" />
+                      <path d="M8 20h8M12 18v2" stroke-linecap="round" />
+                    </svg>
+                    <span>Website Widget</span>
+                  </a>
+                }
+              </nav>
+            }
+          </div>
+
+          <div class="cb-brand">
+            <h1>Solaris Chatbot</h1>
+          </div>
+        </div>
+      </header>
+
+      @if (!isAuthenticated()) {
+        <div class="cb-banner cb-banner-info">
+          <div class="cb-banner-content">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8h.01M12 12v4" stroke-linecap="round" />
+            </svg>
+            <span>
+              <strong>Preview mode:</strong> Sign in via
+              <a routerLink="/company-code">Company Code</a> / <a routerLink="/login">Login</a>
+              to connect live chatbots, Meta channels, widgets, and real-time inbox streams.
+            </span>
+          </div>
+        </div>
+      }
+
+      <main class="cb-main">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+  </div>
+</div>
