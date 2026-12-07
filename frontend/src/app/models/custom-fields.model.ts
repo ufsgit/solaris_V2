@@ -32,6 +32,8 @@ export interface CustomField {
   sortOrder: number;
   isRequired: boolean;
   isDuplicateCheck: boolean;
+  isIndexed: boolean;
+  showInLead: boolean;
   isActive: boolean;
   optionsCsv?: string;
   options?: CustomFieldOption[];
@@ -51,8 +53,11 @@ export interface SaveFieldPayload {
   sortOrder: number;
   isRequired: boolean;
   isDuplicateCheck: boolean;
+  isIndexed: boolean;
+  showInLead: boolean;
   isActive: boolean;
   optionsCsv?: string;
+  options?: { optionId?: number | null; optionLabel: string; sortOrder: number }[];
 }
 
 export interface SaveOptionPayload {

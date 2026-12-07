@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CustomFieldSection, SaveSectionPayload } from '../../../../models/custom-fields.model';
 
@@ -154,7 +154,9 @@ export class SectionModalComponent implements OnChanges {
   sortOrder: number | null = null;
   isActive = true;
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['open'] && !changes['section']) return;
+
     if (this.section) {
       this.sectionName = this.section.sectionName;
       this.sortOrder = this.section.sortOrder;

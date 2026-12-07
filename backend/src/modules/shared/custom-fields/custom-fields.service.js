@@ -1,13 +1,24 @@
 const { pool } = require('../../../../db');
 
 function mapFieldRow(r) {
-  const csv = typeof r.optionsCsv === 'string' ? r.optionsCsv : '';
-  const options = csv
-    ? csv
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
+  let options = [];
+  if (r.optionsJson) {
+    try {
+      const parsed = typeof r.optionsJson === 'string' ? JSON.parse(r.optionsJson) : r.optionsJson;
+      if (Array.isArray(parsed)) {
+        options = parsed
+          .filter((o) => o && o.optionId)
+          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+          .map((o) => ({
+            optionId: Number(o.optionId),
+            optionLabel: String(o.optionLabel || '').trim(),
+            sortOrder: Number(o.sortOrder) || 0,
+          }));
+      }
+    } catch {
+      options = [];
+    }
+  }
 
   return {
     fieldId: r.fieldId,
@@ -18,8 +29,10 @@ function mapFieldRow(r) {
     sortOrder: r.sortOrder,
     isRequired: Boolean(r.isRequired),
     isDuplicateCheck: Boolean(r.isDuplicateCheck),
+    isIndexed: Boolean(r.isIndexed),
+    showInLead: Boolean(r.showInLead),
     isActive: Boolean(r.isActive),
-    optionsCsv: options.join(', '),
+    optionsCsv: options.map((o) => o.optionLabel).join(', '),
     options,
   };
 }
@@ -29,9 +42,7 @@ function mapFieldRow(r) {
  */
 async function getFields({ sectionId = null, search = '', isActive = null, page = 1, limit = 10 }) {
   const safePage = Math.max(1, Number(page) || 1);
-  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
-
-  const [results] = await pool.query('CALL custom_fields_get(?, ?, ?, ?, ?)', [
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));  const [results] = await pool.query('CALL custom_fields_get(?, ?, ?, ?, ?)', [
     sectionId ? Number(sectionId) : null,
     search.trim(),
     isActive,
@@ -65,19 +76,22 @@ async function saveField({
   sortOrder = 0,
   isRequired = false,
   isDuplicateCheck = false,
+  isIndexed = false,
+  showInLead = false,
   isActive = true,
-  optionsCsv = '',
+  options = [],
 }) {
-  const cleanCsv =
-    typeof optionsCsv === 'string'
-      ? optionsCsv
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .join(',')
-      : '';
+  const cleanOptions = Array.isArray(options)
+    ? options
+        .map((o, idx) => ({
+          optionId: o?.optionId ? Number(o.optionId) : null,
+          optionLabel: typeof o?.optionLabel === 'string' ? o.optionLabel.trim() : '',
+          sortOrder: idx + 1,
+        }))
+        .filter((o) => o.optionLabel !== '')
+    : [];
 
-  const [results] = await pool.query('CALL custom_fields_save(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+  const [results] = await pool.query('CALL custom_fields_save(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
     fieldId ? Number(fieldId) : null,
     fieldName,
     fieldLabel,
@@ -86,8 +100,10 @@ async function saveField({
     sortOrder === null || sortOrder === undefined ? 0 : Number(sortOrder) || 0,
     isRequired ? 1 : 0,
     isDuplicateCheck ? 1 : 0,
+    isIndexed ? 1 : 0,
+    showInLead ? 1 : 0,
     isActive ? 1 : 0,
-    cleanCsv,
+    JSON.stringify(cleanOptions),
   ]);
 
   const r = results[0]?.[0];

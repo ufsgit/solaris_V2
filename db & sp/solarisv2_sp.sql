@@ -321,8 +321,14 @@ BEGIN
     cf.sort_order AS sortOrder,
     cf.is_required AS isRequired,
     cf.is_duplicate_check AS isDuplicateCheck,
+    cf.is_indexed AS isIndexed,
+    cf.show_in_lead AS showInLead,
     cf.is_active AS isActive,
-    GROUP_CONCAT(cfo.option_label ORDER BY cfo.sort_order ASC SEPARATOR ',') AS optionsCsv
+    JSON_ARRAYAGG(
+      IF(cfo.option_id IS NULL, NULL,
+        JSON_OBJECT('optionId', cfo.option_id, 'optionLabel', cfo.option_label, 'sortOrder', cfo.sort_order)
+      )
+    ) AS optionsJson
   FROM custom_fields cf
   LEFT JOIN custom_field_options cfo
     ON cfo.field_id = cf.field_id AND cfo.is_deleted = 0
@@ -353,54 +359,146 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_fields_save`(
   IN p_sort_order INT,
   IN p_is_required TINYINT(1),
   IN p_is_duplicate_check TINYINT(1),
+  IN p_is_indexed TINYINT(1),
+  IN p_show_in_lead TINYINT(1),
   IN p_is_active TINYINT(1),
-  IN p_options_csv TEXT
+  IN p_options_json JSON
 )
 BEGIN
   DECLARE v_field_id INT;
-  DECLARE v_rest TEXT;
-  DECLARE v_pos INT;
-  DECLARE v_item VARCHAR(255);
-  DECLARE v_order INT DEFAULT 1;
+  DECLARE v_base_name VARCHAR(150);
+  DECLARE v_candidate VARCHAR(150);
+  DECLARE v_suffix INT DEFAULT 2;
+  DECLARE v_exists INT DEFAULT 1;
+  DECLARE v_col_type VARCHAR(50);
+  DECLARE v_idx_exists INT DEFAULT 0;
+  DECLARE v_err_msg TEXT;
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    GET DIAGNOSTICS CONDITION 1 v_err_msg = MESSAGE_TEXT;
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = v_err_msg;
+  END;
 
   IF p_field_id IS NULL OR p_field_id = 0 THEN
-    INSERT INTO custom_fields (field_name, field_label, field_type, section_id, sort_order, is_required, is_duplicate_check, is_active, is_deleted)
-    VALUES (p_field_name, p_field_label, p_field_type, p_section_id, COALESCE(p_sort_order, 0), COALESCE(p_is_required, 0), COALESCE(p_is_duplicate_check, 0), COALESCE(p_is_active, 1), 0);
+    SET v_base_name = p_field_name;
+    SET v_candidate = v_base_name;
+
+    WHILE v_exists > 0 DO
+      SELECT (
+        (SELECT COUNT(*) FROM custom_fields WHERE field_name = v_candidate) +
+        (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leads'
+           AND COLUMN_NAME IN (v_candidate, CONCAT(v_candidate, '_option_id')))
+      ) INTO v_exists;
+
+      IF v_exists > 0 THEN
+        SET v_candidate = CONCAT(v_base_name, '_', v_suffix);
+        SET v_suffix = v_suffix + 1;
+      END IF;
+    END WHILE;
+
+    INSERT INTO custom_fields (field_name, field_label, field_type, section_id, sort_order, is_required, is_duplicate_check, is_indexed, show_in_lead, is_active, is_deleted)
+    VALUES (v_candidate, p_field_label, p_field_type, p_section_id, COALESCE(p_sort_order, 0), COALESCE(p_is_required, 0), COALESCE(p_is_duplicate_check, 0), COALESCE(p_is_indexed, 0), COALESCE(p_show_in_lead, 0), COALESCE(p_is_active, 1), 0);
     SET v_field_id = LAST_INSERT_ID();
+
+    SET v_col_type = CASE p_field_type
+      WHEN 'number' THEN 'DECIMAL(18,2) NULL'
+      WHEN 'date' THEN 'DATE NULL'
+      WHEN 'textarea' THEN 'TEXT NULL'
+      WHEN 'checkbox' THEN 'TINYINT(1) NULL'
+      ELSE 'VARCHAR(255) NULL'
+    END;
+
+    SET @sql_opt = CONCAT('ALTER TABLE leads ADD COLUMN `', v_candidate, '_option_id` INT NULL');
+    PREPARE stmt_opt FROM @sql_opt;
+    EXECUTE stmt_opt;
+    DEALLOCATE PREPARE stmt_opt;
+
+    SET @sql_val = CONCAT('ALTER TABLE leads ADD COLUMN `', v_candidate, '` ', v_col_type);
+    PREPARE stmt_val FROM @sql_val;
+    EXECUTE stmt_val;
+    DEALLOCATE PREPARE stmt_val;
+
+    IF COALESCE(p_is_indexed, 0) = 1 THEN
+      SET @sql_idx = CONCAT('ALTER TABLE leads ADD INDEX `idx_', v_candidate, '` (`', v_candidate, '`)');
+      PREPARE stmt_idx FROM @sql_idx;
+      EXECUTE stmt_idx;
+      DEALLOCATE PREPARE stmt_idx;
+    END IF;
   ELSE
     SET v_field_id = p_field_id;
+
+    SELECT field_name INTO v_candidate
+    FROM custom_fields
+    WHERE field_id = v_field_id AND is_deleted = 0
+    LIMIT 1;
+
     UPDATE custom_fields
-    SET field_name = p_field_name,
-        field_label = p_field_label,
+    SET field_label = p_field_label,
         field_type = p_field_type,
         section_id = p_section_id,
         sort_order = COALESCE(p_sort_order, 0),
         is_required = COALESCE(p_is_required, 0),
         is_duplicate_check = COALESCE(p_is_duplicate_check, 0),
+        is_indexed = COALESCE(p_is_indexed, 0),
+        show_in_lead = COALESCE(p_show_in_lead, 0),
         is_active = COALESCE(p_is_active, 1)
     WHERE field_id = v_field_id AND is_deleted = 0;
+
+    IF v_candidate IS NOT NULL THEN
+      SELECT COUNT(*) INTO v_idx_exists
+      FROM INFORMATION_SCHEMA.STATISTICS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'leads'
+        AND INDEX_NAME = CONCAT('idx_', v_candidate);
+
+      IF COALESCE(p_is_indexed, 0) = 1 AND v_idx_exists = 0 THEN
+        SET @sql_idx = CONCAT('ALTER TABLE leads ADD INDEX `idx_', v_candidate, '` (`', v_candidate, '`)');
+        PREPARE stmt_idx FROM @sql_idx;
+        EXECUTE stmt_idx;
+        DEALLOCATE PREPARE stmt_idx;
+      ELSEIF COALESCE(p_is_indexed, 0) = 0 AND v_idx_exists > 0 THEN
+        SET @sql_idx = CONCAT('ALTER TABLE leads DROP INDEX `idx_', v_candidate, '`');
+        PREPARE stmt_idx FROM @sql_idx;
+        EXECUTE stmt_idx;
+        DEALLOCATE PREPARE stmt_idx;
+      END IF;
+    END IF;
   END IF;
 
-  UPDATE custom_field_options SET is_deleted = 1 WHERE field_id = v_field_id AND is_deleted = 0;
+  IF p_options_json IS NOT NULL AND JSON_LENGTH(p_options_json) > 0 THEN
+    UPDATE custom_field_options cfo
+    LEFT JOIN JSON_TABLE(p_options_json, '$[*]' COLUMNS (optionId INT PATH '$.optionId')) AS jt
+      ON jt.optionId = cfo.option_id
+    SET cfo.is_deleted = 1
+    WHERE cfo.field_id = v_field_id
+      AND cfo.is_deleted = 0
+      AND jt.optionId IS NULL;
 
-  IF p_field_type IN ('select', 'multiselect', 'radio') AND p_options_csv IS NOT NULL AND TRIM(p_options_csv) <> '' THEN
-    SET v_rest = TRIM(p_options_csv);
-    WHILE LENGTH(v_rest) > 0 DO
-      SET v_pos = LOCATE(',', v_rest);
-      IF v_pos > 0 THEN
-        SET v_item = TRIM(SUBSTRING(v_rest, 1, v_pos - 1));
-        SET v_rest = TRIM(SUBSTRING(v_rest, v_pos + 1));
-      ELSE
-        SET v_item = TRIM(v_rest);
-        SET v_rest = '';
-      END IF;
+    UPDATE custom_field_options cfo
+    JOIN JSON_TABLE(
+      p_options_json,
+      '$[*]' COLUMNS (optionId INT PATH '$.optionId', optionLabel VARCHAR(255) PATH '$.optionLabel', sortOrder INT PATH '$.sortOrder')
+    ) AS jt
+      ON jt.optionId = cfo.option_id
+    SET cfo.option_label = TRIM(jt.optionLabel),
+        cfo.sort_order = jt.sortOrder
+    WHERE cfo.field_id = v_field_id
+      AND cfo.is_deleted = 0
+      AND jt.optionId IS NOT NULL;
 
-      IF v_item <> '' THEN
-        INSERT INTO custom_field_options (field_id, option_label, sort_order, is_deleted)
-        VALUES (v_field_id, v_item, v_order, 0);
-        SET v_order = v_order + 1;
-      END IF;
-    END WHILE;
+    INSERT INTO custom_field_options (field_id, option_label, sort_order, is_deleted)
+    SELECT v_field_id, TRIM(jt.optionLabel), jt.sortOrder, 0
+    FROM JSON_TABLE(
+      p_options_json,
+      '$[*]' COLUMNS (optionId INT PATH '$.optionId', optionLabel VARCHAR(255) PATH '$.optionLabel', sortOrder INT PATH '$.sortOrder')
+    ) AS jt
+    WHERE jt.optionId IS NULL AND TRIM(jt.optionLabel) <> '';
+  ELSE
+    UPDATE custom_field_options
+    SET is_deleted = 1
+    WHERE field_id = v_field_id AND is_deleted = 0;
   END IF;
 
   SELECT
@@ -412,8 +510,14 @@ BEGIN
     cf.sort_order AS sortOrder,
     cf.is_required AS isRequired,
     cf.is_duplicate_check AS isDuplicateCheck,
+    cf.is_indexed AS isIndexed,
+    cf.show_in_lead AS showInLead,
     cf.is_active AS isActive,
-    GROUP_CONCAT(cfo.option_label ORDER BY cfo.sort_order ASC SEPARATOR ',') AS optionsCsv
+    JSON_ARRAYAGG(
+      IF(cfo.option_id IS NULL, NULL,
+        JSON_OBJECT('optionId', cfo.option_id, 'optionLabel', cfo.option_label, 'sortOrder', cfo.sort_order)
+      )
+    ) AS optionsJson
   FROM custom_fields cf
   LEFT JOIN custom_field_options cfo
     ON cfo.field_id = cf.field_id AND cfo.is_deleted = 0

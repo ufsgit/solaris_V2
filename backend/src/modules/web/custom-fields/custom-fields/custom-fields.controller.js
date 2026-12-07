@@ -46,8 +46,10 @@ async function createField(req, res) {
       sortOrder: req.body?.sortOrder,
       isRequired: Boolean(req.body?.isRequired),
       isDuplicateCheck: Boolean(req.body?.isDuplicateCheck),
+      isIndexed: Boolean(req.body?.isIndexed),
+      showInLead: Boolean(req.body?.showInLead),
       isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
-      optionsCsv: typeof req.body?.optionsCsv === 'string' ? req.body.optionsCsv : '',
+      options: Array.isArray(req.body?.options) ? req.body.options : [],
     });
 
     return res.status(201).json({ success: true, data: created });
@@ -77,8 +79,10 @@ async function updateField(req, res) {
       sortOrder: req.body?.sortOrder,
       isRequired: Boolean(req.body?.isRequired),
       isDuplicateCheck: Boolean(req.body?.isDuplicateCheck),
+      isIndexed: Boolean(req.body?.isIndexed),
+      showInLead: Boolean(req.body?.showInLead),
       isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
-      optionsCsv: typeof req.body?.optionsCsv === 'string' ? req.body.optionsCsv : '',
+      options: Array.isArray(req.body?.options) ? req.body.options : [],
     });
 
     if (!updated) {

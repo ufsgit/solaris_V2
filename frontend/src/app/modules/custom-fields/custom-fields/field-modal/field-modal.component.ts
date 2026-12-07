@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   CustomField,
@@ -33,17 +33,6 @@ import {
             </label>
 
             <label class="cf-field">
-              <span>Field Key</span>
-              <input
-                type="text"
-                [(ngModel)]="fieldName"
-                name="fieldName"
-                placeholder="e.g. roof_area"
-                required
-              />
-            </label>
-
-            <label class="cf-field">
               <span>Field Type</span>
               <select [(ngModel)]="fieldType" name="fieldType">
                 @for (type of fieldTypes; track type) {
@@ -53,15 +42,41 @@ import {
             </label>
 
             @if (isChoiceType) {
-              <label class="cf-field">
-                <span>Options (comma separated, in order)</span>
-                <input
-                  type="text"
-                  [(ngModel)]="optionsCsv"
-                  name="optionsCsv"
-                  placeholder="e.g. Option 1, Option 2, Option 3"
-                />
-              </label>
+              <div class="cf-field">
+                <span>Options</span>
+                <div class="cf-opt-add">
+                  <input
+                    type="text"
+                    [(ngModel)]="newOptionText"
+                    name="newOptionText"
+                    placeholder="Enter option and click Add"
+                    (keydown.enter)="$event.preventDefault(); addOption()"
+                  />
+                  <button type="button" class="btn-primary" (click)="addOption()">+ Add</button>
+                </div>
+
+                @if (optionsList.length > 0) {
+                  <div class="cf-opt-list">
+                    @for (opt of optionsList; track $index) {
+                      <div class="cf-opt-item">
+                        <span class="cf-opt-order">{{ $index + 1 }}.</span>
+                        <input
+                          type="text"
+                          [(ngModel)]="optionsList[$index].optionLabel"
+                          [name]="'opt_' + $index"
+                        />
+                        <button
+                          type="button"
+                          class="cf-opt-remove"
+                          (click)="removeOption($index)"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
             }
 
             <label class="cf-field">
@@ -82,6 +97,14 @@ import {
               <label class="cf-check">
                 <input type="checkbox" [(ngModel)]="isDuplicateCheck" name="isDuplicateCheck" />
                 Duplicate Check
+              </label>
+              <label class="cf-check">
+                <input type="checkbox" [(ngModel)]="isIndexed" name="isIndexed" />
+                Search Optimized
+              </label>
+              <label class="cf-check">
+                <input type="checkbox" [(ngModel)]="showInLead" name="showInLead" />
+                Show in Lead
               </label>
               <label class="cf-check">
                 <input type="checkbox" [(ngModel)]="isActive" name="isActive" />
@@ -114,7 +137,7 @@ import {
       }
       .cf-modal {
         width: 100%;
-        max-width: 460px;
+        max-width: 600px;
         background: var(--surface-card, #ffffff);
         border: 1px solid var(--border-subtle, #e2e8f0);
         border-radius: 14px;
@@ -171,6 +194,53 @@ import {
         gap: 6px;
         font-size: 0.88rem;
       }
+      .cf-opt-add {
+        display: flex;
+        gap: 8px;
+      }
+      .cf-opt-add input {
+        flex: 1;
+        padding: 8px 11px;
+        border: 1px solid var(--border-subtle, #dbe2ea);
+        border-radius: 9px;
+        background: var(--surface-card, #ffffff);
+        color: inherit;
+        font-size: 0.88rem;
+      }
+      .cf-opt-list {
+        max-height: 180px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px;
+        border: 1px solid var(--border-subtle, #e2e8f0);
+        border-radius: 9px;
+        background: var(--surface-subtle, #f8fafc);
+      }
+      .cf-opt-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .cf-opt-order {
+        min-width: 22px;
+        font-size: 0.82rem;
+        color: var(--text-muted, #64748b);
+      }
+      .cf-opt-item input {
+        flex: 1;
+        padding: 6px 10px;
+        border: 1px solid var(--border-subtle, #dbe2ea);
+        border-radius: 7px;
+        background: var(--surface-card, #ffffff);
+        color: inherit;
+        font-size: 0.86rem;
+      }
+      .cf-opt-remove {
+        padding: 5px 9px;
+        color: #dc2626;
+      }
       .cf-modal-actions {
         display: flex;
         justify-content: flex-end;
@@ -215,13 +285,15 @@ export class FieldModalComponent implements OnChanges {
   ];
 
   fieldLabel = '';
-  fieldName = '';
   fieldType: CustomFieldType | string = 'text';
   sortOrder: number | null = null;
   isRequired = false;
   isDuplicateCheck = false;
+  isIndexed = false;
+  showInLead = false;
   isActive = true;
-  optionsCsv = '';
+  optionsList: { optionId?: number | null; optionLabel: string }[] = [];
+  newOptionText = '';
 
   get isChoiceType(): boolean {
     return (
@@ -231,43 +303,78 @@ export class FieldModalComponent implements OnChanges {
     );
   }
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['open'] && !changes['field']) return;
+
+    this.newOptionText = '';
     if (this.field) {
       this.fieldLabel = this.field.fieldLabel;
-      this.fieldName = this.field.fieldName;
       this.fieldType = this.field.fieldType;
       this.sortOrder = this.field.sortOrder;
       this.isRequired = this.field.isRequired;
       this.isDuplicateCheck = this.field.isDuplicateCheck;
+      this.isIndexed = this.field.isIndexed;
+      this.showInLead = this.field.showInLead;
       this.isActive = this.field.isActive;
-      this.optionsCsv = this.field.optionsCsv || '';
+      this.optionsList = (this.field.options ?? []).map((o) => ({
+        optionId: o.optionId ?? null,
+        optionLabel: o.optionLabel,
+      }));
     } else {
       this.fieldLabel = '';
-      this.fieldName = '';
       this.fieldType = 'text';
       this.sortOrder = null;
       this.isRequired = false;
       this.isDuplicateCheck = false;
+      this.isIndexed = false;
+      this.showInLead = false;
       this.isActive = true;
-      this.optionsCsv = '';
+      this.optionsList = [];
     }
+  }
+
+  addOption(): void {
+    const val = this.newOptionText.trim();
+    if (!val) return;
+    this.optionsList.push({ optionId: null, optionLabel: val });
+    this.newOptionText = '';
+  }
+
+  removeOption(index: number): void {
+    this.optionsList.splice(index, 1);
   }
 
   onSubmit(): void {
     const label = this.fieldLabel.trim();
-    const name = this.fieldName.trim();
-    if (!label || !name || !this.sectionId) return;
+    if (!label || !this.sectionId) return;
+
+    const generatedName = label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+
+    const options = this.isChoiceType
+      ? this.optionsList
+          .map((o, idx) => ({
+            optionId: o.optionId ?? null,
+            optionLabel: o.optionLabel.trim(),
+            sortOrder: idx + 1,
+          }))
+          .filter((o) => o.optionLabel !== '')
+      : [];
 
     this.save.emit({
-      fieldName: name,
+      fieldName: this.field ? this.field.fieldName : generatedName,
       fieldLabel: label,
       fieldType: this.fieldType,
       sectionId: this.sectionId,
       sortOrder: this.sortOrder === null ? 0 : Number(this.sortOrder) || 0,
       isRequired: this.isRequired,
       isDuplicateCheck: this.isDuplicateCheck,
+      isIndexed: this.isIndexed,
+      showInLead: this.showInLead,
       isActive: this.isActive,
-      optionsCsv: this.isChoiceType ? this.optionsCsv : '',
+      options,
     });
   }
 }

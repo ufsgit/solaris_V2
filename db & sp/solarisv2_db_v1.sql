@@ -96,6 +96,114 @@ INSERT INTO `companies` VALUES (1,'Company 1','COMP_1','Company 1 Pvt Ltd','cont
 UNLOCK TABLES;
 
 --
+-- Table structure for table `company_financial_years`
+--
+
+DROP TABLE IF EXISTS `company_financial_years`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `company_financial_years` (
+  `fy_id` int NOT NULL AUTO_INCREMENT,
+  `company_id` int NOT NULL,
+  `fy_name` varchar(50) NOT NULL,
+  `fy_code` varchar(20) DEFAULT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `is_current` tinyint(1) NOT NULL DEFAULT '0',
+  `is_locked` tinyint(1) NOT NULL DEFAULT '0',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`fy_id`),
+  KEY `idx_company_fy_company_id` (`company_id`),
+  CONSTRAINT `fk_company_fy_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `company_financial_years`
+--
+
+LOCK TABLES `company_financial_years` WRITE;
+/*!40000 ALTER TABLE `company_financial_years` DISABLE KEYS */;
+/*!40000 ALTER TABLE `company_financial_years` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `company_gst_configs`
+--
+
+DROP TABLE IF EXISTS `company_gst_configs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `company_gst_configs` (
+  `gst_config_id` int NOT NULL AUTO_INCREMENT,
+  `company_id` int NOT NULL,
+  `gst_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `gstin` varchar(20) DEFAULT NULL,
+  `gst_type` enum('Regular','Composition','Unregistered','SEZ') NOT NULL DEFAULT 'Regular',
+  `state_name` varchar(100) DEFAULT NULL,
+  `state_code` varchar(10) DEFAULT NULL,
+  `default_cgst_rate` decimal(5,2) NOT NULL DEFAULT '9.00',
+  `default_sgst_rate` decimal(5,2) NOT NULL DEFAULT '9.00',
+  `default_igst_rate` decimal(5,2) NOT NULL DEFAULT '18.00',
+  `hsn_sac_default` varchar(20) DEFAULT NULL,
+  `reverse_charge_applicable` tinyint(1) NOT NULL DEFAULT '0',
+  `e_invoice_enabled` tinyint(1) NOT NULL DEFAULT '0',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`gst_config_id`),
+  UNIQUE KEY `uq_company_gst_company_id` (`company_id`),
+  CONSTRAINT `fk_company_gst_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `company_gst_configs`
+--
+
+LOCK TABLES `company_gst_configs` WRITE;
+/*!40000 ALTER TABLE `company_gst_configs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `company_gst_configs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `company_settings`
+--
+
+DROP TABLE IF EXISTS `company_settings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `company_settings` (
+  `setting_id` int NOT NULL AUTO_INCREMENT,
+  `company_id` int NOT NULL,
+  `currency_code` varchar(10) NOT NULL DEFAULT 'INR',
+  `currency_symbol` varchar(10) NOT NULL DEFAULT '₹',
+  `timezone` varchar(64) NOT NULL DEFAULT 'Asia/Kolkata',
+  `date_format` varchar(20) NOT NULL DEFAULT 'DD/MM/YYYY',
+  `decimal_places` tinyint NOT NULL DEFAULT '2',
+  `invoice_prefix` varchar(20) DEFAULT 'INV-',
+  `lead_prefix` varchar(20) DEFAULT 'LD-',
+  `default_country_code` varchar(10) DEFAULT '+91',
+  `auto_assign_leads` tinyint(1) NOT NULL DEFAULT '0',
+  `enable_followup_reminders` tinyint(1) NOT NULL DEFAULT '1',
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`setting_id`),
+  UNIQUE KEY `uq_company_settings_company_id` (`company_id`),
+  CONSTRAINT `fk_company_settings_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `company_settings`
+--
+
+LOCK TABLES `company_settings` WRITE;
+/*!40000 ALTER TABLE `company_settings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `company_settings` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `companyurl`
 --
 
@@ -167,7 +275,7 @@ CREATE TABLE `custom_field_options` (
   PRIMARY KEY (`option_id`),
   KEY `idx_custom_field_options_field_id` (`field_id`),
   CONSTRAINT `fk_custom_field_options_field` FOREIGN KEY (`field_id`) REFERENCES `custom_fields` (`field_id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -176,6 +284,7 @@ CREATE TABLE `custom_field_options` (
 
 LOCK TABLES `custom_field_options` WRITE;
 /*!40000 ALTER TABLE `custom_field_options` DISABLE KEYS */;
+INSERT INTO `custom_field_options` VALUES (1,11,'a1',1,0),(2,11,'b2',2,0),(3,11,'1a',3,0),(4,11,'2b',4,1),(5,11,'3',4,0),(6,21,'test1',1,0),(7,21,'test2',2,0),(8,21,'test3',3,0),(9,22,'1',1,1),(10,22,'2',2,1),(11,22,'3',3,1),(12,22,'8test new112',1,0),(13,22,'9ttt',2,1),(14,22,'sss33',2,0),(15,22,'7',4,1),(19,22,'44',3,1),(20,23,'1',1,0),(21,23,'2',2,1),(22,23,'3',2,0),(23,23,'4',3,0),(27,23,'5',4,0);
 /*!40000 ALTER TABLE `custom_field_options` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -193,7 +302,7 @@ CREATE TABLE `custom_field_sections` (
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`section_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -202,7 +311,7 @@ CREATE TABLE `custom_field_sections` (
 
 LOCK TABLES `custom_field_sections` WRITE;
 /*!40000 ALTER TABLE `custom_field_sections` DISABLE KEYS */;
-INSERT INTO `custom_field_sections` VALUES (1,'Section 1',0,1,0),(2,'Section 2',0,1,0),(3,'Section 3',0,1,0),(4,'Section 4',0,1,0),(5,'Section 5',0,1,0),(6,'Section 6',0,1,0),(7,'Section 7',0,1,0),(8,'Section 8',0,1,0),(9,'Section 9',0,1,0),(10,'Section 10',0,1,0),(11,'Section 11',0,1,0),(12,'Section 12',0,1,0),(13,'Section 13',0,1,0),(14,'Section 14',0,1,0),(15,'Section 15',0,1,0),(16,'Section 16',0,1,0),(17,'Section 17',0,1,0),(18,'Section 18',0,1,0),(19,'Section 19',0,1,0),(20,'Section 20',0,1,0);
+INSERT INTO `custom_field_sections` VALUES (1,'Section 1',0,1,1),(2,'Section 2',0,1,0),(3,'Section 3',0,1,0),(4,'Section 4',0,1,0),(5,'Section 5',0,1,0),(6,'Section 6',0,1,0),(7,'Section 7',0,1,0),(8,'Section 8',0,1,0),(9,'Section 9',0,1,0),(10,'Section 10',0,1,0),(11,'Section 11',-1,0,0),(12,'Section 12',0,1,0),(13,'Section 13',0,1,0),(14,'Section 14',0,1,0),(15,'Section 15',0,1,0),(16,'Section 16',0,1,0),(17,'Section 17',0,1,0),(18,'Section 18',0,1,0),(19,'Section 19',0,1,0),(20,'Section 20',0,1,0),(21,'testt',-12,0,1);
 /*!40000 ALTER TABLE `custom_field_sections` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -222,13 +331,15 @@ CREATE TABLE `custom_fields` (
   `sort_order` int NOT NULL DEFAULT '0',
   `is_required` tinyint(1) NOT NULL DEFAULT '0',
   `is_duplicate_check` tinyint(1) NOT NULL DEFAULT '0',
+  `is_indexed` tinyint(1) NOT NULL DEFAULT '0',
+  `show_in_lead` tinyint(1) NOT NULL DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`field_id`),
   UNIQUE KEY `uq_custom_fields_field_name` (`field_name`),
   KEY `idx_custom_fields_section_id` (`section_id`),
   CONSTRAINT `fk_custom_fields_section` FOREIGN KEY (`section_id`) REFERENCES `custom_field_sections` (`section_id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -237,7 +348,7 @@ CREATE TABLE `custom_fields` (
 
 LOCK TABLES `custom_fields` WRITE;
 /*!40000 ALTER TABLE `custom_fields` DISABLE KEYS */;
-INSERT INTO `custom_fields` VALUES (1,'field_1','Field 1','text',1,0,0,0,1,0),(2,'field_2','Field 2','text',2,0,0,0,1,0),(3,'field_3','Field 3','text',3,0,0,0,1,0),(4,'field_4','Field 4','text',4,0,0,0,1,0),(5,'field_5','Field 5','text',5,0,0,0,1,0),(6,'field_6','Field 6','text',6,0,0,0,1,0),(7,'field_7','Field 7','text',7,0,0,0,1,0),(8,'field_8','Field 8','text',8,0,0,0,1,0),(9,'field_9','Field 9','text',9,0,0,0,1,0),(10,'field_10','Field 10','text',10,0,0,0,1,0),(11,'field_11','Field 11','text',11,0,0,0,1,0),(12,'field_12','Field 12','text',12,0,0,0,1,0),(13,'field_13','Field 13','text',13,0,0,0,1,0),(14,'field_14','Field 14','text',14,0,0,0,1,0),(15,'field_15','Field 15','text',15,0,0,0,1,0),(16,'field_16','Field 16','text',16,0,0,0,1,0),(17,'field_17','Field 17','text',17,0,0,0,1,0),(18,'field_18','Field 18','text',18,0,0,0,1,0),(19,'field_19','Field 19','text',19,0,0,0,1,0),(20,'field_20','Field 20','text',20,0,0,0,1,0);
+INSERT INTO `custom_fields` VALUES (1,'field_1','Field 1','text',1,0,0,0,0,0,1,0),(2,'field_2','Field 2','text',2,0,0,0,0,0,1,0),(3,'field_3','Field 3','text',3,0,0,0,0,0,1,0),(4,'field_4','Field 4','text',4,0,0,0,0,0,1,0),(5,'field_5','Field 5','text',5,0,0,0,0,0,1,0),(6,'field_6','Field 6','text',6,0,0,0,0,0,1,0),(7,'field_7','Field 7','text',7,0,0,0,0,0,1,0),(8,'field_8','Field 8','text',8,0,0,0,0,0,1,0),(9,'field_9','Field 9','text',9,0,0,0,0,0,1,0),(10,'field_10','Field 10','text',10,0,0,0,0,0,1,0),(11,'field_11','Field 11','radio',11,2,1,1,0,0,1,0),(12,'field_12','Field 12','text',12,0,0,0,0,0,1,0),(13,'field_13','Field 13','text',13,0,0,0,0,0,1,0),(14,'field_14','Field 14','text',14,0,0,0,0,0,1,0),(15,'field_15','Field 15','text',15,0,0,0,0,0,1,0),(16,'field_16','Field 16','text',16,0,0,0,0,0,1,0),(17,'field_17','Field 17','text',17,0,0,0,0,0,1,0),(18,'field_18','Field 18','text',18,0,0,0,0,0,1,0),(19,'field_19','Field 19','text',19,0,0,0,0,0,1,0),(20,'field_20','Field 20','text',20,0,0,0,0,0,1,0),(21,'new_test_custom','new test custom','radio',11,1,1,1,1,0,1,0),(22,'new_test_custom_2','new_test_custom','radio',11,1,1,1,1,0,1,0),(23,'eee','eee','multiselect',11,0,0,0,0,0,0,0);
 /*!40000 ALTER TABLE `custom_fields` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -255,6 +366,7 @@ CREATE TABLE `departments` (
   `company_name` varchar(150) NOT NULL,
   `branch_id` int NOT NULL,
   `branch_name` varchar(255) NOT NULL,
+  `description` text,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -273,7 +385,7 @@ CREATE TABLE `departments` (
 
 LOCK TABLES `departments` WRITE;
 /*!40000 ALTER TABLE `departments` DISABLE KEYS */;
-INSERT INTO `departments` VALUES (1,'Department 1',1,'Company 1',1,'Branch 1',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(2,'Department 2',2,'Company 2',2,'Branch 2',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(3,'Department 3',3,'Company 3',3,'Branch 3',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(4,'Department 4',4,'Company 4',4,'Branch 4',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(5,'Department 5',5,'Company 5',5,'Branch 5',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(6,'Department 6',6,'Company 6',6,'Branch 6',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(7,'Department 7',7,'Company 7',7,'Branch 7',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(8,'Department 8',8,'Company 8',8,'Branch 8',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(9,'Department 9',9,'Company 9',9,'Branch 9',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(10,'Department 10',10,'Company 10',10,'Branch 10',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(11,'Department 11',11,'Company 11',11,'Branch 11',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(12,'Department 12',12,'Company 12',12,'Branch 12',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(13,'Department 13',13,'Company 13',13,'Branch 13',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(14,'Department 14',14,'Company 14',14,'Branch 14',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(15,'Department 15',15,'Company 15',15,'Branch 15',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(16,'Department 16',16,'Company 16',16,'Branch 16',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(17,'Department 17',17,'Company 17',17,'Branch 17',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(18,'Department 18',18,'Company 18',18,'Branch 18',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(19,'Department 19',19,'Company 19',19,'Branch 19',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(20,'Department 20',20,'Company 20',20,'Branch 20',1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25');
+INSERT INTO `departments` VALUES (1,'Department 1',1,'Company 1',1,'Branch 1',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(2,'Department 2',2,'Company 2',2,'Branch 2',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(3,'Department 3',3,'Company 3',3,'Branch 3',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(4,'Department 4',4,'Company 4',4,'Branch 4',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(5,'Department 5',5,'Company 5',5,'Branch 5',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(6,'Department 6',6,'Company 6',6,'Branch 6',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(7,'Department 7',7,'Company 7',7,'Branch 7',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(8,'Department 8',8,'Company 8',8,'Branch 8',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(9,'Department 9',9,'Company 9',9,'Branch 9',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(10,'Department 10',10,'Company 10',10,'Branch 10',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(11,'Department 11',11,'Company 11',11,'Branch 11',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(12,'Department 12',12,'Company 12',12,'Branch 12',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(13,'Department 13',13,'Company 13',13,'Branch 13',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(14,'Department 14',14,'Company 14',14,'Branch 14',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(15,'Department 15',15,'Company 15',15,'Branch 15',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(16,'Department 16',16,'Company 16',16,'Branch 16',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(17,'Department 17',17,'Company 17',17,'Branch 17',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(18,'Department 18',18,'Company 18',18,'Branch 18',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(19,'Department 19',19,'Company 19',19,'Branch 19',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(20,'Department 20',20,'Company 20',20,'Branch 20',NULL,1,0,'2026-12-01 11:37:25','2026-12-01 11:37:25');
 /*!40000 ALTER TABLE `departments` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -517,6 +629,12 @@ CREATE TABLE `leads` (
   `deleted_byname` varchar(150) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `new_test_custom_option_id` int DEFAULT NULL,
+  `new_test_custom` varchar(255) DEFAULT NULL,
+  `new_test_custom_2_option_id` int DEFAULT NULL,
+  `new_test_custom_2` varchar(255) DEFAULT NULL,
+  `eee_option_id` int DEFAULT NULL,
+  `eee` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`lead_id`),
   KEY `idx_leads_assigned_to` (`assigned_to`),
   KEY `idx_leads_company_id` (`company_id`),
@@ -531,6 +649,8 @@ CREATE TABLE `leads` (
   KEY `fk_leads_sale_won_by` (`sale_won_by_id`),
   KEY `fk_leads_sale_lost_by` (`sale_lost_by_id`),
   KEY `fk_leads_created_by` (`created_by_user_id`),
+  KEY `idx_new_test_custom` (`new_test_custom`),
+  KEY `idx_new_test_custom_2` (`new_test_custom_2`),
   CONSTRAINT `fk_leads_assigned_to` FOREIGN KEY (`assigned_to`) REFERENCES `users` (`user_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_leads_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`branch_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_leads_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -551,7 +671,7 @@ CREATE TABLE `leads` (
 
 LOCK TABLES `leads` WRITE;
 /*!40000 ALTER TABLE `leads` DISABLE KEYS */;
-INSERT INTO `leads` VALUES (1,'Lead 1','+91','9500000001','lead1@example.com','Address 1',1,'User 1',NULL,1,'Company 1',1,'Branch 1',1,'Department 1',1,'Enquiry 1',1,'Status 1',1,'#007bff',2,'Loss',1,'Priority 1',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,'User 1',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(2,'Lead 2','+91','9500000002','lead2@example.com','Address 2',2,'User 2',NULL,2,'Company 2',2,'Branch 2',2,'Department 2',2,'Enquiry 2',2,'Status 2',1,'#007bff',2,'Loss',2,'Priority 2',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,2,'User 2',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(3,'Lead 3','+91','9500000003','lead3@example.com','Address 3',3,'User 3',NULL,3,'Company 3',3,'Branch 3',3,'Department 3',3,'Enquiry 3',3,'Status 3',1,'#007bff',2,'Loss',3,'Priority 3',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,3,'User 3',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(4,'Lead 4','+91','9500000004','lead4@example.com','Address 4',4,'User 4',NULL,4,'Company 4',4,'Branch 4',4,'Department 4',4,'Enquiry 4',4,'Status 4',1,'#007bff',2,'Loss',4,'Priority 4',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,4,'User 4',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(5,'Lead 5','+91','9500000005','lead5@example.com','Address 5',5,'User 5',NULL,5,'Company 5',5,'Branch 5',5,'Department 5',5,'Enquiry 5',5,'Status 5',1,'#007bff',2,'Loss',5,'Priority 5',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,5,'User 5',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(6,'Lead 6','+91','9500000006','lead6@example.com','Address 6',6,'User 6',NULL,6,'Company 6',6,'Branch 6',6,'Department 6',6,'Enquiry 6',6,'Status 6',1,'#007bff',2,'Loss',6,'Priority 6',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,6,'User 6',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(7,'Lead 7','+91','9500000007','lead7@example.com','Address 7',7,'User 7',NULL,7,'Company 7',7,'Branch 7',7,'Department 7',7,'Enquiry 7',7,'Status 7',1,'#007bff',2,'Loss',7,'Priority 7',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,7,'User 7',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(8,'Lead 8','+91','9500000008','lead8@example.com','Address 8',8,'User 8',NULL,8,'Company 8',8,'Branch 8',8,'Department 8',8,'Enquiry 8',8,'Status 8',1,'#007bff',2,'Loss',8,'Priority 8',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,8,'User 8',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(9,'Lead 9','+91','9500000009','lead9@example.com','Address 9',9,'User 9',NULL,9,'Company 9',9,'Branch 9',9,'Department 9',9,'Enquiry 9',9,'Status 9',1,'#007bff',2,'Loss',9,'Priority 9',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,9,'User 9',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(10,'Lead 10','+91','9500000010','lead10@example.com','Address 10',10,'User 10',NULL,10,'Company 10',10,'Branch 10',10,'Department 10',10,'Enquiry 10',10,'Status 10',1,'#007bff',2,'Loss',10,'Priority 10',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,10,'User 10',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(11,'Lead 11','+91','9500000011','lead11@example.com','Address 11',11,'User 11',NULL,11,'Company 11',11,'Branch 11',11,'Department 11',11,'Enquiry 11',11,'Status 11',1,'#007bff',2,'Loss',11,'Priority 11',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,11,'User 11',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(12,'Lead 12','+91','9500000012','lead12@example.com','Address 12',12,'User 12',NULL,12,'Company 12',12,'Branch 12',12,'Department 12',12,'Enquiry 12',12,'Status 12',1,'#007bff',2,'Loss',12,'Priority 12',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,12,'User 12',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(13,'Lead 13','+91','9500000013','lead13@example.com','Address 13',13,'User 13',NULL,13,'Company 13',13,'Branch 13',13,'Department 13',13,'Enquiry 13',13,'Status 13',1,'#007bff',2,'Loss',13,'Priority 13',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,13,'User 13',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(14,'Lead 14','+91','9500000014','lead14@example.com','Address 14',14,'User 14',NULL,14,'Company 14',14,'Branch 14',14,'Department 14',14,'Enquiry 14',14,'Status 14',1,'#007bff',2,'Loss',14,'Priority 14',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,14,'User 14',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(15,'Lead 15','+91','9500000015','lead15@example.com','Address 15',15,'User 15',NULL,15,'Company 15',15,'Branch 15',15,'Department 15',15,'Enquiry 15',15,'Status 15',1,'#007bff',2,'Loss',15,'Priority 15',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,15,'User 15',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(16,'Lead 16','+91','9500000016','lead16@example.com','Address 16',16,'User 16',NULL,16,'Company 16',16,'Branch 16',16,'Department 16',16,'Enquiry 16',16,'Status 16',1,'#007bff',2,'Loss',16,'Priority 16',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,16,'User 16',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(17,'Lead 17','+91','9500000017','lead17@example.com','Address 17',17,'User 17',NULL,17,'Company 17',17,'Branch 17',17,'Department 17',17,'Enquiry 17',17,'Status 17',1,'#007bff',2,'Loss',17,'Priority 17',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,17,'User 17',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(18,'Lead 18','+91','9500000018','lead18@example.com','Address 18',18,'User 18',NULL,18,'Company 18',18,'Branch 18',18,'Department 18',18,'Enquiry 18',18,'Status 18',1,'#007bff',2,'Loss',18,'Priority 18',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,18,'User 18',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(19,'Lead 19','+91','9500000019','lead19@example.com','Address 19',19,'User 19',NULL,19,'Company 19',19,'Branch 19',19,'Department 19',19,'Enquiry 19',19,'Status 19',1,'#007bff',2,'Loss',19,'Priority 19',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,19,'User 19',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25'),(20,'Lead 20','+91','9500000020','lead20@example.com','Address 20',20,'User 20',NULL,20,'Company 20',20,'Branch 20',20,'Department 20',20,'Enquiry 20',20,'Status 20',1,'#007bff',2,'Loss',20,'Priority 20',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,20,'User 20',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25');
+INSERT INTO `leads` VALUES (1,'Lead 1','+91','9500000001','lead1@example.com','Address 1',1,'User 1',NULL,1,'Company 1',1,'Branch 1',1,'Department 1',1,'Enquiry 1',1,'Status 1',1,'#007bff',2,'Loss',1,'Priority 1',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,'User 1',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(2,'Lead 2','+91','9500000002','lead2@example.com','Address 2',2,'User 2',NULL,2,'Company 2',2,'Branch 2',2,'Department 2',2,'Enquiry 2',2,'Status 2',1,'#007bff',2,'Loss',2,'Priority 2',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,2,'User 2',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(3,'Lead 3','+91','9500000003','lead3@example.com','Address 3',3,'User 3',NULL,3,'Company 3',3,'Branch 3',3,'Department 3',3,'Enquiry 3',3,'Status 3',1,'#007bff',2,'Loss',3,'Priority 3',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,3,'User 3',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(4,'Lead 4','+91','9500000004','lead4@example.com','Address 4',4,'User 4',NULL,4,'Company 4',4,'Branch 4',4,'Department 4',4,'Enquiry 4',4,'Status 4',1,'#007bff',2,'Loss',4,'Priority 4',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,4,'User 4',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(5,'Lead 5','+91','9500000005','lead5@example.com','Address 5',5,'User 5',NULL,5,'Company 5',5,'Branch 5',5,'Department 5',5,'Enquiry 5',5,'Status 5',1,'#007bff',2,'Loss',5,'Priority 5',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,5,'User 5',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(6,'Lead 6','+91','9500000006','lead6@example.com','Address 6',6,'User 6',NULL,6,'Company 6',6,'Branch 6',6,'Department 6',6,'Enquiry 6',6,'Status 6',1,'#007bff',2,'Loss',6,'Priority 6',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,6,'User 6',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(7,'Lead 7','+91','9500000007','lead7@example.com','Address 7',7,'User 7',NULL,7,'Company 7',7,'Branch 7',7,'Department 7',7,'Enquiry 7',7,'Status 7',1,'#007bff',2,'Loss',7,'Priority 7',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,7,'User 7',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(8,'Lead 8','+91','9500000008','lead8@example.com','Address 8',8,'User 8',NULL,8,'Company 8',8,'Branch 8',8,'Department 8',8,'Enquiry 8',8,'Status 8',1,'#007bff',2,'Loss',8,'Priority 8',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,8,'User 8',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(9,'Lead 9','+91','9500000009','lead9@example.com','Address 9',9,'User 9',NULL,9,'Company 9',9,'Branch 9',9,'Department 9',9,'Enquiry 9',9,'Status 9',1,'#007bff',2,'Loss',9,'Priority 9',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,9,'User 9',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(10,'Lead 10','+91','9500000010','lead10@example.com','Address 10',10,'User 10',NULL,10,'Company 10',10,'Branch 10',10,'Department 10',10,'Enquiry 10',10,'Status 10',1,'#007bff',2,'Loss',10,'Priority 10',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,10,'User 10',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(11,'Lead 11','+91','9500000011','lead11@example.com','Address 11',11,'User 11',NULL,11,'Company 11',11,'Branch 11',11,'Department 11',11,'Enquiry 11',11,'Status 11',1,'#007bff',2,'Loss',11,'Priority 11',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,11,'User 11',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(12,'Lead 12','+91','9500000012','lead12@example.com','Address 12',12,'User 12',NULL,12,'Company 12',12,'Branch 12',12,'Department 12',12,'Enquiry 12',12,'Status 12',1,'#007bff',2,'Loss',12,'Priority 12',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,12,'User 12',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(13,'Lead 13','+91','9500000013','lead13@example.com','Address 13',13,'User 13',NULL,13,'Company 13',13,'Branch 13',13,'Department 13',13,'Enquiry 13',13,'Status 13',1,'#007bff',2,'Loss',13,'Priority 13',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,13,'User 13',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(14,'Lead 14','+91','9500000014','lead14@example.com','Address 14',14,'User 14',NULL,14,'Company 14',14,'Branch 14',14,'Department 14',14,'Enquiry 14',14,'Status 14',1,'#007bff',2,'Loss',14,'Priority 14',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,14,'User 14',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(15,'Lead 15','+91','9500000015','lead15@example.com','Address 15',15,'User 15',NULL,15,'Company 15',15,'Branch 15',15,'Department 15',15,'Enquiry 15',15,'Status 15',1,'#007bff',2,'Loss',15,'Priority 15',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,15,'User 15',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(16,'Lead 16','+91','9500000016','lead16@example.com','Address 16',16,'User 16',NULL,16,'Company 16',16,'Branch 16',16,'Department 16',16,'Enquiry 16',16,'Status 16',1,'#007bff',2,'Loss',16,'Priority 16',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,16,'User 16',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(17,'Lead 17','+91','9500000017','lead17@example.com','Address 17',17,'User 17',NULL,17,'Company 17',17,'Branch 17',17,'Department 17',17,'Enquiry 17',17,'Status 17',1,'#007bff',2,'Loss',17,'Priority 17',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,17,'User 17',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(18,'Lead 18','+91','9500000018','lead18@example.com','Address 18',18,'User 18',NULL,18,'Company 18',18,'Branch 18',18,'Department 18',18,'Enquiry 18',18,'Status 18',1,'#007bff',2,'Loss',18,'Priority 18',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,18,'User 18',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(19,'Lead 19','+91','9500000019','lead19@example.com','Address 19',19,'User 19',NULL,19,'Company 19',19,'Branch 19',19,'Department 19',19,'Enquiry 19',19,'Status 19',1,'#007bff',2,'Loss',19,'Priority 19',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,19,'User 19',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL),(20,'Lead 20','+91','9500000020','lead20@example.com','Address 20',20,'User 20',NULL,20,'Company 20',20,'Branch 20',20,'Department 20',20,'Enquiry 20',20,'Status 20',1,'#007bff',2,'Loss',20,'Priority 20',1,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,20,'User 20',NULL,NULL,NULL,0,NULL,NULL,'2026-12-01 11:37:25','2026-12-01 11:37:25',NULL,NULL,NULL,NULL,NULL,NULL);
 /*!40000 ALTER TABLE `leads` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -652,7 +772,7 @@ CREATE TABLE `status` (
 
 LOCK TABLES `status` WRITE;
 /*!40000 ALTER TABLE `status` DISABLE KEYS */;
-INSERT INTO `status` VALUES (1,'Status 1',1,'#007bff',1,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(2,'Status 2',1,'#007bff',2,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(3,'Status 3',1,'#007bff',3,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(4,'Status 4',1,'#007bff',4,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(5,'Status 5',1,'#007bff',5,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(6,'Status 6',1,'#007bff',6,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(7,'Status 7',1,'#007bff',7,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(8,'Status 8',1,'#007bff',8,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(9,'Status 9',1,'#007bff',9,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(10,'Status 10',1,'#007bff',10,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(11,'Status 11',1,'#007bff',11,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(12,'Status 12',1,'#007bff',12,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(13,'Status 13',1,'#007bff',13,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(14,'Status 14',1,'#007bff',14,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(15,'Status 15',1,'#007bff',15,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(16,'Status 16',1,'#007bff',16,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(17,'Status 17',1,'#007bff',17,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(18,'Status 18',1,'#007bff',18,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(19,'Status 19',1,'#007bff',19,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(20,'Status 20',1,'#007bff',20,0,NULL,NULL,2,'Loss',1,'Lead',1,0);
+INSERT INTO `status` VALUES (1,'Status 1',1,'#007bff',1,0,NULL,NULL,2,'Loss',1,'Lead',0,0),(2,'Status 2',1,'#007bff',2,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(3,'Status 3',1,'#007bff',3,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(4,'Status 4',1,'#007bff',4,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(5,'Status 5',1,'#007bff',5,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(6,'Status 6',1,'#007bff',6,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(7,'Status 7',1,'#007bff',7,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(8,'Status 8',1,'#007bff',8,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(9,'Status 9',1,'#007bff',9,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(10,'Status 10',1,'#007bff',10,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(11,'Status 11',1,'#007bff',11,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(12,'Status 12',1,'#007bff',12,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(13,'Status 13',1,'#007bff',13,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(14,'Status 14',1,'#007bff',14,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(15,'Status 15',1,'#007bff',15,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(16,'Status 16',1,'#007bff',16,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(17,'Status 17',1,'#007bff',17,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(18,'Status 18',1,'#007bff',18,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(19,'Status 19',1,'#007bff',19,0,NULL,NULL,2,'Loss',1,'Lead',1,0),(20,'Status 20',1,'#007bff',20,0,NULL,NULL,2,'Loss',1,'Lead',1,0);
 /*!40000 ALTER TABLE `status` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -854,4 +974,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-03 11:09:11
+-- Dump completed on 2026-12-07 16:50:21
