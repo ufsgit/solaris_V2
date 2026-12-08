@@ -623,6 +623,137 @@ END$$
 DELIMITER ;
 
 DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `generic_dropdown_get`(
+  IN p_type VARCHAR(50),
+  IN p_parent_id INT,
+  IN p_search VARCHAR(150),
+  IN p_page INT,
+  IN p_limit INT
+)
+BEGIN
+  DECLARE v_limit INT DEFAULT IF(p_limit IS NULL OR p_limit <= 0, 20, LEAST(100, p_limit));
+  DECLARE v_offset INT DEFAULT (GREATEST(1, COALESCE(p_page, 1)) - 1) * v_limit;
+  DECLARE v_search VARCHAR(150) DEFAULT COALESCE(TRIM(p_search), '');
+
+  IF p_type = 'enquiry_for' THEN
+    SELECT enquiry_for_id AS id, enquiry_for_name AS label
+    FROM enquiry_for
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR enquiry_for_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY enquiry_for_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM enquiry_for
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR enquiry_for_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'department' THEN
+    SELECT department_id AS id, department_name AS label
+    FROM departments
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR branch_id = p_parent_id)
+      AND (v_search = '' OR department_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY department_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM departments
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR branch_id = p_parent_id)
+      AND (v_search = '' OR department_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'branch' THEN
+    SELECT branch_id AS id, branch_name AS label
+    FROM branches
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR company_id = p_parent_id)
+      AND (v_search = '' OR branch_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY branch_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM branches
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR company_id = p_parent_id)
+      AND (v_search = '' OR branch_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'status' THEN
+    SELECT status_id AS id, status_name AS label
+    FROM status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
+      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY sort_order ASC, status_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
+      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'user' THEN
+    SELECT user_id AS id, user_name AS label
+    FROM users
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR department_id = p_parent_id)
+      AND (v_search = '' OR user_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY user_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM users
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR department_id = p_parent_id)
+      AND (v_search = '' OR user_name LIKE CONCAT('%', v_search, '%'));
+  END IF;
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `lead_custom_fields_by_enquiries_get`(
+  IN p_ef_ids TEXT,
+  IN p_is_create TINYINT(1)
+)
+BEGIN
+  SELECT
+    cfs.section_id AS sectionId,
+    cfs.section_name AS sectionName,
+    cfs.sort_order AS sectionSortOrder,
+    cf.field_id AS fieldId,
+    cf.field_name AS fieldName,
+    cf.field_label AS fieldLabel,
+    cf.field_type AS fieldType,
+    cf.sort_order AS fieldSortOrder,
+    cf.is_required AS isRequired,
+    cf.is_duplicate_check AS isDuplicateCheck,
+    cf.is_indexed AS isIndexed,
+    cf.show_in_lead AS showInLead,
+    JSON_ARRAYAGG(
+      IF(cfo.option_id IS NULL, NULL,
+        JSON_OBJECT('optionId', cfo.option_id, 'optionLabel', cfo.option_label, 'sortOrder', cfo.sort_order)
+      )
+    ) AS optionsJson
+  FROM custom_fields cf
+  JOIN custom_field_sections cfs
+    ON cfs.section_id = cf.section_id AND cfs.is_deleted = 0 AND cfs.is_active = 1
+  LEFT JOIN custom_field_options cfo
+    ON cfo.field_id = cf.field_id AND cfo.is_deleted = 0
+  WHERE cf.is_deleted = 0
+    AND cf.is_active = 1
+    AND cf.field_id IN (
+      SELECT DISTINCT ecf.field_id
+      FROM ef_custom_fields ecf
+      WHERE FIND_IN_SET(ecf.ef_id, p_ef_ids) > 0
+    )
+    AND (COALESCE(p_is_create, 0) = 0 OR cf.show_in_lead = 1)
+  GROUP BY cf.field_id, cfs.section_id, cfs.section_name, cfs.sort_order
+  ORDER BY cfs.sort_order ASC, cf.sort_order ASC, cf.field_label ASC;
+END$$
+DELIMITER ;
+
+DELIMITER $$
 CREATE DEFINER=`root`@`localhost` PROCEDURE `login_mobile`(
   IN p_username VARCHAR(100),
   IN p_password VARCHAR(255)
