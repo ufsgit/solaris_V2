@@ -9,6 +9,7 @@ import {
   computed,
   signal,
 } from '@angular/core';
+import { CalendarAgendaPanelComponent } from './calendar-agenda-panel.component';
 
 export interface CalendarEventItem {
   id: string | number;
@@ -33,7 +34,7 @@ interface CalendarDayCell {
 @Component({
   selector: 'app-calendar-view',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, CalendarAgendaPanelComponent],
   template: `
     <div class="cal-root">
       <!-- Calendar Top Bar -->
@@ -97,103 +98,62 @@ interface CalendarDayCell {
 
           <div class="cal-grid" [attr.data-month]="monthKey()">
             @for (cell of calendarDays(); track cell.dateKey; let idx = $index) {
-              <div
-                class="cal-cell"
-                [class.is-outside]="!cell.inCurrentMonth"
-                [class.is-today]="cell.isToday"
-                [class.is-selected]="selectedDateKey() === cell.dateKey"
-                [style.--cell-index]="idx"
-                (click)="selectDay(cell)"
-              >
-                <div class="cal-cell-header">
-                  <span class="cal-day-num">{{ cell.dayNumber }}</span>
-                  @if (cell.events.length > 0) {
-                    <span class="cal-day-count">{{ cell.events.length }}</span>
-                  }
-                </div>
+              @if (!cell.inCurrentMonth) {
+                <div class="cal-cell is-outside" aria-hidden="true"></div>
+              } @else {
+                <div
+                  class="cal-cell"
+                  [class.is-today]="cell.isToday"
+                  [class.is-selected]="selectedDateKey() === cell.dateKey"
+                  [style.--cell-index]="idx"
+                  (click)="selectDay(cell)"
+                >
+                  <div class="cal-cell-header">
+                    <span class="cal-day-num">{{ cell.dayNumber }}</span>
+                    @if (cell.events.length > 0) {
+                      <span class="cal-day-count">{{ cell.events.length }}</span>
+                    }
+                  </div>
 
-                <div class="cal-cell-events">
-                  @for (ev of cell.events.slice(0, 2); track ev.id) {
-                    <button
-                      type="button"
-                      class="cal-event-pill"
-                      [style.--ev-color]="getEventColor(ev.color)"
-                      (click)="onEventClick(ev, $event)"
-                      [title]="ev.title + (ev.badge ? ' • ' + ev.badge : '')"
-                    >
-                      <span class="cal-event-dot" aria-hidden="true"></span>
-                      <span class="cal-event-title">{{ ev.title }}</span>
-                    </button>
-                  }
+                  <div class="cal-cell-events">
+                    @for (ev of cell.events.slice(0, 2); track ev.id) {
+                      <button
+                        type="button"
+                        class="cal-event-pill"
+                        [style.--ev-color]="getEventColor(ev.color)"
+                        (click)="onEventClick(ev, $event)"
+                        [title]="ev.title + (ev.badge ? ' • ' + ev.badge : '')"
+                      >
+                        <span class="cal-event-dot" aria-hidden="true"></span>
+                        <span class="cal-event-title">{{ ev.title }}</span>
+                      </button>
+                    }
 
-                  @if (cell.events.length > 2) {
-                    <button
-                      type="button"
-                      class="cal-more-btn"
-                      (click)="selectDay(cell); $event.stopPropagation()"
-                    >
-                      +{{ cell.events.length - 2 }} more
-                    </button>
-                  }
+                    @if (cell.events.length > 2) {
+                      <button
+                        type="button"
+                        class="cal-more-btn"
+                        (click)="selectDay(cell); $event.stopPropagation()"
+                      >
+                        +{{ cell.events.length - 2 }} more
+                      </button>
+                    }
+                  </div>
                 </div>
-              </div>
+              }
             }
           </div>
         </div>
 
         <!-- Side Agenda Panel for Selected Day -->
         @if (selectedDayCell(); as selected) {
-          <aside class="cal-agenda">
-            <div class="cal-agenda-header">
-              <div>
-                <span class="cal-agenda-kicker">Schedule</span>
-                <h3>{{ formatFullDate(selected.date) }}</h3>
-              </div>
-              <button
-                type="button"
-                class="cal-agenda-close"
-                (click)="selectedDateKey.set(null)"
-                aria-label="Close day details"
-              >
-                ×
-              </button>
-            </div>
-
-            <div class="cal-agenda-list">
-              @if (selected.events.length === 0) {
-                <div class="cal-agenda-empty">
-                  <p>{{ emptyText }}</p>
-                </div>
-              } @else {
-                @for (ev of selected.events; track ev.id; let idx = $index) {
-                  <button
-                    type="button"
-                    class="cal-agenda-card"
-                    [style.--item-index]="idx"
-                    [style.--ev-color]="getEventColor(ev.color)"
-                    (click)="onEventClick(ev, $event)"
-                  >
-                    <div class="cal-agenda-card-top">
-                      <span class="cal-agenda-title">{{ ev.title }}</span>
-                      @if (ev.badge) {
-                        <span class="cal-agenda-badge">{{ ev.badge }}</span>
-                      }
-                    </div>
-                    @if (ev.subtitle || ev.meta) {
-                      <div class="cal-agenda-meta">
-                        @if (ev.subtitle) {
-                          <span>{{ ev.subtitle }}</span>
-                        }
-                        @if (ev.meta) {
-                          <span>{{ ev.meta }}</span>
-                        }
-                      </div>
-                    }
-                  </button>
-                }
-              }
-            </div>
-          </aside>
+          <app-calendar-agenda-panel
+            [date]="selected.date"
+            [events]="selected.events"
+            [emptyText]="emptyText"
+            (close)="selectedDateKey.set(null)"
+            (eventClick)="eventClick.emit($event)"
+          />
         }
       </div>
     </div>
@@ -503,163 +463,9 @@ interface CalendarDayCell {
         text-decoration: underline;
       }
 
-      /* Side Agenda Drawer */
-      .cal-agenda {
-        width: 280px;
-        flex-shrink: 0;
-        border-left: 1px solid var(--color-border);
-        background: var(--color-surface-subtle);
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        animation: agendaSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      @keyframes agendaSlideIn {
-        from {
-          opacity: 0;
-          transform: translateX(18px);
-        }
-        to {
-          opacity: 1;
-          transform: translateX(0);
-        }
-      }
-
-      .cal-agenda-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 12px 16px;
-        border-bottom: 1px solid var(--color-border);
-        background: var(--color-surface);
-      }
-
-      .cal-agenda-kicker {
-        display: block;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--color-primary);
-      }
-
-      .cal-agenda-header h3 {
-        margin: 2px 0 0;
-        font-size: 13.5px;
-        font-weight: 700;
-        color: var(--color-text);
-      }
-
-      .cal-agenda-close {
-        width: 26px;
-        height: 26px;
-        border-radius: var(--radius-pill);
-        border: 1px solid var(--color-border);
-        background: var(--color-surface-subtle);
-        color: var(--color-text-muted);
-        font-size: 16px;
-        line-height: 1;
-        cursor: pointer;
-        transition: all 0.16s ease;
-      }
-
-      .cal-agenda-close:hover {
-        background: var(--color-surface-muted);
-        color: var(--color-text);
-      }
-
-      .cal-agenda-list {
-        flex: 1;
-        overflow-y: auto;
-        padding: 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .cal-agenda-empty {
-        padding: 28px 12px;
-        text-align: center;
-        color: var(--color-text-muted);
-        font-size: 12.5px;
-      }
-
-      .cal-agenda-card {
-        width: 100%;
-        text-align: left;
-        border: 1px solid var(--color-border);
-        border-left: 3px solid var(--ev-color, var(--color-primary));
-        border-radius: var(--radius-md);
-        background: var(--color-surface);
-        padding: 10px 12px;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-        cursor: pointer;
-        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
-        animation: calCellPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-        animation-delay: calc(var(--item-index, 0) * 35ms);
-      }
-
-      .cal-agenda-card:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-card-hover);
-        border-color: var(--color-primary-border);
-      }
-
-      .cal-agenda-card-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-
-      .cal-agenda-title {
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--color-text);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .cal-agenda-badge {
-        font-size: 10px;
-        font-weight: 700;
-        padding: 2px 7px;
-        border-radius: var(--radius-pill);
-        background: color-mix(in srgb, var(--ev-color, var(--color-primary)) 14%, transparent);
-        color: var(--ev-color, var(--color-primary));
-        text-transform: uppercase;
-        white-space: nowrap;
-      }
-
-      .cal-agenda-meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        font-size: 11.5px;
-        color: var(--color-text-muted);
-      }
-
-      @media (max-width: 900px) {
-        .cal-agenda {
-          position: absolute;
-          right: 0;
-          top: 0;
-          bottom: 0;
-          z-index: 20;
-          box-shadow: var(--shadow-popover);
-        }
-      }
-
       @media (prefers-reduced-motion: reduce) {
         .cal-root,
-        .cal-cell,
-        .cal-agenda,
-        .cal-agenda-card {
+        .cal-cell {
           animation: none !important;
         }
       }
@@ -668,10 +474,12 @@ interface CalendarDayCell {
 })
 export class CalendarViewComponent implements OnChanges {
   @Input() events: CalendarEventItem[] = [];
+  @Input() loading = false;
   @Input() emptyText = 'No leads scheduled for this date.';
 
   @Output() readonly eventClick = new EventEmitter<CalendarEventItem>();
   @Output() readonly dayClick = new EventEmitter<Date>();
+  @Output() readonly monthChange = new EventEmitter<{ year: number; month: number }>();
 
   readonly weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   private readonly eventsSignal = signal<CalendarEventItem[]>([]);
@@ -706,22 +514,25 @@ export class CalendarViewComponent implements OnChanges {
     const year = anchor.getFullYear();
     const month = anchor.getMonth();
     const firstOfMonth = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
     const startOffset = firstOfMonth.getDay();
+    const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
     const startDate = new Date(year, month, 1 - startOffset);
     const todayKey = this.toDateKey(new Date());
     const map = this.eventsByDate();
 
     const cells: CalendarDayCell[] = [];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < totalCells; i++) {
       const date = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
       const dateKey = this.toDateKey(date);
+      const inCurrentMonth = date.getMonth() === month;
       cells.push({
         date,
         dateKey,
         dayNumber: date.getDate(),
-        inCurrentMonth: date.getMonth() === month,
-        isToday: dateKey === todayKey,
-        events: map.get(dateKey) ?? [],
+        inCurrentMonth,
+        isToday: inCurrentMonth && dateKey === todayKey,
+        events: inCurrentMonth ? map.get(dateKey) ?? [] : [],
       });
     }
     return cells;
@@ -747,18 +558,26 @@ export class CalendarViewComponent implements OnChanges {
 
   prevMonth(): void {
     const d = this.viewDate();
-    this.viewDate.set(new Date(d.getFullYear(), d.getMonth() - 1, 1));
+    const next = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+    this.viewDate.set(next);
+    this.selectedDateKey.set(null);
+    this.monthChange.emit({ year: next.getFullYear(), month: next.getMonth() + 1 });
   }
 
   nextMonth(): void {
     const d = this.viewDate();
-    this.viewDate.set(new Date(d.getFullYear(), d.getMonth() + 1, 1));
+    const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    this.viewDate.set(next);
+    this.selectedDateKey.set(null);
+    this.monthChange.emit({ year: next.getFullYear(), month: next.getMonth() + 1 });
   }
 
   goToToday(): void {
     const now = new Date();
-    this.viewDate.set(new Date(now.getFullYear(), now.getMonth(), 1));
+    const next = new Date(now.getFullYear(), now.getMonth(), 1);
+    this.viewDate.set(next);
     this.selectedDateKey.set(this.toDateKey(now));
+    this.monthChange.emit({ year: next.getFullYear(), month: next.getMonth() + 1 });
   }
 
   selectDay(cell: CalendarDayCell): void {

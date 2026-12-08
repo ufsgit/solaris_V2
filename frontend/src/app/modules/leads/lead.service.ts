@@ -50,6 +50,14 @@ export interface LeadListQuery {
   priority?: string;
 }
 
+export interface LeadCalendarQuery {
+  year: number;
+  month: number;
+  search?: string;
+  status?: string;
+  priority?: string;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message: string;
@@ -62,6 +70,7 @@ export class LeadService {
   private readonly api = inject(ApiService);
 
   private readonly leadsSignal = signal<Lead[]>([]);
+  private readonly calendarLeadsSignal = signal<Lead[]>([]);
   private readonly paginationSignal = signal<PaginationMeta>({
     page: 1,
     limit: 10,
@@ -69,6 +78,7 @@ export class LeadService {
     totalPages: 1,
   });
   private readonly loadingSignal = signal(false);
+  private readonly calendarLoadingSignal = signal(false);
   private readonly statusOptionsSignal = signal<LeadStatus[]>([]);
   private readonly statusTypeOptionsSignal = signal<string[]>([]);
   private readonly priorityOptionsSignal = signal<LeadPriority[]>([]);
@@ -80,8 +90,10 @@ export class LeadService {
   private readonly enquiryOptionsSignal = signal<string[]>([]);
 
   readonly leads = this.leadsSignal.asReadonly();
+  readonly calendarLeads = this.calendarLeadsSignal.asReadonly();
   readonly pagination = this.paginationSignal.asReadonly();
   readonly loading = this.loadingSignal.asReadonly();
+  readonly calendarLoading = this.calendarLoadingSignal.asReadonly();
   readonly statusOptions = this.statusOptionsSignal.asReadonly();
   readonly statusTypeOptions = this.statusTypeOptionsSignal.asReadonly();
   readonly priorityOptions = this.priorityOptionsSignal.asReadonly();
@@ -120,6 +132,26 @@ export class LeadService {
       }),
       map((res) => res.data ?? []),
       finalize(() => this.loadingSignal.set(false))
+    );
+  }
+
+  loadCalendarLeads(query: LeadCalendarQuery): Observable<Lead[]> {
+    this.calendarLoadingSignal.set(true);
+
+    const params: Record<string, string | number> = {
+      year: query.year,
+      month: query.month,
+    };
+    if (query.search?.trim()) params['search'] = query.search.trim();
+    if (query.status?.trim()) params['status'] = query.status.trim();
+    if (query.priority?.trim()) params['priority'] = query.priority.trim();
+
+    return this.api.get<ApiResponse<Lead[]>>('/web/leads/calendar', params).pipe(
+      tap((res) => {
+        this.calendarLeadsSignal.set(res.data ?? []);
+      }),
+      map((res) => res.data ?? []),
+      finalize(() => this.calendarLoadingSignal.set(false))
     );
   }
 

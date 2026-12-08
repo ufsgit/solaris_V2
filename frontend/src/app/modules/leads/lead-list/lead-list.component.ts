@@ -42,7 +42,7 @@ import { LeadService } from '../lead.service';
                   class="view-switch-btn"
                   [class.active]="viewMode() === 'table'"
                   [attr.aria-selected]="viewMode() === 'table'"
-                  (click)="viewMode.set('table')"
+                  (click)="switchViewMode('table')"
                 >
                   <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path
@@ -59,7 +59,7 @@ import { LeadService } from '../lead.service';
                   class="view-switch-btn"
                   [class.active]="viewMode() === 'calendar'"
                   [attr.aria-selected]="viewMode() === 'calendar'"
-                  (click)="viewMode.set('calendar')"
+                  (click)="switchViewMode('calendar')"
                 >
                   <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                     <path
@@ -134,7 +134,9 @@ import { LeadService } from '../lead.service';
           @if (viewMode() === 'calendar') {
             <app-calendar-view
               [events]="calendarEvents()"
+              [loading]="calendarLoading()"
               emptyText="No leads scheduled for this date."
+              (monthChange)="onCalendarMonthChange($event)"
               (eventClick)="onCalendarEventClick($event)"
             />
           } @else {
@@ -210,6 +212,7 @@ import { LeadService } from '../lead.service';
                         <div class="status-cell">
                           <span
                             class="lead-status-pill"
+                            [class.status-updated]="recentlyUpdatedLeadId() === lead.id"
                             [ngStyle]="getStatusBadgeStyle(lead.color)"
                           >
                             {{ lead.statusName || '—' }}
@@ -352,7 +355,7 @@ import { LeadService } from '../lead.service';
         [isOpen]="followUpModalOpen()"
         [lead]="selectedFollowUpLead()"
         (closed)="closeFollowUpModal()"
-        (saved)="onFollowUpSaved()"
+        (saved)="onFollowUpSaved($event)"
       ></app-follow-up-modal>
     </div>
   `,
@@ -649,6 +652,30 @@ import { LeadService } from '../lead.service';
         text-transform: uppercase;
         border: 1px solid transparent;
         white-space: nowrap;
+        transition:
+          background-color 0.45s ease,
+          color 0.45s ease,
+          border-color 0.45s ease,
+          transform 0.3s ease;
+      }
+
+      .lead-status-pill.status-updated {
+        animation: statusColorPulse 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      @keyframes statusColorPulse {
+        0% {
+          transform: scale(0.9);
+          box-shadow: 0 0 0 0 var(--color-primary-ring);
+        }
+        50% {
+          transform: scale(1.12);
+          box-shadow: 0 0 0 6px transparent;
+        }
+        100% {
+          transform: scale(1);
+          box-shadow: 0 0 0 0 transparent;
+        }
       }
 
       .status-type-sub {
@@ -748,13 +775,17 @@ export class LeadListComponent implements OnInit, OnDestroy {
   readonly selectedStatus = signal('');
   readonly selectedPriority = signal('');
   readonly viewMode = signal<'table' | 'calendar'>('table');
+  readonly calendarYear = signal(new Date().getFullYear());
+  readonly calendarMonth = signal(new Date().getMonth() + 1);
   readonly followUpModalOpen = signal(false);
   readonly selectedFollowUpLead = signal<Lead | null>(null);
+  readonly recentlyUpdatedLeadId = signal<number | null>(null);
 
   readonly filteredLeads = this.leadService.leads;
+  readonly calendarLoading = this.leadService.calendarLoading;
 
   readonly calendarEvents = computed<CalendarEventItem[]>(() =>
-    this.filteredLeads().map((lead) => ({
+    this.leadService.calendarLeads().map((lead) => ({
       id: lead.id,
       title: lead.leadName,
       subtitle: this.formatPhone(lead),
@@ -815,6 +846,40 @@ export class LeadListComponent implements OnInit, OnDestroy {
       .subscribe({ error: () => {} });
   }
 
+  fetchCalendarLeads(): void {
+    this.leadService
+      .loadCalendarLeads({
+        year: this.calendarYear(),
+        month: this.calendarMonth(),
+        search: this.searchQuery(),
+        status: this.selectedStatus(),
+        priority: this.selectedPriority(),
+      })
+      .subscribe({ error: () => {} });
+  }
+
+  switchViewMode(mode: 'table' | 'calendar'): void {
+    if (this.viewMode() === mode) return;
+    this.viewMode.set(mode);
+    if (mode === 'calendar') {
+      this.fetchCalendarLeads();
+    }
+  }
+
+  onCalendarMonthChange(event: { year: number; month: number }): void {
+    this.calendarYear.set(event.year);
+    this.calendarMonth.set(event.month);
+    this.fetchCalendarLeads();
+  }
+
+  private refreshActiveView(): void {
+    if (this.viewMode() === 'calendar') {
+      this.fetchCalendarLeads();
+    } else {
+      this.fetchLeads();
+    }
+  }
+
   onSearchChange(value: string): void {
     this.searchQuery.set(value);
     this.currentPage.set(1);
@@ -822,20 +887,20 @@ export class LeadListComponent implements OnInit, OnDestroy {
       clearTimeout(this.searchTimer);
     }
     this.searchTimer = setTimeout(() => {
-      this.fetchLeads();
-    }, 1400);
+      this.refreshActiveView();
+    }, 1000);
   }
 
   onStatusChange(value: string): void {
     this.selectedStatus.set(value);
     this.currentPage.set(1);
-    this.fetchLeads();
+    this.refreshActiveView();
   }
 
   onPriorityChange(value: string): void {
     this.selectedPriority.set(value);
     this.currentPage.set(1);
-    this.fetchLeads();
+    this.refreshActiveView();
   }
 
   onPageSizeChange(size: number): void {
@@ -862,9 +927,16 @@ export class LeadListComponent implements OnInit, OnDestroy {
   }
 
   onCalendarEventClick(event: CalendarEventItem): void {
-    if (event.payload) {
-      this.openFollowUpModal(event.payload as Lead);
-    }
+    const leadId = Number(event.id);
+    if (!Number.isInteger(leadId) || leadId <= 0) return;
+    this.leadService.fetchLeadById(leadId).subscribe({
+      next: (fullLead) => {
+        if (fullLead) {
+          this.openFollowUpModal(fullLead);
+        }
+      },
+      error: () => {},
+    });
   }
 
   closeFollowUpModal(): void {
@@ -872,8 +944,19 @@ export class LeadListComponent implements OnInit, OnDestroy {
     this.selectedFollowUpLead.set(null);
   }
 
-  onFollowUpSaved(): void {
+  onFollowUpSaved(updatedLead?: Lead): void {
+    if (updatedLead?.id) {
+      this.recentlyUpdatedLeadId.set(updatedLead.id);
+      setTimeout(() => {
+        if (this.recentlyUpdatedLeadId() === updatedLead.id) {
+          this.recentlyUpdatedLeadId.set(null);
+        }
+      }, 1400);
+    }
     this.fetchLeads();
+    if (this.viewMode() === 'calendar') {
+      this.fetchCalendarLeads();
+    }
   }
 
   clearFilters(): void {
@@ -885,7 +968,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
     this.selectedStatus.set('');
     this.selectedPriority.set('');
     this.currentPage.set(1);
-    this.fetchLeads();
+    this.refreshActiveView();
   }
 
   getInitials(name: string): string {

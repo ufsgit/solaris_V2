@@ -255,6 +255,33 @@ async function getLeads(filters = {}) {
   });
 }
 
+const CALENDAR_LEAD_COLUMNS = [
+  'lead_id',
+  'lead_name',
+  'country_code',
+  'phone',
+  'status_name',
+  'color',
+  'assigned_to_name',
+  'follow_up_date',
+  'created_at',
+].join(', ');
+
+function mapCalendarLeadRow(row) {
+  return {
+    id: row.lead_id,
+    leadName: row.lead_name || '',
+    countryCode: row.country_code || '',
+    phone: row.phone || '',
+    statusName: row.status_name || '',
+    color: row.color || '#000000',
+    assignedToName: row.assigned_to_name || '',
+    followUpDate: formatDateTimeInput(row.follow_up_date),
+    dateAdded: formatDateAdded(row.created_at),
+    createdAt: row.created_at,
+  };
+}
+
 /**
  * GET all leads for a given calendar month (COALESCE(follow_up_date, created_at)).
  */
@@ -289,14 +316,14 @@ async function getCalendarLeads({
   params.push(startDate, endDate);
 
   const [rows] = await pool.query(
-    `SELECT *
+    `SELECT ${CALENDAR_LEAD_COLUMNS}
      FROM leads
      WHERE ${conditions.join(' AND ')}
      ORDER BY COALESCE(follow_up_date, created_at) ASC, lead_id DESC`,
     params
   );
 
-  return rows.map(mapLeadRow);
+  return rows.map(mapCalendarLeadRow);
 }
 
 /**
