@@ -1,4 +1,20 @@
 DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `appconfig_get`()
+BEGIN
+  SELECT
+    primary_color AS primaryColor,
+    primary_hover AS primaryHover,
+    primary_soft AS primarySoft,
+    primary_border AS primaryBorder,
+    navbar_bg AS navbarBg,
+    navbar_text AS navbarText
+  FROM app_config
+  WHERE is_active = 1
+  LIMIT 1;
+END$$
+DELIMITER ;
+
+DELIMITER $$
 CREATE DEFINER=`root`@`localhost` PROCEDURE `company_financial_year_insertdelete`(
   IN p_action VARCHAR(10),
   IN p_fy_id INT,
@@ -674,6 +690,40 @@ BEGIN
     AND u.is_active = 1
     AND u.is_deleted = 0
   LIMIT 1;
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_appconfig_theme`(
+  IN p_is_active TINYINT(1),
+  IN p_color_name VARCHAR(20)
+)
+BEGIN
+  IF LOWER(TRIM(p_color_name)) = 'orange' THEN
+    UPDATE `app_config`
+    SET
+      `primary_color` = '#ea580c',
+      `primary_hover` = '#c2410c',
+      `primary_soft` = '#fff7ed',
+      `primary_border` = '#fed7aa',
+      `navbar_bg` = '#0f172a',
+      `navbar_text` = '#f8fafc',
+      `is_active` = COALESCE(p_is_active, 1)
+    WHERE `config_id` = 1;
+  ELSE
+    UPDATE `app_config`
+    SET
+      `primary_color` = '#2563eb',
+      `primary_hover` = '#1d4ed8',
+      `primary_soft` = '#eff6ff',
+      `primary_border` = '#bfdbfe',
+      `navbar_bg` = '#0f172a',
+      `navbar_text` = '#f8fafc',
+      `is_active` = COALESCE(p_is_active, 1)
+    WHERE `config_id` = 1;
+  END IF;
+
+  SELECT * FROM `app_config` WHERE `config_id` = 1;
 END$$
 DELIMITER ;
 
