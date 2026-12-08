@@ -17,7 +17,7 @@ export type CustomFieldType =
   | 'number'
   | 'date'
   | 'textarea'
-  | 'select'
+  | 'dropdown'
   | 'multiselect'
   | 'checkbox'
   | 'radio';

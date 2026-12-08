@@ -278,7 +278,7 @@ export class FieldModalComponent implements OnChanges {
     'number',
     'date',
     'textarea',
-    'select',
+    'dropdown',
     'multiselect',
     'checkbox',
     'radio',
@@ -297,8 +297,9 @@ export class FieldModalComponent implements OnChanges {
 
   get isChoiceType(): boolean {
     return (
-      this.fieldType === 'select' ||
+      this.fieldType === 'dropdown' ||
       this.fieldType === 'multiselect' ||
+      this.fieldType === 'checkbox' ||
       this.fieldType === 'radio'
     );
   }
