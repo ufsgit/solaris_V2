@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -7,6 +7,7 @@ import { BRANDING } from '../../../../centralized/branding.config';
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
+import { TransitionService } from '../../services/transition.service';
 
 @Component({
   selector: 'app-login',
@@ -53,7 +54,7 @@ import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme
               </svg>
             </div>
 
-            <button type="submit" class="submit-btn" [disabled]="loading()">
+            <button type="submit" #loginBtn class="submit-btn" [disabled]="loading()">
               {{ loading() ? 'Logging in...' : 'Login' }}
             </button>
 
@@ -83,7 +84,7 @@ import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme
               </svg>
             </div>
 
-            <button type="submit" class="submit-btn" [disabled]="loading()">
+            <button type="submit" #loginBtn class="submit-btn" [disabled]="loading()">
               {{ loading() ? 'Verifying...' : 'Continue' }}
             </button>
           </form>
@@ -430,6 +431,7 @@ export class LoginComponent implements OnInit {
   private readonly alertService = inject(AlertService);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  private readonly transitionService = inject(TransitionService);
 
   readonly companyCode = this.authService.companyCode;
   readonly companyName = this.authService.companyName;
@@ -446,6 +448,8 @@ export class LoginComponent implements OnInit {
     }
     return source.slice(0, 2).toUpperCase();
   }
+
+  @ViewChild('loginBtn') private loginBtnRef?: ElementRef<HTMLButtonElement>;
 
   username = '';
   password = '';
@@ -528,7 +532,13 @@ export class LoginComponent implements OnInit {
       .subscribe({
         next: (res) => {
           void this.alertService.success(res?.message || 'Login successful.');
-          void this.router.navigate(['/dashboard']);
+          const rect = this.loginBtnRef?.nativeElement.getBoundingClientRect();
+          const origin = rect
+            ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+            : undefined;
+          this.transitionService.startLoginToDashboard(() => {
+            void this.router.navigate(['/dashboard']);
+          }, origin);
         },
         error: () => {
           // Global error alert is handled by ApiService

@@ -1,4 +1,8 @@
+@if (routeNavigating()) {
+  <div class="route-progress-bar" aria-hidden="true"></div>
+}
 <router-outlet></router-outlet>
+<app-login-transition></app-login-transition>
 <app-alert-modal></app-alert-modal>
 
 <!-- Inline SVG filter & mask for organic ink-bleed theme transition -->

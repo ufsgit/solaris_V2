@@ -197,3 +197,276 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.kpi-clickable {
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-primary-border);
+  }
+
+  &:active {
+    transform: scale(0.985);
+  }
+}
+
+.kpi-morph-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: var(--color-backdrop, rgba(15, 23, 42, 0.48));
+  backdrop-filter: blur(4px);
+  animation: kpiBackdropIn 0.38s ease forwards;
+
+  &.is-closing {
+    animation: kpiBackdropOut 0.3s ease forwards;
+  }
+}
+
+.kpi-morph-panel {
+  position: fixed;
+  z-index: 9999;
+  left: 50%;
+  top: 50%;
+  width: min(700px, calc(100vw - 32px));
+  max-height: min(540px, calc(100vh - 48px));
+  transform: translate(-50%, -50%);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: kpiCardEmerge var(--anim-card-emerge-duration, 0.95s)
+    var(--anim-card-emerge-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+
+  &.is-closing {
+    animation: kpiCardCollapse 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+}
+
+.kpi-morph-blue-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: var(
+    --color-auth-panel-gradient,
+    linear-gradient(135deg, #03195b, #0b2cb1 45%, #1951fc 85%, #3781fc)
+  );
+  animation: kpiBlueToWhite var(--anim-card-emerge-duration, 0.95s)
+    var(--anim-card-emerge-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.kpi-morph-content {
+  position: relative;
+  z-index: 1;
+  padding: 24px 26px;
+  overflow-y: auto;
+  animation: kpiContentReveal 0.45s ease
+    calc(var(--anim-card-emerge-duration, 0.95s) * 0.48) both;
+}
+
+.kpi-morph-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--color-text-muted);
+  }
+}
+
+.kpi-morph-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover {
+    background: var(--color-surface-muted);
+    color: var(--color-text);
+  }
+}
+
+.morph-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.morph-stat {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span {
+    font-size: 11px;
+    color: var(--color-text-muted);
+  }
+
+  strong {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.morph-list-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.morph-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.morph-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  font-size: 13px;
+
+  span {
+    color: var(--color-text-subtle);
+  }
+
+  strong {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+}
+
+.morph-empty {
+  padding: 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+@keyframes kpiCardEmerge {
+  0% {
+    left: var(--card-x);
+    top: var(--card-y);
+    width: var(--card-w);
+    height: var(--card-h);
+    transform: translate(0, 0);
+    border-radius: 14px;
+  }
+  100% {
+    left: 50%;
+    top: 50%;
+    width: min(700px, calc(100vw - 32px));
+    height: min(500px, calc(100vh - 48px));
+    transform: translate(-50%, -50%);
+    border-radius: 18px;
+  }
+}
+
+@keyframes kpiBlueToWhite {
+  0% {
+    opacity: 1;
+  }
+  42% {
+    opacity: 0.96;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes kpiContentReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kpiCardCollapse {
+  to {
+    left: var(--card-x);
+    top: var(--card-y);
+    width: var(--card-w);
+    height: var(--card-h);
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes kpiBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes kpiBackdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (max-width: 640px) {
+  .morph-stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-morph-panel,
+  .kpi-morph-blue-veil,
+  .kpi-morph-content,
+  .kpi-morph-backdrop {
+    animation: none !important;
+  }
+
+  .kpi-morph-blue-veil {
+    opacity: 0;
+  }
+}

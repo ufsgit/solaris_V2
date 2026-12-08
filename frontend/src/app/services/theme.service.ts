@@ -62,6 +62,7 @@ export class ThemeService {
       root.style.setProperty('--ink-mask', `url("${canvas.toDataURL('image/png')}")`);
     }
 
+    root.classList.add('theme-transitioning');
     const transition = startViewTransition(() => {
       this.setTheme(next);
     });
@@ -79,6 +80,7 @@ export class ThemeService {
         this.rafId = null;
       }
       root.style.removeProperty('--ink-mask');
+      root.classList.remove('theme-transitioning');
     });
   }
 

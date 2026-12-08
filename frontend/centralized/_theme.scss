@@ -122,6 +122,39 @@
   --color-auth-gradient: linear-gradient(90deg, #03195b, #0b2cb1 35%, #1951fc 70%, #3781fc);
   --color-auth-panel-gradient: linear-gradient(135deg, #03195b, #0b2cb1 45%, #1951fc 85%, #3781fc);
 
+  // Login-to-Dashboard Transition & Animation Tokens
+  --color-splash-glow: rgba(255, 255, 255, 0.18);
+  --color-splash-glow-secondary: rgba(96, 165, 250, 0.08);
+  --color-splash-dot: #93c5fd;
+  --anim-splash-duration: 1.35s;
+  --anim-splash-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --anim-splash-logo-duration: 0.95s;
+  --anim-splash-logo-delay: 0.25s;
+  --anim-splash-exit-duration: 1.4s;
+  --anim-reveal-duration: 2.1s;
+  --anim-reveal-ease: cubic-bezier(0.37, 0, 0.2, 1);
+  --anim-nav-duration: 1.05s;
+  --anim-nav-delay: 0.4s;
+  --anim-subbar-duration: 0.95s;
+  --anim-subbar-delay: 0.55s;
+  --anim-card-duration: 0.95s;
+  --anim-card-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --anim-card-emerge-duration: 0.95s;
+  --anim-card-emerge-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --anim-page-out-duration: 0.42s;
+  --anim-page-in-duration: 0.52s;
+  --anim-page-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  // Page Transition (Blue Rainbow Wave + Delay Spinner)
+  --color-rainbow-1: #93c5fd;
+  --color-rainbow-2: #3b82f6;
+  --color-rainbow-3: #1951fc;
+  --color-rainbow-4: var(--color-auth-panel-gradient);
+  --anim-page-rainbow-duration: 0.68s;
+  --anim-page-rainbow-stagger: 55ms;
+  --anim-page-rainbow-ease: cubic-bezier(0.37, 0, 0.2, 1);
+  --anim-page-reveal-duration: 0.56s;
+
   // Overlays & Shadows
   --color-overlay: rgba(255, 255, 255, 0.8);
   --color-backdrop: rgba(15, 23, 42, 0.55);
@@ -220,12 +253,12 @@
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html.theme-transitioning::view-transition-old(root) {
   z-index: 1;
   animation: inkHold 1500ms linear forwards;
 }
 
-::view-transition-new(root) {
+html.theme-transitioning::view-transition-new(root) {
   z-index: 2;
   will-change: mask-image;
   mask-image: var(--ink-mask, none);
@@ -238,9 +271,55 @@
   animation: inkHold 1500ms linear forwards;
 }
 
+/* Modern SaaS Route / Page Transitions */
+html.route-transitioning::view-transition-old(root) {
+  z-index: 1;
+  transform-origin: center top;
+  animation: pageSlideScaleOut var(--anim-page-out-duration, 0.42s)
+    var(--anim-page-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+html.route-transitioning::view-transition-new(root) {
+  z-index: 2;
+  transform-origin: center top;
+  animation: pageSlideScaleIn var(--anim-page-in-duration, 0.52s)
+    var(--anim-page-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes pageSlideScaleOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+    filter: blur(4px);
+  }
+}
+
+@keyframes pageSlideScaleIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
 @keyframes inkHold {
-  from { opacity: 1; }
-  to { opacity: 1; }
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* Fallback 250ms color fade when startViewTransition is unsupported */
@@ -255,11 +334,47 @@ html.theme-fade-fallback .dash-navbar {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
     mask-image: none !important;
     -webkit-mask-image: none !important;
     filter: none !important;
+  }
+}
+
+/* Centralized Login-to-Dashboard Keyframes */
+@keyframes dashCardPop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dashNavSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dashIrisReveal {
+  0% {
+    clip-path: circle(0% at 0% 0%);
+  }
+
+  100% {
+    clip-path: circle(160% at 0% 0%);
   }
 }
