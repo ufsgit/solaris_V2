@@ -104,7 +104,7 @@ import {
               </label>
               <label class="cf-check">
                 <input type="checkbox" [(ngModel)]="showInLead" name="showInLead" />
-                Show in Lead
+                Show in Create New Lead
               </label>
               <label class="cf-check">
                 <input type="checkbox" [(ngModel)]="isActive" name="isActive" />
