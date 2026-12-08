@@ -667,12 +667,73 @@ async function deleteLead(leadId) {
   return result.affectedRows > 0;
 }
 
+async function getCustomFieldsByEnquiries(efIds = [], isCreate = false) {
+  const cleanIds = Array.isArray(efIds)
+    ? efIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
+    : [];
+  if (cleanIds.length === 0) return [];
+
+  const [results] = await pool.query('CALL lead_custom_fields_by_enquiries_get(?, ?)', [
+    cleanIds.join(','),
+    isCreate ? 1 : 0,
+  ]);
+
+  const rows = results[0] || [];
+  const sectionMap = new Map();
+
+  for (const r of rows) {
+    if (!sectionMap.has(r.sectionId)) {
+      sectionMap.set(r.sectionId, {
+        sectionId: r.sectionId,
+        sectionName: r.sectionName,
+        sectionSortOrder: r.sectionSortOrder,
+        fields: [],
+      });
+    }
+
+    let options = [];
+    if (r.optionsJson) {
+      try {
+        const parsed = typeof r.optionsJson === 'string' ? JSON.parse(r.optionsJson) : r.optionsJson;
+        if (Array.isArray(parsed)) {
+          options = parsed
+            .filter((o) => o && o.optionId)
+            .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+            .map((o) => ({
+              optionId: Number(o.optionId),
+              optionLabel: String(o.optionLabel || '').trim(),
+              sortOrder: Number(o.sortOrder) || 0,
+            }));
+        }
+      } catch {
+        options = [];
+      }
+    }
+
+    sectionMap.get(r.sectionId).fields.push({
+      fieldId: r.fieldId,
+      fieldName: r.fieldName,
+      fieldLabel: r.fieldLabel,
+      fieldType: r.fieldType,
+      sortOrder: r.fieldSortOrder,
+      isRequired: Boolean(r.isRequired),
+      isDuplicateCheck: Boolean(r.isDuplicateCheck),
+      isIndexed: Boolean(r.isIndexed),
+      showInLead: Boolean(r.showInLead),
+      options,
+    });
+  }
+
+  return Array.from(sectionMap.values());
+}
+
 module.exports = {
   getLeads,
   getCalendarLeads,
   getMobileLeads,
   getLeadById,
   getLeadOptions,
+  getCustomFieldsByEnquiries,
   createLead,
   updateLead,
   deleteLead,

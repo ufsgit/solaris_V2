@@ -129,6 +129,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'ef-custom-fields',
+    loadComponent: () =>
+      import('./modules/ef-custom-fields/ef-custom-fields.component').then(
+        (m) => m.EfCustomFieldsComponent
+      ),
+  },
+  {
     path: 'chatbot',
     loadComponent: () =>
       import('./modules/chatbot/chatbot.component').then((m) => m.ChatbotComponent),

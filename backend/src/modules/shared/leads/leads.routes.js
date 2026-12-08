@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   listLeadOptions,
+  listCustomFieldsByEnquiries,
   getLead,
   addLead,
   editLead,
@@ -10,6 +11,7 @@ const {
 const router = express.Router();
 
 router.get('/options', listLeadOptions);
+router.get('/custom-fields', listCustomFieldsByEnquiries);
 router.get('/:id', getLead);
 router.post('/', addLead);
 router.put('/:id', editLead);

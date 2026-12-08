@@ -1,4 +1,9 @@
 import { CommonModule } from '@angular/common';
+import { ApiService } from '../../../services/api.service';
+import {
+  DropdownOption,
+  DropdownSelectComponent,
+} from '../../../shared/components/dropdown-select/dropdown-select.component';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,7 +16,7 @@ import { LeadService } from '../lead.service';
 @Component({
   selector: 'app-add-lead',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownSelectComponent],
   template: `
     <app-navbar activeId="leads" />
     <div class="lead-editor-page">
@@ -46,14 +51,20 @@ import { LeadService } from '../lead.service';
       <form (ngSubmit)="onSubmit()" novalidate class="lead-form">
         <div class="sections-wrap">
           <section class="section-card">
-            <div class="section-banner">
+            <div
+              class="section-banner"
+              style="cursor: pointer;"
+              (click)="basicDetailsOpen.set(!basicDetailsOpen())"
+            >
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.33 0-8 1.67-8 5v1h16v-1c0-3.33-4.67-5-8-5Z" />
               </svg>
               <h2>Basic Details</h2>
+              <span style="margin-left: auto;">{{ basicDetailsOpen() ? '▾' : '▸' }}</span>
             </div>
 
-            <div class="fields-grid">
+            @if (basicDetailsOpen()) {
+              <div class="fields-grid">
               <div class="field-item">
                 <label for="lead_name">LEAD NAME <span class="req">*</span></label>
                 <input
@@ -125,27 +136,41 @@ import { LeadService } from '../lead.service';
               </div>
 
               <div class="field-item">
-                <label for="enquiry_for_name">ENQUIRY FOR</label>
-                <select id="enquiry_for_name" name="enquiry_for_name" [(ngModel)]="enquiryForName">
-                  <option value="">-- Select Enquiry For --</option>
-                  @for (ef of enquiryOptions(); track ef) {
-                    <option [value]="ef">{{ ef }}</option>
-                  }
-                </select>
+                <label for="source">SOURCE</label>
+                <input id="source" name="source" type="text" [(ngModel)]="sourceName" placeholder="e.g. Website, Referral" />
+              </div>
+
+              <div class="field-item" style="grid-column: 1 / -1;">
+                <label>ENQUIRY FOR</label>
+                <app-dropdown-select
+                  type="enquiry_for"
+                  [multiSelect]="true"
+                  placeholder="-- Select Enquiry For --"
+                  [selectedItems]="selectedEnquiryItems"
+                  (selectionChange)="onEnquirySelectionChange($event)"
+                  (dropdownClose)="loadCustomFieldsForEnquiries($event)"
+                />
               </div>
             </div>
+            }
           </section>
 
           <section class="section-card">
-            <div class="section-banner">
+            <div
+              class="section-banner"
+              style="cursor: pointer;"
+              (click)="addressOpen.set(!addressOpen())"
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                 <circle cx="12" cy="10" r="3" />
               </svg>
               <h2>Address</h2>
+              <span style="margin-left: auto;">{{ addressOpen() ? '▾' : '▸' }}</span>
             </div>
 
-            <div class="fields-grid">
+            @if (addressOpen()) {
+              <div class="fields-grid">
               <div class="field-item full-span">
                 <label for="address">ADDRESS</label>
                 <textarea
@@ -157,7 +182,136 @@ import { LeadService } from '../lead.service';
                 ></textarea>
               </div>
             </div>
+            }
           </section>
+
+          @if (customFieldSections().length > 0) {
+            <section class="section-card">
+              <div
+                class="section-banner"
+                style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;"
+                (click)="customFieldsOpen.set(!customFieldsOpen())"
+              >
+                <span>Custom Fields</span>
+                <span>{{ customFieldsOpen() ? '▾' : '▸' }}</span>
+              </div>
+
+              @if (customFieldsOpen()) {
+                <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px;">
+                  @for (sec of customFieldSections(); track sec.sectionId) {
+                    <div
+                      style="border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; padding: 12px;"
+                    >
+                      <div
+                        style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600;"
+                        (click)="toggleSection(sec.sectionId)"
+                      >
+                        <span>{{ sec.sectionName }}</span>
+                        <span>{{ isSectionOpen(sec.sectionId) ? '▾' : '▸' }}</span>
+                      </div>
+
+                      @if (isSectionOpen(sec.sectionId)) {
+                        <div class="fields-grid" style="margin-top: 12px;">
+                          @for (cf of sec.fields; track cf.fieldId) {
+                            <div class="field-item">
+                              <label>
+                                {{ cf.fieldLabel }}
+                                @if (cf.isRequired) { <span style="color: #dc2626;">*</span> }
+                              </label>
+                              @switch (cf.fieldType) {
+                                @case ('textarea') {
+                                  <textarea
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                    rows="2"
+                                  ></textarea>
+                                }
+                                @case ('number') {
+                                  <input
+                                    type="number"
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                  />
+                                }
+                                @case ('date') {
+                                  <input
+                                    type="date"
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                  />
+                                }
+                                @case ('dropdown') {
+                                  <select
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                  >
+                                    <option value="">-- Select --</option>
+                                    @for (opt of cf.options; track opt.optionId) {
+                                      <option [value]="opt.optionLabel">{{ opt.optionLabel }}</option>
+                                    }
+                                  </select>
+                                }
+                                @case ('multiselect') {
+                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
+                                    @for (opt of cf.options; track opt.optionId) {
+                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
+                                        <input
+                                          type="checkbox"
+                                          [checked]="isMultiOptionSelected(cf.fieldName, opt.optionLabel)"
+                                          (change)="toggleMultiOption(cf.fieldName, opt.optionLabel)"
+                                        />
+                                        {{ opt.optionLabel }}
+                                      </label>
+                                    }
+                                  </div>
+                                }
+                                @case ('checkbox') {
+                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
+                                    @for (opt of cf.options; track opt.optionId) {
+                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
+                                        <input
+                                          type="checkbox"
+                                          [checked]="isMultiOptionSelected(cf.fieldName, opt.optionLabel)"
+                                          (change)="toggleMultiOption(cf.fieldName, opt.optionLabel)"
+                                        />
+                                        {{ opt.optionLabel }}
+                                      </label>
+                                    }
+                                  </div>
+                                }
+                                @case ('radio') {
+                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
+                                    @for (opt of cf.options; track opt.optionId) {
+                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
+                                        <input
+                                          type="radio"
+                                          [name]="'cf_' + cf.fieldName"
+                                          [value]="opt.optionLabel"
+                                          [(ngModel)]="customFieldValues[cf.fieldName]"
+                                        />
+                                        {{ opt.optionLabel }}
+                                      </label>
+                                    }
+                                  </div>
+                                }
+                                @default {
+                                  <input
+                                    type="text"
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                  />
+                                }
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          }
 
           <section class="section-card">
             <div class="section-banner">
@@ -170,7 +324,8 @@ import { LeadService } from '../lead.service';
               <h2>Additional Details</h2>
             </div>
 
-            <div class="fields-grid">
+            @if (basicDetailsOpen()) {
+              <div class="fields-grid">
               <div class="field-item">
                 <label for="company_name">COMPANY NAME</label>
                 <input
@@ -239,7 +394,136 @@ import { LeadService } from '../lead.service';
                 ></textarea>
               </div>
             </div>
+            }
           </section>
+
+          @if (customFieldSections().length > 0) {
+            <section class="section-card">
+              <div
+                class="section-banner"
+                style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;"
+                (click)="customFieldsOpen.set(!customFieldsOpen())"
+              >
+                <span>Custom Fields</span>
+                <span>{{ customFieldsOpen() ? '▾' : '▸' }}</span>
+              </div>
+
+              @if (customFieldsOpen()) {
+                <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px;">
+                  @for (sec of customFieldSections(); track sec.sectionId) {
+                    <div
+                      style="border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; padding: 12px;"
+                    >
+                      <div
+                        style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600;"
+                        (click)="toggleSection(sec.sectionId)"
+                      >
+                        <span>{{ sec.sectionName }}</span>
+                        <span>{{ isSectionOpen(sec.sectionId) ? '▾' : '▸' }}</span>
+                      </div>
+
+                      @if (isSectionOpen(sec.sectionId)) {
+                        <div class="fields-grid" style="margin-top: 12px;">
+                          @for (cf of sec.fields; track cf.fieldId) {
+                            <div class="field-item">
+                              <label>
+                                {{ cf.fieldLabel }}
+                                @if (cf.isRequired) { <span style="color: #dc2626;">*</span> }
+                              </label>
+                              @switch (cf.fieldType) {
+                                @case ('textarea') {
+                                  <textarea
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                    rows="2"
+                                  ></textarea>
+                                }
+                                @case ('number') {
+                                  <input
+                                    type="number"
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                  />
+                                }
+                                @case ('date') {
+                                  <input
+                                    type="date"
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                  />
+                                }
+                                @case ('dropdown') {
+                                  <select
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                  >
+                                    <option value="">-- Select --</option>
+                                    @for (opt of cf.options; track opt.optionId) {
+                                      <option [value]="opt.optionLabel">{{ opt.optionLabel }}</option>
+                                    }
+                                  </select>
+                                }
+                                @case ('multiselect') {
+                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
+                                    @for (opt of cf.options; track opt.optionId) {
+                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
+                                        <input
+                                          type="checkbox"
+                                          [checked]="isMultiOptionSelected(cf.fieldName, opt.optionLabel)"
+                                          (change)="toggleMultiOption(cf.fieldName, opt.optionLabel)"
+                                        />
+                                        {{ opt.optionLabel }}
+                                      </label>
+                                    }
+                                  </div>
+                                }
+                                @case ('checkbox') {
+                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
+                                    @for (opt of cf.options; track opt.optionId) {
+                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
+                                        <input
+                                          type="checkbox"
+                                          [checked]="isMultiOptionSelected(cf.fieldName, opt.optionLabel)"
+                                          (change)="toggleMultiOption(cf.fieldName, opt.optionLabel)"
+                                        />
+                                        {{ opt.optionLabel }}
+                                      </label>
+                                    }
+                                  </div>
+                                }
+                                @case ('radio') {
+                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
+                                    @for (opt of cf.options; track opt.optionId) {
+                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
+                                        <input
+                                          type="radio"
+                                          [name]="'cf_' + cf.fieldName"
+                                          [value]="opt.optionLabel"
+                                          [(ngModel)]="customFieldValues[cf.fieldName]"
+                                        />
+                                        {{ opt.optionLabel }}
+                                      </label>
+                                    }
+                                  </div>
+                                }
+                                @default {
+                                  <input
+                                    type="text"
+                                    [name]="'cf_' + cf.fieldName"
+                                    [(ngModel)]="customFieldValues[cf.fieldName]"
+                                  />
+                                }
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+          }
 
           <section class="section-card">
             <div class="section-banner">
@@ -560,8 +844,79 @@ export class AddLeadComponent implements OnInit {
   assignedToName = '';
   companyName = '';
   branchName = '';
+  private readonly api = inject(ApiService);
   departmentName = '';
+  sourceName = '';
   enquiryForName = '';
+  selectedEnquiryItems: DropdownOption[] = [];
+  readonly customFieldSections = signal<any[]>([]);
+  readonly customFieldsOpen = signal(true);
+  readonly basicDetailsOpen = signal(true);
+  readonly addressOpen = signal(true);
+  readonly additionalDetailsOpen = signal(true);
+  readonly collapsedSections = signal<Set<number>>(new Set());
+  customFieldValues: Record<string, any> = {};
+
+  toggleSection(sectionId: number): void {
+    const next = new Set(this.collapsedSections());
+    if (next.has(sectionId)) {
+      next.delete(sectionId);
+    } else {
+      next.add(sectionId);
+    }
+    this.collapsedSections.set(next);
+  }
+
+  isSectionOpen(sectionId: number): boolean {
+    return !this.collapsedSections().has(sectionId);
+  }
+
+  isMultiOptionSelected(fieldName: string, optionLabel: string): boolean {
+    const raw = this.customFieldValues[fieldName];
+    const arr = Array.isArray(raw)
+      ? raw
+      : typeof raw === 'string' && raw
+        ? raw.split(',').map((s) => s.trim())
+        : [];
+    return arr.includes(optionLabel);
+  }
+
+  toggleMultiOption(fieldName: string, optionLabel: string): void {
+    const raw = this.customFieldValues[fieldName];
+    const arr: string[] = Array.isArray(raw)
+      ? [...raw]
+      : typeof raw === 'string' && raw
+        ? raw.split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+    const idx = arr.indexOf(optionLabel);
+    if (idx >= 0) {
+      arr.splice(idx, 1);
+    } else {
+      arr.push(optionLabel);
+    }
+    this.customFieldValues[fieldName] = arr.join(', ');
+  }
+
+  onEnquirySelectionChange(items: DropdownOption[]): void {
+    this.selectedEnquiryItems = items;
+    this.enquiryForName = items.map((i) => i.label).join(', ');
+  }
+
+  loadCustomFieldsForEnquiries(items: DropdownOption[]): void {
+    const ids = items.map((i) => i.id).filter(Boolean);
+    if (ids.length === 0) {
+      this.customFieldSections.set([]);
+      return;
+    }
+    const isCreate = !this.isEditMode();
+    this.api
+      .get<{ success: boolean; data: any[] }>(
+        `/shared/leads/custom-fields?efIds=${ids.join(',')}&isCreate=${isCreate ? 1 : 0}`
+      )
+      .subscribe({
+        next: (res) => this.customFieldSections.set(res?.data ?? []),
+      });
+  }
   statusName: LeadStatus = '';
   followUpDate = '';
   lossReason = '';

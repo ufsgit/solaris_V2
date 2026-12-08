@@ -3,6 +3,7 @@ const {
   getCalendarLeads,
   getLeadById,
   getLeadOptions,
+  getCustomFieldsByEnquiries,
   createLead,
   updateLead,
   deleteLead,
@@ -315,10 +316,29 @@ async function removeLead(req, res) {
   }
 }
 
+async function listCustomFieldsByEnquiries(req, res) {
+  try {
+    const raw = typeof req.query?.efIds === 'string' ? req.query.efIds : '';
+    const efIds = raw
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => Number.isInteger(n) && n > 0);
+
+    const isCreate = req.query?.isCreate === '1' || req.query?.isCreate === 'true';
+
+    const data = await getCustomFieldsByEnquiries(efIds, isCreate);
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    console.error('Error fetching custom fields by enquiries:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to load custom fields.' });
+  }
+}
+
 module.exports = {
   listLeads,
   listCalendarLeads,
   listLeadOptions,
+  listCustomFieldsByEnquiries,
   getLead,
   addLead,
   editLead,

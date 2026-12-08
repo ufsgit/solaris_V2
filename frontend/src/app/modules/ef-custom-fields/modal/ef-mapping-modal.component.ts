@@ -1,0 +1,177 @@
+import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  DropdownOption,
+  DropdownSelectComponent,
+} from '../../../shared/components/dropdown-select/dropdown-select.component';
+
+@Component({
+  selector: 'app-ef-mapping-modal',
+  standalone: true,
+  imports: [CommonModule, FormsModule, DropdownSelectComponent],
+  template: `
+    @if (open) {
+      <div class="efcf-modal-backdrop" (click)="close.emit()">
+        <div class="efcf-modal" (click)="$event.stopPropagation()">
+          <div class="efcf-modal-head">
+            <h3>{{ mapping ? 'Edit Mapping' : 'Assign Custom Field' }}</h3>
+            <button type="button" class="efcf-close-btn" (click)="close.emit()">✕</button>
+          </div>
+
+          <form class="efcf-modal-body" (ngSubmit)="onSubmit()">
+            <div class="efcf-field">
+              <span>Enquiry For</span>
+              <app-dropdown-select
+                type="enquiry_for"
+                [multiSelect]="false"
+                placeholder="-- Select Enquiry For --"
+                [selectedItems]="selectedEf"
+                (selectionChange)="selectedEf = $event"
+              />
+            </div>
+
+            <label class="efcf-field">
+              <span>Custom Field</span>
+              <select [(ngModel)]="selectedFieldId" name="selectedFieldId" required>
+                <option [ngValue]="null">-- Select Custom Field --</option>
+                @for (f of allFields; track f.fieldId) {
+                  <option [ngValue]="f.fieldId">
+                    {{ f.fieldLabel }} ({{ f.fieldName }})
+                  </option>
+                }
+              </select>
+            </label>
+
+            <div class="efcf-modal-actions">
+              <button type="button" (click)="close.emit()">Cancel</button>
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="saving || !selectedEf.length || !selectedFieldId"
+              >
+                {{ mapping ? 'Update' : 'Assign' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+  `,
+  styles: [
+    `
+      .efcf-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        padding: 16px;
+      }
+      .efcf-modal {
+        width: 100%;
+        max-width: 480px;
+        background: var(--surface-card, #ffffff);
+        border: 1px solid var(--border-subtle, #e2e8f0);
+        border-radius: 14px;
+        padding: 20px;
+        box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+      }
+      .efcf-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      .efcf-modal-head h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+      .efcf-close-btn {
+        border: none;
+        background: transparent;
+        font-size: 1rem;
+        cursor: pointer;
+        padding: 4px 8px;
+      }
+      .efcf-modal-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .efcf-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 0.86rem;
+        font-weight: 500;
+      }
+      .efcf-field select {
+        height: 40px;
+        padding: 0 12px;
+        border: 1px solid var(--border-subtle, #dbe2ea);
+        border-radius: 9px;
+        background: var(--surface-card, #ffffff);
+        color: inherit;
+      }
+      .efcf-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      button {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle, #dbe2ea);
+        background: var(--surface-card, #ffffff);
+        color: inherit;
+        font-size: 0.86rem;
+        cursor: pointer;
+      }
+      .btn-primary {
+        background: var(--accent, #2563eb);
+        border-color: var(--accent, #2563eb);
+        color: #ffffff;
+      }
+    `,
+  ],
+})
+export class EfMappingModalComponent implements OnChanges {
+  @Input() open = false;
+  @Input() saving = false;
+  @Input() allFields: any[] = [];
+  @Input() mapping: { efCustomFieldId: number; efId: number; efName: string; fieldId: number } | null = null;
+
+  @Output() readonly close = new EventEmitter<void>();
+  @Output() readonly save = new EventEmitter<{ efId: number; efName: string; fieldId: number }>();
+
+  selectedEf: DropdownOption[] = [];
+  selectedFieldId: number | null = null;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['open'] && !changes['mapping']) return;
+
+    if (this.mapping) {
+      this.selectedEf = [{ id: this.mapping.efId, label: this.mapping.efName }];
+      this.selectedFieldId = this.mapping.fieldId;
+    } else {
+      this.selectedEf = [];
+      this.selectedFieldId = null;
+    }
+  }
+
+  onSubmit(): void {
+    const ef = this.selectedEf[0];
+    if (!ef || !this.selectedFieldId) return;
+    this.save.emit({
+      efId: ef.id,
+      efName: ef.label,
+      fieldId: this.selectedFieldId,
+    });
+  }
+}
+

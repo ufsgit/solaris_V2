@@ -98,10 +98,12 @@ import {
                 <input type="checkbox" [(ngModel)]="isDuplicateCheck" name="isDuplicateCheck" />
                 Duplicate Check
               </label>
-              <label class="cf-check">
-                <input type="checkbox" [(ngModel)]="isIndexed" name="isIndexed" />
-                Search Optimized
-              </label>
+              @if (fieldType !== 'textarea') {
+                <label class="cf-check">
+                  <input type="checkbox" [(ngModel)]="isIndexed" name="isIndexed" />
+                  Search Optimized
+                </label>
+              }
               <label class="cf-check">
                 <input type="checkbox" [(ngModel)]="showInLead" name="showInLead" />
                 Show in Create New Lead
@@ -372,7 +374,7 @@ export class FieldModalComponent implements OnChanges {
       sortOrder: this.sortOrder === null ? 0 : Number(this.sortOrder) || 0,
       isRequired: this.isRequired,
       isDuplicateCheck: this.isDuplicateCheck,
-      isIndexed: this.isIndexed,
+      isIndexed: this.fieldType === 'textarea' ? false : this.isIndexed,
       showInLead: this.showInLead,
       isActive: this.isActive,
       options,
