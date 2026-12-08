@@ -154,6 +154,42 @@ export class AuthService {
           // Branding is optional; keep fallback UI if unavailable
         },
       });
+
+    this.http
+      .get<{
+        success: boolean;
+        data?: {
+          primaryColor?: string;
+          primaryHover?: string;
+          primarySoft?: string;
+          primaryBorder?: string;
+          navbarBg?: string;
+          navbarText?: string;
+        } | null;
+      }>(`${apiBase}/shared/companyconfig/app-config`)
+      .subscribe({
+        next: (res) => {
+          const cfg = res?.data;
+          if (!cfg) return;
+          const root = document.documentElement.style;
+          if (cfg.primaryColor) {
+            const grad = `linear-gradient(135deg, ${cfg.primaryColor}, ${cfg.primaryHover || cfg.primaryColor})`;
+            root.setProperty('--accent', cfg.primaryColor);
+            root.setProperty('--color-primary', cfg.primaryColor);
+            root.setProperty('--color-auth-accent', cfg.primaryColor);
+            root.setProperty('--color-auth-gradient', grad);
+            root.setProperty('--color-auth-panel-gradient', grad);
+          }
+          if (cfg.primaryHover) root.setProperty('--color-primary-hover', cfg.primaryHover);
+          if (cfg.primarySoft) root.setProperty('--color-primary-soft', cfg.primarySoft);
+          if (cfg.primaryBorder) root.setProperty('--color-primary-border', cfg.primaryBorder);
+          if (cfg.navbarBg) root.setProperty('--color-navbar-bg', cfg.navbarBg);
+          if (cfg.navbarText) root.setProperty('--color-navbar-text', cfg.navbarText);
+        },
+        error: () => {
+          // Theme config is optional; keep default CSS tokens
+        },
+      });
   }
 
   login(payload: LoginPayload): Observable<{ data: LoginResponse; message?: string }> {

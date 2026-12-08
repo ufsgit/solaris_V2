@@ -26,7 +26,7 @@
     flex-wrap: wrap;
     padding: 18px 28px;
     background: linear-gradient(180deg, #ffffff 0%, #f8fafd 100%);
-    border-top: 3px solid #1951fc;
+    border-top: 3px solid var(--accent, #1951fc);
     border-bottom: 1px solid #e2e8f0;
   }
 
@@ -51,7 +51,7 @@
     padding: 4px 12px;
     border-radius: 999px;
     background: #e8eeff;
-    color: #0b2cb1;
+    color: var(--color-primary-hover, #0b2cb1);
     font-size: 13px;
     font-weight: 700;
     line-height: 1.2;
@@ -65,7 +65,7 @@
     padding: 12px 24px;
     border-radius: 999px;
     border: none;
-    background: linear-gradient(90deg, #03195b, #0b2cb1 35%, #1951fc 70%, #3781fc);
+    background: linear-gradient(90deg, #03195b, var(--color-primary-hover, #0b2cb1) 35%, var(--accent, #1951fc) 70%, var(--color-primary, #3781fc));
     box-shadow: 0 6px 18px rgba(25, 81, 252, 0.3);
     color: #ffffff;
     font-size: 14px;
@@ -177,7 +177,7 @@
     }
 
     &.active {
-      background: linear-gradient(90deg, #03195b, #0b2cb1 45%, #1951fc);
+      background: linear-gradient(90deg, #03195b, var(--color-primary-hover, #0b2cb1) 45%, var(--accent, #1951fc));
       color: #ffffff;
       box-shadow: 0 4px 12px rgba(25, 81, 252, 0.25);
 
@@ -226,7 +226,7 @@
 
       &:focus {
         background: #f7faff;
-        border-color: #1951fc;
+        border-color: var(--accent, #1951fc);
         box-shadow: 0 0 0 3px rgba(25, 81, 252, 0.14);
       }
     }
@@ -273,7 +273,7 @@
 
     &:focus {
       background: #f7faff;
-      border-color: #1951fc;
+      border-color: var(--accent, #1951fc);
     }
   }
 
@@ -386,11 +386,11 @@
   }
 
   .avatar-admin {
-    background: linear-gradient(135deg, #03195b, #0b2cb1);
+    background: linear-gradient(135deg, #03195b, var(--color-primary-hover, #0b2cb1));
   }
 
   .avatar-manager {
-    background: linear-gradient(135deg, #1951fc, #3781fc);
+    background: linear-gradient(135deg, var(--accent, #1951fc), var(--color-primary, #3781fc));
   }
 
   .avatar-operator {
@@ -434,7 +434,7 @@
 
   .role-manager {
     background: #eff6ff;
-    color: #1951fc;
+    color: var(--accent, #1951fc);
   }
 
   .role-operator {
@@ -476,7 +476,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid #1951fc;
+      outline: 2px solid var(--accent, #1951fc);
       outline-offset: 2px;
     }
   }
@@ -552,19 +552,19 @@
     }
 
     &.perm {
-      color: #0b2cb1;
+      color: var(--color-primary-hover, #0b2cb1);
       border-color: #dbeafe;
       background: #f5f8ff;
 
       &:hover {
-        border-color: #1951fc;
+        border-color: var(--accent, #1951fc);
         background: #e8eeff;
       }
     }
 
     &.edit:hover {
-      border-color: #1951fc;
-      color: #1951fc;
+      border-color: var(--accent, #1951fc);
+      color: var(--accent, #1951fc);
       background: #eff6ff;
     }
 
@@ -608,7 +608,7 @@
     height: 48px;
     border-radius: 16px;
     background: #eff6ff;
-    color: #1951fc;
+    color: var(--accent, #1951fc);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -669,7 +669,7 @@
       outline: none;
 
       &:focus {
-        border-color: #1951fc;
+        border-color: var(--accent, #1951fc);
         box-shadow: 0 0 0 3px rgba(25, 81, 252, 0.14);
       }
     }
@@ -702,13 +702,13 @@
     }
 
     &:hover:not(:disabled):not(.active) {
-      border-color: #1951fc;
-      color: #1951fc;
+      border-color: var(--accent, #1951fc);
+      color: var(--accent, #1951fc);
       background: #f5f8ff;
     }
 
     &.active {
-      background: linear-gradient(90deg, #03195b, #0b2cb1 45%, #1951fc);
+      background: linear-gradient(90deg, #03195b, var(--color-primary-hover, #0b2cb1) 45%, var(--accent, #1951fc));
       border-color: transparent;
       color: #ffffff;
       box-shadow: 0 4px 12px rgba(25, 81, 252, 0.28);
@@ -823,8 +823,8 @@
 
     &:hover {
       background: #eff6ff;
-      border-color: #1951fc;
-      color: #1951fc;
+      border-color: var(--accent, #1951fc);
+      color: var(--accent, #1951fc);
     }
   }
 
@@ -874,7 +874,7 @@
     height: 17px;
     padding: 0 !important;
     margin: 0;
-    accent-color: #1951fc;
+    accent-color: var(--accent, #1951fc);
     cursor: pointer;
     flex-shrink: 0;
   }
@@ -968,7 +968,7 @@
 
       &:focus {
         background: #f7faff;
-        border-color: #1951fc;
+        border-color: var(--accent, #1951fc);
         box-shadow: 0 0 0 3px rgba(25, 81, 252, 0.14);
       }
     }
@@ -1039,7 +1039,7 @@
   .matrix-checkbox {
     width: 18px;
     height: 18px;
-    accent-color: #1951fc;
+    accent-color: var(--accent, #1951fc);
     cursor: pointer;
     border-radius: 5px;
   }
@@ -1058,17 +1058,17 @@
 
     &:hover {
       .module-text strong {
-        color: #1951fc;
+        color: var(--accent, #1951fc);
       }
 
       .module-grid-icon {
         background: #dbeafe;
-        color: #1951fc;
+        color: var(--accent, #1951fc);
       }
     }
 
     &:focus-visible {
-      outline: 2px solid #1951fc;
+      outline: 2px solid var(--accent, #1951fc);
       outline-offset: 2px;
     }
   }
@@ -1078,7 +1078,7 @@
     height: 30px;
     border-radius: 9px;
     background: #eff6ff;
-    color: #0b2cb1;
+    color: var(--color-primary-hover, #0b2cb1);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1137,7 +1137,7 @@
     transition: border-color 0.16s, background-color 0.16s;
 
     &:hover {
-      border-color: #1951fc;
+      border-color: var(--accent, #1951fc);
       background: #eff6ff;
     }
   }
@@ -1161,7 +1161,7 @@
 
   .modal-header {
     padding: 22px 26px;
-    background: linear-gradient(135deg, #03195b, #0b2cb1 60%, #1951fc);
+    background: linear-gradient(135deg, #03195b, var(--color-primary-hover, #0b2cb1) 60%, var(--accent, #1951fc));
     color: #ffffff;
     display: flex;
     align-items: flex-start;
@@ -1224,7 +1224,7 @@
 
       &:focus {
         background: #f7faff;
-        border-color: #1951fc;
+        border-color: var(--accent, #1951fc);
       }
 
       &.input-invalid {
@@ -1274,12 +1274,12 @@
     }
 
     &:hover {
-      color: #1951fc;
+      color: var(--accent, #1951fc);
       background: rgba(25, 81, 252, 0.08);
     }
 
     &:focus-visible {
-      outline: 2px solid #1951fc;
+      outline: 2px solid var(--accent, #1951fc);
       outline-offset: 1px;
     }
   }
@@ -1303,11 +1303,11 @@
     transition: background-color 0.2s ease;
 
     &.is-active {
-      background: linear-gradient(90deg, #0b2cb1, #1951fc);
+      background: linear-gradient(90deg, var(--color-primary-hover, #0b2cb1), var(--accent, #1951fc));
     }
 
     &:focus-visible {
-      outline: 2px solid #1951fc;
+      outline: 2px solid var(--accent, #1951fc);
       outline-offset: 2px;
     }
   }
@@ -1359,7 +1359,7 @@
     transition: background-color 0.2s ease;
 
     &.is-active {
-      background: linear-gradient(90deg, #0b2cb1, #1951fc);
+      background: linear-gradient(90deg, var(--color-primary-hover, #0b2cb1), var(--accent, #1951fc));
     }
 
     &:disabled {
@@ -1368,7 +1368,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid #1951fc;
+      outline: 2px solid var(--accent, #1951fc);
       outline-offset: 2px;
     }
   }
@@ -1428,7 +1428,7 @@
     transition: all 0.15s;
 
     &.selected {
-      border-color: #1951fc;
+      border-color: var(--accent, #1951fc);
       background: #eff6ff;
       color: #03195b;
     }
@@ -1468,7 +1468,7 @@
     input {
       width: 16px;
       height: 16px;
-      accent-color: #1951fc;
+      accent-color: var(--accent, #1951fc);
     }
   }
 
@@ -1533,7 +1533,7 @@
     }
 
     &.is-activate {
-      background: linear-gradient(135deg, #0b2cb1, #1951fc);
+      background: linear-gradient(135deg, var(--color-primary-hover, #0b2cb1), var(--accent, #1951fc));
       color: #ffffff;
       box-shadow: 0 8px 18px rgba(25, 81, 252, 0.28);
     }
@@ -1668,7 +1668,7 @@
     }
 
     &.active {
-      background: linear-gradient(90deg, #0b2cb1, #1951fc);
+      background: linear-gradient(90deg, var(--color-primary-hover, #0b2cb1), var(--accent, #1951fc));
       border-color: transparent;
       color: #ffffff;
     }
