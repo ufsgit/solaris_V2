@@ -16,6 +16,7 @@ import {
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 import { UserManagementService } from '../../services/user-management.service';
+import { DropdownComponent } from '../../shared/components/dropdown/dropdown.component';
 import { LoaderComponent } from '../../shared/components/loader/loader.component';
 
 interface UserFormModel {
@@ -37,7 +38,7 @@ interface UserFormModel {
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent],
+  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent, DropdownComponent],
   templateUrl: './user-management.component.html',
   styleUrl: './user-management.component.scss',
 })

@@ -68,18 +68,15 @@
         />
       </div>
 
-      <select
-        class="cb-select"
-        [ngModel]="channelFilter()"
-        (ngModelChange)="channelFilter.set($event)"
-        aria-label="Filter by channel"
-      >
-        <option value="all">All Channels</option>
-        <option value="whatsapp">WhatsApp</option>
-        <option value="facebook">Facebook</option>
-        <option value="instagram">Instagram</option>
-        <option value="website">Website Widget</option>
-      </select>
+      <app-dropdown
+        [options]="channelOptions"
+        [value]="channelFilter()"
+        allOptionLabel="All Channels"
+        allOptionValue="all"
+        searchPlaceholder="Search channel..."
+        ariaLabel="Filter by channel"
+        (valueChange)="channelFilter.set($any($event))"
+      />
     </div>
 
     <div class="cb-toolbar-right">

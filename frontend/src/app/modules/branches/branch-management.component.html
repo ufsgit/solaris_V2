@@ -75,17 +75,15 @@
             }
           </div>
 
-          <select
-            class="status-select"
-            [ngModel]="selectedCompany()"
-            (ngModelChange)="onCompanyFilterChange($event)"
-            aria-label="Filter by company"
-          >
-            <option value="All">All Companies</option>
-            @for (company of companies(); track company.id) {
-              <option [value]="company.id">{{ company.name }}</option>
-            }
-          </select>
+          <app-dropdown
+            [options]="companyFilterOptions()"
+            [value]="selectedCompany()"
+            allOptionLabel="All Companies"
+            allOptionValue="All"
+            searchPlaceholder="Search company..."
+            ariaLabel="Filter by company"
+            (valueChange)="onCompanyFilterChange($any($event))"
+          />
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
+import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -26,7 +27,7 @@ interface StatusFormModel {
 @Component({
   selector: 'app-status',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent],
   templateUrl: './status.component.html',
   styleUrl: './status.component.scss',
 })
@@ -38,6 +39,13 @@ export class StatusComponent implements OnInit {
   readonly viewTypes = signal<StatusLookupOption[]>([]);
   readonly statusTypes = signal<StatusLookupOption[]>([]);
   readonly departments = signal<StatusLookupOption[]>([]);
+
+  readonly viewTypeOptions = computed<DropdownOption[]>(() =>
+    this.viewTypes().map((vt) => ({ label: vt.name, value: vt.id }))
+  );
+  readonly statusTypeOptions = computed<DropdownOption[]>(() =>
+    this.statusTypes().map((st) => ({ label: st.name, value: st.id }))
+  );
 
   readonly loading = signal(false);
   readonly saving = signal(false);

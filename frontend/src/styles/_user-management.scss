@@ -132,7 +132,7 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    background: #ffffff;
+    background: var(--color-surface);
     border: none;
     border-radius: 0;
     box-shadow: none;
@@ -141,8 +141,8 @@
 
   .toolbar-top {
     padding: 16px 28px;
-    border-bottom: 1px solid #e2e8f0;
-    background: #ffffff;
+    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -281,41 +281,61 @@
     width: 100%;
     flex: 1;
     overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-hover) transparent;
   }
 
   .users-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     min-width: 920px;
+    font-variant-numeric: tabular-nums;
 
     th,
     td {
-      padding: 15px 20px;
+      padding: 9px 16px;
       text-align: center;
-      border-bottom: 1px solid #edf2f7;
+      border-bottom: 1px solid var(--color-border);
       vertical-align: middle;
+      transition: background-color 0.18s ease, color 0.18s ease;
     }
 
     th {
-      background: #f4f7fc;
-      font-size: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 10px 16px;
+      background: var(--color-table-header);
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #475569;
-      border-bottom: 1px solid #e2e8f0;
+      letter-spacing: 0.06em;
+      color: var(--color-text-muted);
+      border-bottom: 1px solid var(--color-border);
+      white-space: nowrap;
+    }
+
+    td {
+      font-size: 13px;
+      color: var(--color-text-secondary);
     }
 
     td:first-child {
       text-align: left;
-      padding-left: 28px;
+      padding-left: 22px;
     }
 
     tbody tr {
-      transition: background-color 0.15s;
+      background: var(--color-surface);
 
-      &:hover {
-        background: #f7faff;
+      &:last-child td {
+        border-bottom: none;
+      }
+
+      &:hover td {
+        background: var(--color-surface-subtle);
+        color: var(--color-text);
       }
     }
   }
@@ -333,9 +353,10 @@
     text-transform: inherit;
     letter-spacing: inherit;
     cursor: pointer;
+    transition: color 0.16s ease;
 
     &:hover {
-      color: #03195b;
+      color: var(--color-primary);
     }
   }
 
@@ -347,21 +368,21 @@
   .user-cell {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
   .avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13.5px;
+    font-size: 11.5px;
     font-weight: 700;
     color: #ffffff;
     flex-shrink: 0;
-    box-shadow: 0 4px 10px rgba(3, 25, 91, 0.14);
+    box-shadow: 0 2px 6px rgba(3, 25, 91, 0.12);
   }
 
   .avatar-admin {

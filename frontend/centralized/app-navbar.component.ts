@@ -112,6 +112,18 @@ export interface AppNavItem {
       <div class="nav-right">
         <ng-content select="[navbar-actions]" />
 
+        <button
+          type="button"
+          class="nav-add-lead-btn"
+          (click)="navigateToAddLead()"
+          title="Add New Lead"
+        >
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
+          </svg>
+          <span>Add Lead</span>
+        </button>
+
         <app-theme-toggle />
 
         <div class="nav-user-pill">
@@ -127,6 +139,43 @@ export interface AppNavItem {
     </header>
   `,
   styles: [`
+    .nav-add-lead-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border: none;
+      border-radius: var(--radius-pill, 9999px);
+      background: var(--color-primary, #2563eb);
+      color: var(--color-on-primary, #ffffff);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 10px var(--color-primary-ring, rgba(37, 99, 235, 0.25));
+      transition:
+        background-color 0.18s ease,
+        transform 0.16s ease,
+        box-shadow 0.18s ease;
+    }
+
+    .nav-add-lead-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .nav-add-lead-btn:hover {
+      background: var(--color-primary-hover, #1d4ed8);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px var(--color-primary-ring, rgba(37, 99, 235, 0.35));
+    }
+
+    .nav-add-lead-btn:active {
+      transform: translateY(0);
+    }
+
     .nav-dropdown {
       position: relative;
       perspective: 900px;
@@ -363,6 +412,11 @@ export class AppNavbarComponent {
     if (item.route) {
       void this.router.navigate([item.route]);
     }
+  }
+
+  navigateToAddLead(): void {
+    this.openDropdownId = null;
+    void this.router.navigate(['/leads/add']);
   }
 
   logout(): void {

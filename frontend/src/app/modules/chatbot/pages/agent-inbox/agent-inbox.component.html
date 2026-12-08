@@ -42,18 +42,15 @@
             (keyup.enter)="onFilterChanged()"
           />
         </div>
-        <select
-          class="cb-select cb-select-sm"
-          [ngModel]="channelFilter()"
-          (ngModelChange)="channelFilter.set($event); onFilterChanged()"
-          aria-label="Filter channel"
-        >
-          <option value="all">All</option>
-          <option value="whatsapp">WhatsApp</option>
-          <option value="facebook">Facebook</option>
-          <option value="instagram">Instagram</option>
-          <option value="website">Website</option>
-        </select>
+        <app-dropdown
+          [options]="channelOptions"
+          [value]="channelFilter()"
+          allOptionLabel="All"
+          allOptionValue="all"
+          searchPlaceholder="Search channel..."
+          ariaLabel="Filter channel"
+          (valueChange)="channelFilter.set($any($event)); onFilterChanged()"
+        />
       </div>
     </div>
 

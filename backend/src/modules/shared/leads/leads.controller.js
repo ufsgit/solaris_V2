@@ -1,5 +1,6 @@
 const {
   getLeads,
+  getCalendarLeads,
   getLeadById,
   getLeadOptions,
   createLead,
@@ -103,6 +104,36 @@ async function listLeads(req, res) {
     return res.status(500).json({
       success: false,
       message: 'Failed to load leads.',
+    });
+  }
+}
+
+async function listCalendarLeads(req, res) {
+  try {
+    const year = parseOptionalPositiveInt(req.query?.year);
+    const month = parseOptionalPositiveInt(req.query?.month);
+    const search = typeof req.query?.search === 'string' ? req.query.search.trim() : '';
+    const status = typeof req.query?.status === 'string' ? req.query.status.trim() : '';
+    const priority = typeof req.query?.priority === 'string' ? req.query.priority.trim() : '';
+
+    const items = await getCalendarLeads({
+      year,
+      month,
+      search,
+      status,
+      priority,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Calendar leads loaded successfully.',
+      data: items,
+    });
+  } catch (error) {
+    console.error('Error fetching calendar leads:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load calendar leads.',
     });
   }
 }
@@ -286,6 +317,7 @@ async function removeLead(req, res) {
 
 module.exports = {
   listLeads,
+  listCalendarLeads,
   listLeadOptions,
   getLead,
   addLead,

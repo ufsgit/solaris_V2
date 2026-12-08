@@ -22,58 +22,87 @@ export interface TableColumn {
           <app-loader [overlay]="true" size="md" [label]="loadingText"></app-loader>
         }
 
-        <table class="data-table">
-          <thead>
-            <tr>
-              @for (col of columns; track col.key) {
-                <th>{{ col.label }}</th>
-              }
-              @if (actionsTemplate) {
-                <th>Actions</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @if (!loading && rows.length === 0) {
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
               <tr>
-                <td
-                  [attr.colspan]="(columns.length || 1) + (actionsTemplate ? 1 : 0)"
-                  class="empty-cell"
-                >
-                  {{ emptyText }}
-                </td>
+                @for (col of columns; track col.key) {
+                  <th>{{ col.label }}</th>
+                }
+                @if (actionsTemplate) {
+                  <th class="actions-header">Actions</th>
+                }
               </tr>
-            } @else {
-              @for (row of rows; track $index) {
-                <tr>
-                  @for (col of columns; track col.key) {
-                    <td>{{ row[col.key] }}</td>
-                  }
-                  @if (actionsTemplate) {
-                    <td class="actions-cell">
-                      <ng-container
-                        *ngTemplateOutlet="actionsTemplate; context: { $implicit: row }"
-                      ></ng-container>
-                    </td>
-                  }
+            </thead>
+            <tbody>
+              @if (!loading && rows.length === 0) {
+                <tr class="empty-row">
+                  <td
+                    [attr.colspan]="(columns.length || 1) + (actionsTemplate ? 1 : 0)"
+                    class="empty-cell"
+                  >
+                    <div class="empty-state">
+                      <span class="empty-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-2.586a1 1 0 0 0-.707.293l-2.414 2.414a1 1 0 0 1-.707.293h-3.172a1 1 0 0 1-.707-.293l-2.414-2.414A1 1 0 0 0 6.586 13H4"
+                          />
+                        </svg>
+                      </span>
+                      <span class="empty-text">{{ emptyText }}</span>
+                    </div>
+                  </td>
                 </tr>
+              } @else {
+                @for (row of rows; track row['id'] ?? $index) {
+                  <tr class="data-row">
+                    @for (col of columns; track col.key) {
+                      <td>{{ row[col.key] }}</td>
+                    }
+                    @if (actionsTemplate) {
+                      <td class="actions-cell">
+                        <ng-container
+                          *ngTemplateOutlet="actionsTemplate; context: { $implicit: row }"
+                        ></ng-container>
+                      </td>
+                    }
+                  </tr>
+                }
               }
-            }
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       @if (showPagination) {
         <div class="table-pagination">
-          <span>Showing {{ showingStart }}–{{ showingEnd }} of {{ total }}</span>
+          <span class="pagination-summary">
+            Showing <strong>{{ showingStart }}–{{ showingEnd }}</strong> of <strong>{{ total }}</strong>
+          </span>
           <div class="pagination-controls">
-            <button type="button" [disabled]="page <= 1" (click)="pageChange.emit(1)">«</button>
-            <button type="button" [disabled]="page <= 1" (click)="pageChange.emit(page - 1)">
+            <button
+              type="button"
+              class="page-btn"
+              aria-label="First page"
+              [disabled]="page <= 1"
+              (click)="pageChange.emit(1)"
+            >
+              «
+            </button>
+            <button
+              type="button"
+              class="page-btn"
+              [disabled]="page <= 1"
+              (click)="pageChange.emit(page - 1)"
+            >
               Previous
             </button>
             @for (p of pageNumbers; track p) {
               <button
                 type="button"
+                class="page-btn page-num"
                 [class.active-page]="p === page"
                 (click)="pageChange.emit(p)"
               >
@@ -82,6 +111,7 @@ export interface TableColumn {
             }
             <button
               type="button"
+              class="page-btn"
               [disabled]="page >= totalPages"
               (click)="pageChange.emit(page + 1)"
             >
@@ -89,6 +119,8 @@ export interface TableColumn {
             </button>
             <button
               type="button"
+              class="page-btn"
+              aria-label="Last page"
               [disabled]="page >= totalPages"
               (click)="pageChange.emit(totalPages)"
             >
@@ -101,79 +133,199 @@ export interface TableColumn {
   `,
   styles: [
     `
+      .table-wrapper {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+        transition: box-shadow 0.24s ease, border-color 0.24s ease;
+      }
+
+      .table-toolbar {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--color-border);
+        background: var(--color-surface);
+      }
+
+      .table-toolbar:empty {
+        display: none;
+      }
+
       .table-container {
         position: relative;
-        min-height: 140px;
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-md);
-        overflow: hidden;
+        min-height: 160px;
         background: var(--color-surface);
+      }
+
+      .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-border-hover) transparent;
       }
 
       .data-table {
         width: 100%;
-        border-collapse: collapse;
-        font-size: 0.9rem;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 0.875rem;
+        color: var(--color-text);
+        font-variant-numeric: tabular-nums;
       }
 
-      th,
-      td {
-        padding: 0.75rem 1rem;
+      thead th {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        padding: 0.825rem 1.15rem;
+        text-align: left;
+        background: var(--color-table-header);
+        border-bottom: 1px solid var(--color-border);
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--color-text-muted);
+        white-space: nowrap;
+      }
+
+      thead th.actions-header {
+        text-align: right;
+      }
+
+      tbody td {
+        padding: 0.9rem 1.15rem;
         text-align: left;
         border-bottom: 1px solid var(--color-border);
-      }
-
-      th {
-        background: var(--color-table-header);
-        font-weight: 600;
         color: var(--color-text-secondary);
+        vertical-align: middle;
+        transition: background-color 0.18s ease, color 0.18s ease;
       }
 
-      .empty-cell {
-        text-align: center;
-        color: var(--color-text-muted);
-        padding: 2rem 1rem;
-      }
-      .table-pagination {
-        position: sticky;
-        bottom: 0;
-        z-index: 25;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-top: 14px;
-        padding: 12px 16px;
-        background: var(--color-surface, #ffffff);
-        border-top: 1px solid var(--color-border, #e2e8f0);
-        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
-        font-size: 0.88rem;
+      tbody tr.data-row:last-child td {
+        border-bottom: none;
       }
 
-      .pagination-controls,
+      tbody tr.data-row:hover td {
+        background: var(--color-surface-subtle);
+        color: var(--color-text);
+      }
+
       .actions-cell {
         display: flex;
         align-items: center;
+        justify-content: flex-end;
         gap: 6px;
+        white-space: nowrap;
       }
 
-      .pagination-controls button {
-        padding: 6px 11px;
-        border-radius: 8px;
-        border: 1px solid var(--border-subtle, #dbe2ea);
-        background: var(--surface-card, #ffffff);
-        color: inherit;
+      .empty-row td.empty-cell {
+        border-bottom: none;
+        padding: 3rem 1.5rem;
+        text-align: center;
+      }
+
+      .empty-state {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .empty-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: var(--radius-pill);
+        background: var(--color-surface-muted);
+        color: var(--color-text-faint);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .empty-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .empty-text {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--color-text-muted);
+      }
+
+      .table-pagination {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 18px;
+        background: var(--color-surface-subtle);
+        border-top: 1px solid var(--color-border);
+        font-size: 0.82rem;
+        color: var(--color-text-muted);
+      }
+
+      .pagination-summary strong {
+        color: var(--color-text);
+        font-weight: 600;
+      }
+
+      .pagination-controls {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .page-btn {
+        min-width: 32px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+        background: var(--color-surface);
+        color: var(--color-text-secondary);
+        font-size: 0.8rem;
+        font-weight: 500;
         cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          background-color 0.16s ease,
+          border-color 0.16s ease,
+          color 0.16s ease,
+          transform 0.14s ease,
+          box-shadow 0.16s ease;
       }
 
-      .pagination-controls button.active-page {
-        background: var(--accent, #2563eb);
-        border-color: var(--accent, #2563eb);
-        color: #ffffff;
+      .page-btn:hover:not(:disabled):not(.active-page) {
+        background: var(--color-surface-muted);
+        border-color: var(--color-border-hover);
+        color: var(--color-text);
+        transform: translateY(-1px);
       }
 
-      .pagination-controls button:disabled {
-        opacity: 0.5;
+      .page-btn.active-page {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: var(--color-on-primary);
+        font-weight: 600;
+        box-shadow: 0 2px 8px var(--color-primary-ring);
+      }
+
+      .page-btn.active-page:hover {
+        background: var(--color-primary-hover);
+        border-color: var(--color-primary-hover);
+      }
+
+      .page-btn:disabled {
+        opacity: 0.45;
         cursor: not-allowed;
       }
     `,

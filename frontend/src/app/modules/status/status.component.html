@@ -48,29 +48,25 @@
             }
           </div>
 
-          <select
-            class="status-select"
-            [ngModel]="selectedViewInId()"
-            (ngModelChange)="selectedViewInId.set($event)"
-            aria-label="Filter by View In"
-          >
-            <option value="All">All Views</option>
-            @for (vt of viewTypes(); track vt.id) {
-              <option [ngValue]="vt.id">{{ vt.name }}</option>
-            }
-          </select>
+          <app-dropdown
+            [options]="viewTypeOptions()"
+            [value]="selectedViewInId()"
+            allOptionLabel="All Views"
+            allOptionValue="All"
+            searchPlaceholder="Search view..."
+            ariaLabel="Filter by View In"
+            (valueChange)="selectedViewInId.set($any($event))"
+          />
 
-          <select
-            class="status-select"
-            [ngModel]="selectedStatusTypeId()"
-            (ngModelChange)="selectedStatusTypeId.set($event)"
-            aria-label="Filter by Status Type"
-          >
-            <option value="All">All Types</option>
-            @for (st of statusTypes(); track st.id) {
-              <option [ngValue]="st.id">{{ st.name }}</option>
-            }
-          </select>
+          <app-dropdown
+            [options]="statusTypeOptions()"
+            [value]="selectedStatusTypeId()"
+            allOptionLabel="All Types"
+            allOptionValue="All"
+            searchPlaceholder="Search type..."
+            ariaLabel="Filter by Status Type"
+            (valueChange)="selectedStatusTypeId.set($any($event))"
+          />
         </div>
       </div>
 

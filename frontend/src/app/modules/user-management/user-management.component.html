@@ -69,29 +69,25 @@
             }
           </div>
 
-          <select
-            class="status-select"
-            [ngModel]="selectedBranch()"
-            (ngModelChange)="onBranchChange($event)"
-            aria-label="Filter by branch"
-          >
-            <option value="All">All Branches</option>
-            @for (branch of branches(); track branch) {
-              <option [value]="branch">{{ branch }}</option>
-            }
-          </select>
+          <app-dropdown
+            [options]="branches()"
+            [value]="selectedBranch()"
+            allOptionLabel="All Branches"
+            allOptionValue="All"
+            searchPlaceholder="Search branch..."
+            ariaLabel="Filter by branch"
+            (valueChange)="onBranchChange($any($event))"
+          />
 
-          <select
-            class="status-select"
-            [ngModel]="selectedStatus()"
-            (ngModelChange)="onStatusChange($event)"
-            aria-label="Filter by account status"
-          >
-            <option value="All">All Statuses</option>
-            @for (status of statuses; track status) {
-              <option [value]="status">{{ status }}</option>
-            }
-          </select>
+          <app-dropdown
+            [options]="statuses"
+            [value]="selectedStatus()"
+            allOptionLabel="All Statuses"
+            allOptionValue="All"
+            searchPlaceholder="Search status..."
+            ariaLabel="Filter by account status"
+            (valueChange)="onStatusChange($any($event))"
+          />
         </div>
       </div>
 
@@ -103,17 +99,11 @@
               <th>
                 <button type="button" class="sort-btn" (click)="toggleSort('fullName')">
                   <span>User</span>
-                  <span class="sort-indicator">
-                    {{ sortField() === 'fullName' ? (sortAsc() ? '↑' : '↓') : '↕' }}
-                  </span>
                 </button>
               </th>
               <th>
                 <button type="button" class="sort-btn" (click)="toggleSort('role')">
                   <span>Role</span>
-                  <span class="sort-indicator">
-                    {{ sortField() === 'role' ? (sortAsc() ? '↑' : '↓') : '↕' }}
-                  </span>
                 </button>
               </th>
               <th>Department</th>
@@ -168,7 +158,6 @@
                       </div>
                       <div class="user-meta">
                         <span class="user-name">{{ user.fullName }}</span>
-                        <span class="user-sub">{{ '@' + user.username }} · {{ user.email }}</span>
                       </div>
                     </div>
                   </td>

@@ -24,10 +24,14 @@ export interface Lead {
   departmentName: string;
   enquiryForName: string;
   enquiryFor: string;
+  statusId?: number;
   statusName: LeadStatus;
+  statusTypeId?: number;
   statusTypeName: string;
+  priorityId?: number;
   priorityName: LeadPriority;
   priority: LeadPriority;
+  color?: string;
   followUpDate: string;
   lossReason: string;
   isFollow: boolean;

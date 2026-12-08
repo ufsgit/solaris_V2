@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
+import { DropdownComponent, DropdownOption } from '../../../../shared/components/dropdown/dropdown.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import {
   ChatChannel,
@@ -23,11 +24,17 @@ interface TestMessage {
 @Component({
   selector: 'app-bot-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, DropdownComponent],
   templateUrl: './bot-list.component.html',
   styleUrl: './bot-list.component.scss',
 })
 export class BotListComponent implements OnInit {
+  readonly channelOptions: DropdownOption[] = [
+    { label: 'WhatsApp', value: 'whatsapp' },
+    { label: 'Facebook', value: 'facebook' },
+    { label: 'Instagram', value: 'instagram' },
+    { label: 'Website Widget', value: 'website' },
+  ];
   private readonly chatbotApi = inject(ChatbotApiService);
   private readonly alertService = inject(AlertService);
   private readonly authService = inject(AuthService);

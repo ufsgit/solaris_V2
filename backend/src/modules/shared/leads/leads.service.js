@@ -152,23 +152,12 @@ async function resolveStatusMeta(statusName) {
   };
 }
 
-/**
- * Shared parameterized paginated query helper for Web (full) and Mobile (summary) lead lists.
- */
-async function queryPaginatedLeads({
-  page = 1,
-  limit = 10,
+function buildLeadFilterConditions({
   search = '',
   status = '',
   priority = '',
   assignedTo = null,
-  columns = '*',
-  mapper = mapLeadRow,
 } = {}) {
-  const safePage = Math.max(1, Number(page) || 1);
-  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
-  const offset = (safePage - 1) * safeLimit;
-
   const conditions = ['is_deleted = 0'];
   const params = [];
 
@@ -198,6 +187,33 @@ async function queryPaginatedLeads({
     conditions.push('assigned_to = ?');
     params.push(assignedId);
   }
+
+  return { conditions, params };
+}
+
+/**
+ * Shared parameterized paginated query helper for Web (full) and Mobile (summary) lead lists.
+ */
+async function queryPaginatedLeads({
+  page = 1,
+  limit = 10,
+  search = '',
+  status = '',
+  priority = '',
+  assignedTo = null,
+  columns = '*',
+  mapper = mapLeadRow,
+} = {}) {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+  const offset = (safePage - 1) * safeLimit;
+
+  const { conditions, params } = buildLeadFilterConditions({
+    search,
+    status,
+    priority,
+    assignedTo,
+  });
 
   const whereClause = conditions.join(' AND ');
 
@@ -237,6 +253,50 @@ async function getLeads(filters = {}) {
     columns: '*',
     mapper: mapLeadRow,
   });
+}
+
+/**
+ * GET all leads for a given calendar month (COALESCE(follow_up_date, created_at)).
+ */
+async function getCalendarLeads({
+  year,
+  month,
+  search = '',
+  status = '',
+  priority = '',
+  assignedTo = null,
+} = {}) {
+  const now = new Date();
+  const safeYear = Number.isInteger(Number(year)) && Number(year) >= 1970 ? Number(year) : now.getFullYear();
+  const rawMonth = Number(month);
+  const safeMonth = Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const startDate = `${safeYear}-${pad(safeMonth)}-01 00:00:00`;
+  const nextYear = safeMonth === 12 ? safeYear + 1 : safeYear;
+  const nextMonth = safeMonth === 12 ? 1 : safeMonth + 1;
+  const endDate = `${nextYear}-${pad(nextMonth)}-01 00:00:00`;
+
+  const { conditions, params } = buildLeadFilterConditions({
+    search,
+    status,
+    priority,
+    assignedTo,
+  });
+
+  conditions.push('COALESCE(follow_up_date, created_at) >= ?');
+  conditions.push('COALESCE(follow_up_date, created_at) < ?');
+  params.push(startDate, endDate);
+
+  const [rows] = await pool.query(
+    `SELECT *
+     FROM leads
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY COALESCE(follow_up_date, created_at) ASC, lead_id DESC`,
+    params
+  );
+
+  return rows.map(mapLeadRow);
 }
 
 /**
@@ -582,6 +642,7 @@ async function deleteLead(leadId) {
 
 module.exports = {
   getLeads,
+  getCalendarLeads,
   getMobileLeads,
   getLeadById,
   getLeadOptions,

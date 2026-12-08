@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription, finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
+import { DropdownComponent, DropdownOption } from '../../../../shared/components/dropdown/dropdown.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { ChatbotSocketService } from '../../services/chatbot-socket.service';
 import {
@@ -29,7 +30,7 @@ import {
 @Component({
   selector: 'app-agent-inbox',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DropdownComponent],
   templateUrl: './agent-inbox.component.html',
   styleUrl: './agent-inbox.component.scss',
 })
@@ -40,6 +41,13 @@ export class AgentInboxComponent implements OnInit, OnDestroy {
   private readonly alertService = inject(AlertService);
 
   @ViewChild('threadScroll') threadScroll?: ElementRef<HTMLDivElement>;
+
+  readonly channelOptions: DropdownOption[] = [
+    { label: 'WhatsApp', value: 'whatsapp' },
+    { label: 'Facebook', value: 'facebook' },
+    { label: 'Instagram', value: 'instagram' },
+    { label: 'Website', value: 'website' },
+  ];
 
   private readonly subs = new Subscription();
 

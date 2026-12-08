@@ -1,5 +1,6 @@
-const { listLeads } = require('../../shared/leads/leads.controller');
+const { listLeads, listCalendarLeads } = require('../../shared/leads/leads.controller');
 
 module.exports = {
   listLeads,
+  listCalendarLeads,
 };
