@@ -10,7 +10,6 @@ import {
 } from '../../models/status.model';
 import { AlertService } from '../../services/alert.service';
 import { StatusService } from '../../services/status.service';
-import { LoaderComponent } from '../../shared/components/loader/loader.component';
 
 interface StatusFormModel {
   statusName: string;
@@ -27,7 +26,7 @@ interface StatusFormModel {
 @Component({
   selector: 'app-status',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent],
   templateUrl: './status.component.html',
   styleUrl: './status.component.scss',
 })

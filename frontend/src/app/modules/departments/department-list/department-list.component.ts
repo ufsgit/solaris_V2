@@ -11,7 +11,6 @@ import {
 } from '../../../models/department.model';
 import { AlertService } from '../../../services/alert.service';
 import { DepartmentService } from '../../../services/department.service';
-import { LoaderComponent } from '../../../shared/components/loader/loader.component';
 import { AddDepartmentModalComponent } from '../add-department-modal/add-department-modal.component';
 
 @Component({
@@ -20,7 +19,6 @@ import { AddDepartmentModalComponent } from '../add-department-modal/add-departm
   imports: [
     CommonModule,
     FormsModule,
-    LoaderComponent,
     AppNavbarComponent,
     AddDepartmentModalComponent,
   ],

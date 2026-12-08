@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  ElementRef,
   EventEmitter,
+  HostListener,
   Input,
   Output,
   computed,
@@ -44,33 +46,53 @@ export interface AppNavItem {
           <nav class="nav-links" aria-label="Primary navigation">
             @for (item of navItems; track item.id) {
               @if (item.children?.length) {
-                <div class="nav-dropdown" style="position: relative;">
+                <div class="nav-dropdown">
                   <button
                     type="button"
-                    class="nav-link-btn"
+                    class="nav-link-btn nav-dropdown-trigger"
                     [class.active]="isItemActive(item) || openDropdownId === item.id"
-                    (click)="toggleDropdown(item.id)"
+                    [attr.aria-expanded]="openDropdownId === item.id"
+                    aria-haspopup="menu"
+                    (click)="toggleDropdown(item.id, $event)"
                   >
-                    {{ item.label }} ▾
-                  </button>
-                  @if (openDropdownId === item.id) {
-                    <div
-                      class="nav-dropdown-menu"
-                      style="position: absolute; top: calc(100% + 6px); left: 0; min-width: 190px; background: var(--surface-card, #fff); border: 1px solid var(--border-subtle, #e2e8f0); border-radius: 10px; padding: 6px; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12); z-index: 50; display: flex; flex-direction: column; gap: 2px;"
+                    <span>{{ item.label }}</span>
+                    <svg
+                      class="nav-dropdown-chevron"
+                      [class.rotated]="openDropdownId === item.id"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                      aria-hidden="true"
                     >
-                      @for (child of item.children; track child.id) {
-                        <button
-                          type="button"
-                          class="nav-link-btn"
-                          style="text-align: left; width: 100%; justify-content: flex-start;"
-                          [class.active]="activeId === child.id"
-                          (click)="onSelect(child); openDropdownId = null"
-                        >
-                          {{ child.label }}
-                        </button>
-                      }
-                    </div>
-                  }
+                      <path
+                        fill-rule="evenodd"
+                        d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+                        clip-rule="evenodd"
+                      />
+                    </svg>
+                  </button>
+                  <div
+                    class="nav-dropdown-menu"
+                    [class.open]="openDropdownId === item.id"
+                    role="menu"
+                    [attr.aria-hidden]="openDropdownId !== item.id"
+                  >
+                    @for (child of item.children; track child.id; let idx = $index) {
+                      <button
+                        type="button"
+                        class="nav-dropdown-item"
+                        role="menuitem"
+                        [style.--item-index]="idx"
+                        [class.active]="activeId === child.id"
+                        [attr.tabindex]="openDropdownId === item.id ? 0 : -1"
+                        (click)="onSelect(child)"
+                      >
+                        <span class="nav-dropdown-item-label">{{ child.label }}</span>
+                        @if (activeId === child.id) {
+                          <span class="nav-dropdown-active-dot" aria-hidden="true"></span>
+                        }
+                      </button>
+                    }
+                  </div>
                 </div>
               } @else {
                 <button
@@ -104,10 +126,170 @@ export interface AppNavItem {
       </div>
     </header>
   `,
+  styles: [`
+    .nav-dropdown {
+      position: relative;
+      perspective: 900px;
+    }
+
+    .nav-dropdown-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .nav-dropdown-chevron {
+      width: 14px;
+      height: 14px;
+      opacity: 0.7;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+      transform-origin: center;
+    }
+
+    .nav-dropdown-chevron.rotated {
+      transform: rotate(180deg);
+      opacity: 1;
+    }
+
+    .nav-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      left: 0;
+      min-width: 220px;
+      background: var(--color-surface, #ffffff);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--color-border, #e2e8f0);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow:
+        0 20px 40px -10px rgba(15, 23, 42, 0.18),
+        0 4px 14px -2px rgba(15, 23, 42, 0.06);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transform-origin: top center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      clip-path: inset(0 0 100% 0 round 14px);
+      transform: rotateX(-16deg) translateY(-10px) scaleY(0.92);
+      transition:
+        opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+        clip-path 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+        visibility 0s linear 0.32s;
+    }
+
+    .nav-dropdown-menu.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      clip-path: inset(0 0 0% 0 round 14px);
+      transform: rotateX(0deg) translateY(0) scaleY(1);
+      transition:
+        opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+        clip-path 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0s;
+    }
+
+    .nav-dropdown-item {
+      position: relative;
+      border: none;
+      background: transparent;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px 8px 15px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--color-tab-text, #475569);
+      text-align: left;
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.96);
+      transition:
+        opacity 0.22s ease,
+        transform 0.22s ease,
+        background-color 0.24s ease,
+        color 0.24s ease;
+    }
+
+    .nav-dropdown-item::before {
+      content: '';
+      position: absolute;
+      left: 5px;
+      top: 50%;
+      width: 3px;
+      height: 55%;
+      border-radius: 999px;
+      background: var(--color-primary, #2563eb);
+      transform: translateY(-50%) scaleY(0);
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    }
+
+    .nav-dropdown-menu.open .nav-dropdown-item {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition:
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1) calc(80ms + var(--item-index, 0) * 45ms),
+        transform 0.44s cubic-bezier(0.34, 1.45, 0.64, 1) calc(80ms + var(--item-index, 0) * 45ms),
+        background-color 0.24s ease,
+        color 0.24s ease;
+    }
+
+    .nav-dropdown-item:hover {
+      background: var(--color-surface-muted, #f1f5f9);
+      color: var(--color-text, #0f172a);
+    }
+
+    .nav-dropdown-item:hover::before,
+    .nav-dropdown-item.active::before {
+      transform: translateY(-50%) scaleY(1);
+      opacity: 1;
+    }
+
+    .nav-dropdown-item-label {
+      transition: color 0.2s ease;
+    }
+
+    .nav-dropdown-item.active {
+      background: var(--color-surface-muted, #f1f5f9);
+      color: var(--color-text, #0f172a);
+      font-weight: 600;
+    }
+
+    .nav-dropdown-active-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--color-primary, #2563eb);
+      box-shadow: 0 0 8px var(--color-primary-glow, rgba(37, 99, 235, 0.45));
+      flex-shrink: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nav-dropdown-chevron,
+      .nav-dropdown-menu,
+      .nav-dropdown-item,
+      .nav-dropdown-item-label {
+        transition: none !important;
+        filter: none !important;
+        transform: none !important;
+      }
+    }
+  `],
 })
 export class AppNavbarComponent {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   @Input() navItems: AppNavItem[] = [
     { id: 'overview', label: 'Dashboard', route: '/dashboard' },
@@ -151,12 +333,27 @@ export class AppNavbarComponent {
     return name.slice(0, 2).toUpperCase();
   });
 
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.openDropdownId) return;
+    const target = event.target as Node | null;
+    if (target && !this.elementRef.nativeElement.contains(target)) {
+      this.openDropdownId = null;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.openDropdownId = null;
+  }
+
   isItemActive(item: AppNavItem): boolean {
     if (this.activeId === item.id) return true;
     return !!item.children?.some((child) => child.id === this.activeId);
   }
 
-  toggleDropdown(id: string): void {
+  toggleDropdown(id: string, event?: MouseEvent): void {
+    event?.stopPropagation();
     this.openDropdownId = this.openDropdownId === id ? null : id;
   }
 
