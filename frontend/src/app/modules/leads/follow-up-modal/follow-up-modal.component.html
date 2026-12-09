@@ -42,86 +42,72 @@
 
       <form class="modal-body" (ngSubmit)="onSave()" novalidate>
         <div class="field-row">
-          <label for="fu-status" class="field-label">STATUS</label>
-          <select
-            id="fu-status"
-            name="statusName"
-            class="field-control"
+          <label class="field-label">STATUS</label>
+          <app-dropdown
+            class="full-width"
+            variant="field"
+            align="left"
+            [options]="statusOptions()"
             [(ngModel)]="statusName"
-          >
-            <option value="">Select Status</option>
-            @if (statusName && !statusOptions().includes(statusName)) {
-              <option [value]="statusName">{{ statusName }}</option>
-            }
-            @for (status of statusOptions(); track status) {
-              <option [value]="status">{{ status }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="field-row">
-          <label for="fu-date" class="field-label">FOLLOW UP</label>
-          <input
-            id="fu-date"
-            name="followUpDate"
-            type="date"
-            class="field-control"
-            [(ngModel)]="followUpDate"
+            name="statusName"
+            placeholder="Select Status"
+            searchPlaceholder="Search status..."
+            ariaLabel="Status"
           />
         </div>
 
         <div class="field-row">
-          <label for="fu-branch" class="field-label">BRANCH</label>
-          <select
-            id="fu-branch"
-            name="branchName"
-            class="field-control"
+          <label class="field-label">FOLLOW UP</label>
+          <app-date-picker
+            name="followUpDate"
+            [(ngModel)]="followUpDate"
+            placeholder="Select follow-up date"
+          />
+        </div>
+
+        <div class="field-row">
+          <label class="field-label">BRANCH</label>
+          <app-dropdown
+            class="full-width"
+            variant="field"
+            align="left"
+            [options]="branchOptions()"
             [(ngModel)]="branchName"
-          >
-            <option value="">Select Branch</option>
-            @if (branchName && !branchOptions().includes(branchName)) {
-              <option [value]="branchName">{{ branchName }}</option>
-            }
-            @for (branch of branchOptions(); track branch) {
-              <option [value]="branch">{{ branch }}</option>
-            }
-          </select>
+            name="branchName"
+            placeholder="Select Branch"
+            searchPlaceholder="Search branch..."
+            ariaLabel="Branch"
+          />
         </div>
 
         <div class="field-row">
-          <label for="fu-department" class="field-label">DEPARTMENT</label>
-          <select
-            id="fu-department"
-            name="departmentName"
-            class="field-control"
+          <label class="field-label">DEPARTMENT</label>
+          <app-dropdown
+            class="full-width"
+            variant="field"
+            align="left"
+            [options]="departmentOptions()"
             [(ngModel)]="departmentName"
-          >
-            <option value="">Select Department</option>
-            @if (departmentName && !departmentOptions().includes(departmentName)) {
-              <option [value]="departmentName">{{ departmentName }}</option>
-            }
-            @for (dept of departmentOptions(); track dept) {
-              <option [value]="dept">{{ dept }}</option>
-            }
-          </select>
+            name="departmentName"
+            placeholder="Select Department"
+            searchPlaceholder="Search department..."
+            ariaLabel="Department"
+          />
         </div>
 
         <div class="field-row">
-          <label for="fu-employee" class="field-label">EMPLOYEE</label>
-          <select
-            id="fu-employee"
-            name="employeeName"
-            class="field-control"
+          <label class="field-label">EMPLOYEE</label>
+          <app-dropdown
+            class="full-width"
+            variant="field"
+            align="left"
+            [options]="assigneeOptions()"
             [(ngModel)]="employeeName"
-          >
-            <option value="">Select Employee</option>
-            @if (employeeName && !assigneeOptions().includes(employeeName)) {
-              <option [value]="employeeName">{{ employeeName }}</option>
-            }
-            @for (emp of assigneeOptions(); track emp) {
-              <option [value]="emp">{{ emp }}</option>
-            }
-          </select>
+            name="employeeName"
+            placeholder="Select Employee"
+            searchPlaceholder="Search employee..."
+            ariaLabel="Employee"
+          />
         </div>
 
         <div class="field-row remark-row">

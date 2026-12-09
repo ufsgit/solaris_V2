@@ -101,3 +101,107 @@
     color: var(--color-text);
   }
 }
+
+/* Compact spacing overrides */
+.um-content {
+  padding-top: 12px !important;
+  gap: 8px !important;
+}
+
+.page-hero {
+  padding: 4px 20px !important;
+  margin-bottom: 0 !important;
+}
+
+.toolbar-top {
+  padding: 10px 20px !important;
+  min-height: 0 !important;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Table-only scrolling & compact rows */
+.um-shell {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.um-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.directory-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  ::ng-deep app-data-table,
+  ::ng-deep .table-wrapper,
+  ::ng-deep .table-container {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  ::ng-deep .table-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  ::ng-deep .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--color-surface-subtle, #f8fafc);
+    padding: 8px 14px;
+  }
+
+  ::ng-deep .data-table tbody td {
+    padding: 7px 14px;
+  }
+}
+
+/* Form-field app-dropdown styling inside Add/Edit Branch modal */
+.form-field ::ng-deep app-dropdown,
+.form-field ::ng-deep .dropdown-root {
+  width: 100%;
+  display: block;
+}
+
+.form-field ::ng-deep .dropdown-trigger {
+  width: 100%;
+  height: 38px;
+  border-radius: 10px;
+  padding: 0 12px;
+  justify-content: space-between;
+  background: var(--color-surface-subtle, #f8fafc);
+  border: 1px solid var(--color-input-border, #e2e8f0);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.form-field ::ng-deep .dropdown-menu {
+  width: 100%;
+  min-width: 100%;
+  z-index: 60;
+}
+
+.form-field ::ng-deep .dropdown-search-input {
+  padding-left: 32px !important;
+}

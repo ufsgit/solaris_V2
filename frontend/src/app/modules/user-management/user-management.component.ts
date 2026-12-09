@@ -16,6 +16,7 @@ import {
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 import { UserManagementService } from '../../services/user-management.service';
+import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { DropdownComponent } from '../../shared/components/dropdown/dropdown.component';
 import { LoaderComponent } from '../../shared/components/loader/loader.component';
 
@@ -38,7 +39,7 @@ interface UserFormModel {
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent, DropdownComponent, DataTableComponent],
   templateUrl: './user-management.component.html',
   styleUrl: './user-management.component.scss',
 })
@@ -634,6 +635,38 @@ export class UserManagementComponent implements OnInit {
       }
       return next;
     });
+  }
+
+  permissionAccessStats(): { granted: number; total: number; percent: number } {
+    const matrix = this.editingMatrix();
+    const total = this.menuModules.length * this.permissionActions.length;
+    if (total === 0) return { granted: 0, total: 0, percent: 0 };
+    let granted = 0;
+    for (const mod of this.menuModules) {
+      for (const action of this.permissionActions) {
+        if (matrix[mod.key]?.[action.key]) {
+          granted++;
+        }
+      }
+    }
+    return {
+      granted,
+      total,
+      percent: Math.round((granted / total) * 100),
+    };
+  }
+
+  applyPermissionPreset(preset: 'readonly' | 'editor' | 'full' | 'clear'): void {
+    const next: MenuPermissionsMap = {};
+    for (const mod of this.menuModules) {
+      next[mod.key] = {
+        view: preset !== 'clear',
+        save: preset === 'editor' || preset === 'full',
+        edit: preset === 'editor' || preset === 'full',
+        delete: preset === 'full',
+      };
+    }
+    this.editingMatrix.set(next);
   }
 
   grantOrRevokeAllPermissions(): void {

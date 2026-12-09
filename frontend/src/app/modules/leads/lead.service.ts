@@ -223,4 +223,16 @@ export class LeadService {
       })
     );
   }
+
+  saveFollowUp(payload: {
+    leadId: number;
+    statusName?: string;
+    followUpDate?: string;
+    branchName?: string;
+    departmentName?: string;
+    assignedToName?: string;
+    remark?: string;
+  }): Observable<Lead> {
+    return this.api.post<ApiResponse<Lead>>('/shared/followup', payload).pipe(map((res) => res.data));
+  }
 }

@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, ContentChild, EventEmitter, Input, Output, TemplateRef } from '@angular/core';
+import {
+  Component,
+  ContentChild,
+  EventEmitter,
+  Input,
+  Output,
+  TemplateRef,
+  ViewEncapsulation,
+} from '@angular/core';
 import { LoaderComponent } from '../loader/loader.component';
 
 export interface TableColumn {
@@ -11,6 +19,7 @@ export interface TableColumn {
   selector: 'app-data-table',
   standalone: true,
   imports: [CommonModule, LoaderComponent],
+  encapsulation: ViewEncapsulation.None,
   template: `
     <div class="table-wrapper">
       <div class="table-toolbar">
@@ -23,56 +32,60 @@ export interface TableColumn {
         }
 
         <div class="table-scroll">
-          <table class="data-table">
-            <thead>
-              <tr>
-                @for (col of columns; track col.key) {
-                  <th>{{ col.label }}</th>
-                }
-                @if (actionsTemplate) {
-                  <th class="actions-header">Actions</th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @if (!loading && rows.length === 0) {
-                <tr class="empty-row">
-                  <td
-                    [attr.colspan]="(columns.length || 1) + (actionsTemplate ? 1 : 0)"
-                    class="empty-cell"
-                  >
-                    <div class="empty-state">
-                      <span class="empty-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-2.586a1 1 0 0 0-.707.293l-2.414 2.414a1 1 0 0 1-.707.293h-3.172a1 1 0 0 1-.707-.293l-2.414-2.414A1 1 0 0 0 6.586 13H4"
-                          />
-                        </svg>
-                      </span>
-                      <span class="empty-text">{{ emptyText }}</span>
-                    </div>
-                  </td>
+          @if (columns.length > 0) {
+            <table class="data-table">
+              <thead>
+                <tr>
+                  @for (col of columns; track col.key) {
+                    <th>{{ col.label }}</th>
+                  }
+                  @if (actionsTemplate) {
+                    <th class="actions-header">Actions</th>
+                  }
                 </tr>
-              } @else {
-                @for (row of rows; track row['id'] ?? $index) {
-                  <tr class="data-row">
-                    @for (col of columns; track col.key) {
-                      <td>{{ row[col.key] }}</td>
-                    }
-                    @if (actionsTemplate) {
-                      <td class="actions-cell">
-                        <ng-container
-                          *ngTemplateOutlet="actionsTemplate; context: { $implicit: row }"
-                        ></ng-container>
-                      </td>
-                    }
+              </thead>
+              <tbody>
+                @if (!loading && rows.length === 0) {
+                  <tr class="empty-row">
+                    <td
+                      [attr.colspan]="(columns.length || 1) + (actionsTemplate ? 1 : 0)"
+                      class="empty-cell"
+                    >
+                      <div class="empty-state">
+                        <span class="empty-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M20 13V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7m16 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5m16 0h-2.586a1 1 0 0 0-.707.293l-2.414 2.414a1 1 0 0 1-.707.293h-3.172a1 1 0 0 1-.707-.293l-2.414-2.414A1 1 0 0 0 6.586 13H4"
+                            />
+                          </svg>
+                        </span>
+                        <span class="empty-text">{{ emptyText }}</span>
+                      </div>
+                    </td>
                   </tr>
+                } @else {
+                  @for (row of rows; track row['id'] ?? $index) {
+                    <tr class="data-row">
+                      @for (col of columns; track col.key) {
+                        <td>{{ row[col.key] }}</td>
+                      }
+                      @if (actionsTemplate) {
+                        <td class="actions-cell">
+                          <ng-container
+                            *ngTemplateOutlet="actionsTemplate; context: { $implicit: row }"
+                          ></ng-container>
+                        </td>
+                      }
+                    </tr>
+                  }
                 }
-              }
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          } @else {
+            <ng-content></ng-content>
+          }
         </div>
       </div>
 

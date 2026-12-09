@@ -1,48 +1,12 @@
 <div class="um-shell">
   <app-navbar activeId="user-management" />
   <main class="um-content">
-    <!-- Page Heading & Primary CTA -->
-    <section class="page-hero">
-      <div class="hero-title-row">
-        <h1>User Management</h1>
-        <span class="user-count-badge">
-          {{ totalUsersCount() }} {{ totalUsersCount() === 1 ? 'user' : 'users' }}
-        </span>
-      </div>
-
-      <div class="hero-actions">
-        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-          </svg>
-          <span>Add New User</span>
-        </button>
-      </div>
-    </section>
-
     <!-- Main Directory Card -->
     <section class="directory-card">
-      <!-- Role Filter Pills & Controls -->
+      <!-- Unified Header & Filter Controls -->
       <div class="toolbar-top">
-        <div class="role-tabs" role="tablist" aria-label="Filter users by role">
-          <button
-            type="button"
-            class="role-tab"
-            [class.active]="selectedRole() === 'All'"
-            (click)="setRoleFilter('All')"
-          >
-            All <span class="tab-count">{{ roleCounts().All }}</span>
-          </button>
-          @for (role of roles; track role) {
-            <button
-              type="button"
-              class="role-tab"
-              [class.active]="selectedRole() === role"
-              (click)="setRoleFilter(role)"
-            >
-              {{ role }} <span class="tab-count">{{ roleCounts()[role] }}</span>
-            </button>
-          }
+        <div class="hero-title-row">
+          <h1 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.025em;">User Management</h1>
         </div>
 
         <div class="filter-controls">
@@ -79,21 +43,20 @@
             (valueChange)="onBranchChange($any($event))"
           />
 
-          <app-dropdown
-            [options]="statuses"
-            [value]="selectedStatus()"
-            allOptionLabel="All Statuses"
-            allOptionValue="All"
-            searchPlaceholder="Search status..."
-            ariaLabel="Filter by account status"
-            (valueChange)="onStatusChange($any($event))"
-          />
+          
+
+          <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+            </svg>
+            <span>Add New User</span>
+          </button>
         </div>
       </div>
 
       <!-- Users Data Table -->
-      <div class="table-wrap">
-        <table class="users-table">
+      <app-data-table>
+        <table class="data-table users-table">
           <thead>
             <tr>
               <th>
@@ -250,7 +213,7 @@
             }
           </tbody>
         </table>
-      </div>
+      </app-data-table>
 
       <!-- Pagination Footer -->
       <div class="table-footer">
@@ -351,14 +314,32 @@
               <p>{{ permUser.fullName }} · {{ permUser.role }} ({{ permUser.department }})</p>
             </div>
           </div>
-          <button
-            type="button"
-            class="modal-close-btn"
-            (click)="closePermissionModal()"
-            aria-label="Close menu permissions modal"
-          >
-            ×
-          </button>
+          <div class="perm-header-right">
+            <div class="perm-access-meter" aria-label="Permission access level">
+              <div class="perm-meter-top">
+                <span>Access Level</span>
+                <strong>{{ permissionAccessStats().percent }}%</strong>
+              </div>
+              <div class="perm-meter-track">
+                <div
+                  class="perm-meter-fill"
+                  [style.width.%]="permissionAccessStats().percent"
+                ></div>
+              </div>
+              <span class="perm-meter-sub">
+                {{ permissionAccessStats().granted }} / {{ permissionAccessStats().total }} grants
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="modal-close-btn"
+              (click)="closePermissionModal()"
+              aria-label="Close menu permissions modal"
+            >
+              ×
+            </button>
+          </div>
         </div>
 
         <div class="perm-search-bar">
@@ -383,6 +364,21 @@
                 ×
               </button>
             }
+          </div>
+
+          <div class="perm-presets" role="group" aria-label="Quick permission presets">
+            <button type="button" class="perm-preset-btn" (click)="applyPermissionPreset('readonly')">
+              Read Only
+            </button>
+            <button type="button" class="perm-preset-btn" (click)="applyPermissionPreset('editor')">
+              Editor
+            </button>
+            <button type="button" class="perm-preset-btn is-primary" (click)="applyPermissionPreset('full')">
+              Full Access
+            </button>
+            <button type="button" class="perm-preset-btn is-danger" (click)="applyPermissionPreset('clear')">
+              Clear
+            </button>
           </div>
         </div>
 
@@ -444,13 +440,18 @@
 
                       @for (action of permissionActions; track action.key) {
                         <td class="perm-col">
-                          <input
-                            type="checkbox"
-                            class="matrix-checkbox"
-                            [checked]="hasMatrixPermission(mod.key, action.key)"
-                            (change)="toggleMatrixPermission(mod.key, action.key)"
+                          <button
+                            type="button"
+                            class="perm-pill-toggle"
+                            [class.active]="hasMatrixPermission(mod.key, action.key)"
+                            [class.is-delete]="action.key === 'delete'"
+                            [attr.aria-pressed]="hasMatrixPermission(mod.key, action.key)"
                             [attr.aria-label]="mod.label + ' ' + action.label"
-                          />
+                            (click)="toggleMatrixPermission(mod.key, action.key)"
+                          >
+                            <span class="perm-pill-dot" aria-hidden="true"></span>
+                            <span>{{ hasMatrixPermission(mod.key, action.key) ? 'On' : 'Off' }}</span>
+                          </button>
                         </td>
                       }
                     </tr>

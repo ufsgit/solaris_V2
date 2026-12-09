@@ -14,13 +14,15 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../services/alert.service';
+import { DatePickerComponent } from '../../../shared/components/date-picker/date-picker.component';
+import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { Lead } from '../lead.model';
 import { LeadService } from '../lead.service';
 
 @Component({
   selector: 'app-follow-up-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DropdownComponent, DatePickerComponent],
   templateUrl: './follow-up-modal.component.html',
   styleUrl: './follow-up-modal.component.scss',
 })
@@ -108,24 +110,14 @@ export class FollowUpModalComponent implements OnChanges {
     this.saving.set(true);
 
     this.leadService
-      .updateLead(current.id, {
-        leadName: current.leadName,
-        countryCode: current.countryCode,
-        phone: current.phone || current.phoneNumber,
-        email: current.email,
-        address: current.address,
-        assignedToName: this.employeeName,
-        userList: current.userList,
-        companyName: current.companyName,
+      .saveFollowUp({
+        leadId: current.id,
+        statusName: this.statusName,
+        followUpDate: formattedDate,
         branchName: this.branchName,
         departmentName: this.departmentName,
-        enquiryForName: current.enquiryForName || current.enquiryFor,
-        statusName: this.statusName,
-        statusTypeName: current.statusTypeName,
-        priorityName: current.priorityName || current.priority,
-        followUpDate: formattedDate,
-        lossReason: this.remark || current.lossReason,
-        isFollow: Boolean(this.followUpDate) || current.isFollow,
+        assignedToName: this.employeeName,
+        remark: this.remark,
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({

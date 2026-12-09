@@ -6,6 +6,7 @@ import {
   AppNavItem,
   AppNavbarComponent,
 } from '../../../../centralized/app-navbar.component';
+import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { AlertService } from '../../services/alert.service';
 import {
   CompaniesService,
@@ -14,6 +15,7 @@ import {
   CompanyGstConfig,
   CompanyProfile,
   CompanySettings,
+  CompanyStats,
   CompanySummary,
 } from '../../services/companies.service';
 
@@ -80,7 +82,7 @@ function emptyFy(): CompanyFinancialYear {
 @Component({
   selector: 'app-company-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent],
   templateUrl: './company-management.component.html',
   styleUrl: './company-management.component.scss',
 })
@@ -98,8 +100,19 @@ export class CompanyManagementComponent implements OnInit {
   readonly companies = signal<CompanySummary[]>([]);
   readonly selectedId = signal<number | null>(null);
   readonly isCreating = signal(false);
+  readonly showForm = signal(false);
   readonly activeTab = signal<ConfigTab>('profile');
   readonly statusFilter = signal<'all' | 'active' | 'inactive'>('all');
+  readonly page = signal(1);
+  readonly limit = signal(10);
+  readonly total = signal(0);
+  readonly totalPages = signal(1);
+  readonly stats = signal<CompanyStats>({
+    totalCount: 0,
+    activeCount: 0,
+    gstCount: 0,
+    fyTotalCount: 0,
+  });
 
   searchQuery = '';
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -111,31 +124,29 @@ export class CompanyManagementComponent implements OnInit {
   fyForm: CompanyFinancialYear = emptyFy();
   editingFyId = signal<number | null>(null);
 
-  readonly totalCount = computed(() => this.companies().length);
-  readonly activeCount = computed(
-    () => this.companies().filter((c) => c.isActive).length
-  );
-  readonly gstCount = computed(
-    () => this.companies().filter((c) => c.gstEnabled || !!c.gstNumber).length
-  );
-  readonly fyTotalCount = computed(() =>
-    this.companies().reduce((acc, c) => acc + c.fyCount, 0)
-  );
+  readonly totalCount = computed(() => this.stats().totalCount);
+  readonly activeCount = computed(() => this.stats().activeCount);
+  readonly gstCount = computed(() => this.stats().gstCount);
+  readonly fyTotalCount = computed(() => this.stats().fyTotalCount);
 
   ngOnInit(): void {
-    this.loadCompanies(true);
+    this.loadCompanies(false);
   }
 
   loadCompanies(autoSelectFirst = false): void {
     this.loading.set(true);
     this.companiesService
-      .list(this.searchQuery, this.statusFilter())
+      .listPaginated(this.searchQuery, this.statusFilter(), this.page(), this.limit())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (list) => {
-          this.companies.set(list);
-          if (autoSelectFirst && list.length > 0 && !this.selectedId() && !this.isCreating()) {
-            this.selectCompany(list[0].companyId);
+        next: (res) => {
+          this.companies.set(res.data);
+          this.total.set(res.pagination.total);
+          this.totalPages.set(res.pagination.totalPages);
+          this.page.set(res.pagination.page);
+          this.stats.set(res.stats);
+          if (autoSelectFirst && res.data.length > 0 && !this.selectedId() && !this.isCreating()) {
+            this.selectCompany(res.data[0].companyId);
           }
         },
         error: () => {},
@@ -144,16 +155,34 @@ export class CompanyManagementComponent implements OnInit {
 
   onSearchChange(): void {
     if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.loadCompanies(), 300);
+    this.searchTimer = setTimeout(() => {
+      this.page.set(1);
+      this.loadCompanies();
+    }, 300);
   }
 
   setStatusFilter(status: 'all' | 'active' | 'inactive'): void {
     if (this.statusFilter() === status) return;
     this.statusFilter.set(status);
+    this.page.set(1);
     this.loadCompanies();
   }
 
+  onPageChange(nextPage: number): void {
+    if (nextPage === this.page() || nextPage < 1 || nextPage > this.totalPages()) return;
+    this.page.set(nextPage);
+    this.loadCompanies();
+  }
+
+  companyInitials(name: string): string {
+    const words = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return 'CO';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+
   startCreate(): void {
+    this.showForm.set(true);
     this.isCreating.set(true);
     this.selectedId.set(null);
     this.activeTab.set('profile');
@@ -165,7 +194,14 @@ export class CompanyManagementComponent implements OnInit {
     this.editingFyId.set(null);
   }
 
+  closeForm(): void {
+    this.showForm.set(false);
+    this.isCreating.set(false);
+    this.selectedId.set(null);
+  }
+
   selectCompany(companyId: number): void {
+    this.showForm.set(true);
     this.isCreating.set(false);
     this.selectedId.set(companyId);
     this.loading.set(true);
@@ -228,8 +264,9 @@ export class CompanyManagementComponent implements OnInit {
         next: (res) => {
           void this.alertService.success(res.message || 'Company removed.');
           this.selectedId.set(null);
+          this.showForm.set(false);
           this.profileForm = emptyProfile();
-          this.loadCompanies(true);
+          this.loadCompanies(false);
         },
         error: () => {},
       });

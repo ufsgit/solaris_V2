@@ -115,6 +115,33 @@ async function listCompanies({ search = '', status = 'all' } = {}) {
   return rows.map(mapCompanySummary);
 }
 
+async function listCompaniesPaginated({ search = '', status = 'all', page = 1, limit = 10 } = {}) {
+  const all = await listCompanies({ search, status });
+  const total = all.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const offset = (safePage - 1) * limit;
+  const data = all.slice(offset, offset + limit);
+
+  const stats = {
+    totalCount: total,
+    activeCount: all.filter((c) => c.isActive).length,
+    gstCount: all.filter((c) => c.gstEnabled || Boolean(c.gstNumber)).length,
+    fyTotalCount: all.reduce((acc, c) => acc + c.fyCount, 0),
+  };
+
+  return {
+    data,
+    pagination: {
+      page: safePage,
+      limit,
+      total,
+      totalPages,
+    },
+    stats,
+  };
+}
+
 async function getCompanyById(companyId) {
   const [results] = await pool.query('CALL company_sp_get(?, NULL, NULL)', [companyId]);
   const companyRows = results[0] || [];
@@ -248,6 +275,7 @@ async function deleteFinancialYear(companyId, fyId) {
 
 module.exports = {
   listCompanies,
+  listCompaniesPaginated,
   getCompanyById,
   upsertCompany,
   deleteCompany,

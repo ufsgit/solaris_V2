@@ -83,6 +83,26 @@ export interface CompanyDetail {
   financialYears: CompanyFinancialYear[];
 }
 
+export interface CompanyPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface CompanyStats {
+  totalCount: number;
+  activeCount: number;
+  gstCount: number;
+  fyTotalCount: number;
+}
+
+export interface PaginatedCompaniesResponse {
+  data: CompanySummary[];
+  pagination: CompanyPagination;
+  stats: CompanyStats;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -99,6 +119,27 @@ export class CompaniesService {
     return this.api
       .get<ApiResponse<CompanySummary[]>>('/web/companies', params)
       .pipe(map((res) => res.data));
+  }
+
+  listPaginated(
+    search = '',
+    status: 'all' | 'active' | 'inactive' = 'all',
+    page = 1,
+    limit = 10
+  ): Observable<PaginatedCompaniesResponse> {
+    const params: Record<string, string> = {
+      status,
+      page: String(page),
+      limit: String(limit),
+    };
+    if (search.trim()) params['search'] = search.trim();
+    return this.api.get<PaginatedCompaniesResponse & { success: boolean }>('/web/companies', params).pipe(
+      map((res) => ({
+        data: res.data,
+        pagination: res.pagination,
+        stats: res.stats,
+      }))
+    );
   }
 
   getById(id: number): Observable<CompanyDetail> {

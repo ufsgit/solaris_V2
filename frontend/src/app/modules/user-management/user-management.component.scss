@@ -1,3 +1,165 @@
 :host {
   display: block;
 }
+
+.perm-header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.perm-access-meter {
+  min-width: 165px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.perm-meter-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.92;
+}
+
+.perm-meter-top strong {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.perm-meter-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+
+.perm-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.perm-meter-sub {
+  font-size: 10px;
+  opacity: 0.85;
+}
+
+.perm-search-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.perm-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.perm-preset-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.perm-preset-btn:hover {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border-hover);
+  transform: translateY(-1px);
+}
+
+.perm-preset-btn.is-primary {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
+}
+
+.perm-preset-btn.is-primary:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.perm-preset-btn.is-danger {
+  color: var(--color-error-text);
+}
+
+.perm-preset-btn.is-danger:hover {
+  background: var(--color-error-soft);
+  border-color: var(--color-error);
+}
+
+.perm-pill-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 58px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.perm-pill-toggle:hover {
+  border-color: var(--color-border-hover);
+  transform: translateY(-1px);
+}
+
+.perm-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-text-faint);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.perm-pill-toggle.active {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
+  box-shadow: 0 2px 8px var(--color-primary-ring);
+}
+
+.perm-pill-toggle.active .perm-pill-dot {
+  background: var(--color-primary);
+  transform: scale(1.2);
+}
+
+.perm-pill-toggle.active.is-delete {
+  background: var(--color-error-soft);
+  border-color: var(--color-error);
+  color: var(--color-error-text);
+  box-shadow: none;
+}
+
+.perm-pill-toggle.active.is-delete .perm-pill-dot {
+  background: var(--color-error);
+}

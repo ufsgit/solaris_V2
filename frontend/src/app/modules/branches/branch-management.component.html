@@ -5,52 +5,12 @@
     <section class="page-hero">
       <div class="hero-title-row">
         <h1>Branch Management</h1>
-        <span class="user-count-badge">
+        <!-- <span class="user-count-badge">
           {{ totalBranchesCount() }} {{ totalBranchesCount() === 1 ? 'branch' : 'branches' }}
-        </span>
+        </span> -->
       </div>
 
       <div class="hero-actions">
-        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-          </svg>
-          <span>Add New Branch</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Main Directory Card -->
-    <section class="directory-card">
-      <!-- Status Filter Pills & Controls -->
-      <div class="toolbar-top">
-        <div class="role-tabs" role="tablist" aria-label="Filter branches by status">
-          <button
-            type="button"
-            class="role-tab"
-            [class.active]="selectedStatus() === 'All'"
-            (click)="setStatusFilter('All')"
-          >
-            All <span class="tab-count">{{ totalBranchesCount() }}</span>
-          </button>
-          <button
-            type="button"
-            class="role-tab"
-            [class.active]="selectedStatus() === 'Active'"
-            (click)="setStatusFilter('Active')"
-          >
-            Active <span class="tab-count">{{ activeBranchesCount() }}</span>
-          </button>
-          <button
-            type="button"
-            class="role-tab"
-            [class.active]="selectedStatus() === 'Inactive'"
-            (click)="setStatusFilter('Inactive')"
-          >
-            Inactive <span class="tab-count">{{ inactiveBranchesCount() }}</span>
-          </button>
-        </div>
-
         <div class="filter-controls">
           <div class="search-field">
             <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -82,31 +42,51 @@
             allOptionValue="All"
             searchPlaceholder="Search company..."
             ariaLabel="Filter by company"
+            (click)="refreshCompanies()"
             (valueChange)="onCompanyFilterChange($any($event))"
           />
         </div>
-      </div>
 
+        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          <span>Add New Branch</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Directory Card -->
+    <section class="directory-card">
       <!-- Branches Data Table -->
-      <div class="table-wrap">
-        <table class="users-table">
+      <app-data-table
+        [loading]="loading()"
+        emptyText="No branches found."
+        [showPagination]="true"
+        [page]="currentPage()"
+        [limit]="pageSize()"
+        [total]="filteredBranches().length"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <table class="data-table">
           <thead>
             <tr>
               <th>
-                <button type="button" class="sort-btn" (click)="toggleSort('branchName')">
+                <!-- <button type="button" class="sort-btn" (click)="toggleSort('branchName')">/ -->
                   <span>Branch</span>
-                  <span class="sort-indicator">
+                  <!-- <span class="sort-indicator">
                     {{ sortField() === 'branchName' ? (sortAsc() ? '↑' : '↓') : '↕' }}
-                  </span>
-                </button>
+                  </span> -->
+                <!-- </button> -->
               </th>
               <th>
-                <button type="button" class="sort-btn" (click)="toggleSort('companyName')">
+                <!-- <button type="button" class="sort-btn" (click)="toggleSort('companyName')"> -->
                   <span>Company</span>
-                  <span class="sort-indicator">
+                  <!-- <span class="sort-indicator">
                     {{ sortField() === 'companyName' ? (sortAsc() ? '↑' : '↓') : '↕' }}
-                  </span>
-                </button>
+                  </span> -->
+                <!-- </button> -->
               </th>
               <th>Contact</th>
               <th>GST / PAN</th>
@@ -247,82 +227,8 @@
             }
           </tbody>
         </table>
-      </div>
+      </app-data-table>
 
-      <!-- Pagination Footer -->
-      <div class="table-footer">
-        <div class="footer-left">
-          <span class="range-label">{{ pageRangeLabel() }}</span>
-          <label class="page-size-control">
-            <span>Rows per page</span>
-            <select
-              [ngModel]="pageSize()"
-              (ngModelChange)="onPageSizeChange($event)"
-              aria-label="Rows per page"
-            >
-              @for (size of pageSizeOptions; track size) {
-                <option [ngValue]="size">{{ size }}</option>
-              }
-            </select>
-          </label>
-        </div>
-
-        <nav class="pagination-controls" aria-label="Branch list pagination">
-          <button
-            type="button"
-            class="page-btn icon-only"
-            [disabled]="currentPage() === 1"
-            (click)="goToPage(1)"
-            title="First page"
-            aria-label="First page"
-          >
-            «
-          </button>
-          <button
-            type="button"
-            class="page-btn"
-            [disabled]="currentPage() === 1"
-            (click)="goToPage(currentPage() - 1)"
-          >
-            ‹ Prev
-          </button>
-
-          @for (item of pageNumbers(); track $index) {
-            @if (item === '...') {
-              <span class="page-ellipsis">…</span>
-            } @else {
-              <button
-                type="button"
-                class="page-btn page-number"
-                [class.active]="item === currentPage()"
-                [attr.aria-current]="item === currentPage() ? 'page' : null"
-                (click)="goToPage(+item)"
-              >
-                {{ item }}
-              </button>
-            }
-          }
-
-          <button
-            type="button"
-            class="page-btn"
-            [disabled]="currentPage() >= totalPages()"
-            (click)="goToPage(currentPage() + 1)"
-          >
-            Next ›
-          </button>
-          <button
-            type="button"
-            class="page-btn icon-only"
-            [disabled]="currentPage() >= totalPages()"
-            (click)="goToPage(totalPages())"
-            title="Last page"
-            aria-label="Last page"
-          >
-            »
-          </button>
-        </nav>
-      </div>
     </section>
   </main>
 
@@ -365,23 +271,22 @@
               }
             </label>
 
-            <label class="form-field">
+            <div class="form-field">
               <span>Company *</span>
-              <select
-                name="companyId"
-                [(ngModel)]="formModel.companyId"
-                [class.input-invalid]="formSubmitted() && !formModel.companyId"
-                required
-              >
-                <option [ngValue]="null" disabled>Select company</option>
-                @for (company of companies(); track company.id) {
-                  <option [ngValue]="company.id">{{ company.name }}</option>
-                }
-              </select>
+              <app-dropdown
+                [options]="companyFilterOptions()"
+                [value]="formModel.companyId ?? ''"
+                allOptionLabel="Select company"
+                allOptionValue=""
+                searchPlaceholder="Search company..."
+                ariaLabel="Select company"
+                (click)="refreshCompanies()"
+                (valueChange)="formModel.companyId = $event ? +$event : null"
+              />
               @if (formSubmitted() && !formModel.companyId) {
                 <span class="field-error">Company is required.</span>
               }
-            </label>
+            </div>
 
             <label class="form-field">
               <span>Contact Person</span>

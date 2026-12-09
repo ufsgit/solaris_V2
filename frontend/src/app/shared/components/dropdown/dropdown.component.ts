@@ -32,6 +32,7 @@ export interface DropdownOption {
   template: `
     <div
       class="shared-dropdown"
+      [class.is-open]="isOpen()"
       [class.is-field]="variant === 'field'"
       [class.is-disabled]="disabled"
     >
@@ -157,6 +158,10 @@ export interface DropdownOption {
         position: relative;
         z-index: 30;
         perspective: 900px;
+      }
+
+      .shared-dropdown.is-open {
+        z-index: 100;
       }
 
       .shared-dropdown.is-field {

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
@@ -7,6 +7,7 @@ import {
   CalendarEventItem,
   CalendarViewComponent,
 } from '../../../shared/components/calendar-view/calendar-view.component';
+import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { FollowUpModalComponent } from '../follow-up-modal/follow-up-modal.component';
 import { Lead, LeadPriority } from '../lead.model';
@@ -23,6 +24,7 @@ import { LeadService } from '../lead.service';
     AppNavbarComponent,
     DropdownComponent,
     CalendarViewComponent,
+    ConfirmModalComponent,
   ],
   template: `
     <div class="um-shell leads-shell">
@@ -179,7 +181,11 @@ import { LeadService } from '../lead.service';
                   </tr>
                 } @else {
                   @for (lead of filteredLeads(); track lead.id) {
-                    <tr class="lead-clickable-row" (click)="openFollowUpModal(lead)">
+                    <tr
+                      class="lead-clickable-row"
+                      [class.row-updated]="recentlyUpdatedLeadId() === lead.id"
+                      (click)="openFollowUpModal(lead)"
+                    >
                       <td (click)="$event.stopPropagation()">
                         <div class="user-cell">
                           <div class="avatar avatar-operator">
@@ -213,9 +219,11 @@ import { LeadService } from '../lead.service';
                           <span
                             class="lead-status-pill"
                             [class.status-updated]="recentlyUpdatedLeadId() === lead.id"
-                            [ngStyle]="getStatusBadgeStyle(lead.color)"
+                            [ngStyle]="getStatusBadgeStyle(previousLeadStatus()?.id === lead.id ? previousLeadStatus()?.color : lead.color)"
                           >
-                            {{ lead.statusName || '—' }}
+                            <span class="lead-status-label">
+                              {{ previousLeadStatus()?.id === lead.id ? (previousLeadStatus()?.statusName || '—') : (lead.statusName || '—') }}
+                            </span>
                           </span>
                           @if (lead.statusTypeName) {
                             <span class="status-type-sub">{{ lead.statusTypeName }}</span>
@@ -243,21 +251,78 @@ import { LeadService } from '../lead.service';
                       </td>
 
                       <td class="actions-cell" (click)="$event.stopPropagation()">
-                        <a
-                          [routerLink]="['/leads', lead.id]"
-                          class="action-icon-btn"
-                          title="View Lead"
-                          aria-label="View Lead"
-                        >
-                          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
-                            <path
-                              fill-rule="evenodd"
-                              d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"
-                              clip-rule="evenodd"
-                            />
-                          </svg>
-                        </a>
+                        <div class="action-menu-wrap" [class.is-open]="openActionLeadId() === lead.id">
+                          <button
+                            type="button"
+                            class="action-icon-btn action-menu-trigger"
+                            [class.open]="openActionLeadId() === lead.id"
+                            [attr.aria-expanded]="openActionLeadId() === lead.id"
+                            aria-haspopup="menu"
+                            aria-label="Lead actions"
+                            (click)="toggleActionMenu(lead.id, $event)"
+                          >
+                            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                              <path d="M10 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM10 8.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM11.5 15.5a1.5 1.5 0 1 0-3 0 1.5 1.5 0 0 0 3 0Z" />
+                            </svg>
+                          </button>
+
+                          <div
+                            class="action-menu-popover"
+                            [class.open]="openActionLeadId() === lead.id"
+                            [class.open-up]="$index >= filteredLeads().length - 3"
+                            role="menu"
+                            [attr.aria-hidden]="openActionLeadId() !== lead.id"
+                          >
+                            <button
+                              type="button"
+                              class="action-menu-item"
+                              role="menuitem"
+                              [style.--item-index]="0"
+                              (click)="viewLeadProfile(lead)"
+                            >
+                              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+                                <path
+                                  fill-rule="evenodd"
+                                  d="M.664 10.59a1.651 1.651 0 0 1 0-1.186A10.004 10.004 0 0 1 10 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0 1 10 17c-4.257 0-7.893-2.66-9.336-6.41ZM14 10a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"
+                                  clip-rule="evenodd"
+                                />
+                              </svg>
+                              <span>Profile</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              class="action-menu-item"
+                              role="menuitem"
+                              [style.--item-index]="1"
+                              (click)="editLead(lead)"
+                            >
+                              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
+                                <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
+                              </svg>
+                              <span>Edit</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              class="action-menu-item is-danger"
+                              role="menuitem"
+                              [style.--item-index]="2"
+                              (click)="requestDeleteLead(lead)"
+                            >
+                              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path
+                                  fill-rule="evenodd"
+                                  d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z"
+                                  clip-rule="evenodd"
+                                />
+                              </svg>
+                              <span>Delete</span>
+                            </button>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   }
@@ -357,6 +422,16 @@ import { LeadService } from '../lead.service';
         (closed)="closeFollowUpModal()"
         (saved)="onFollowUpSaved($event)"
       ></app-follow-up-modal>
+
+      <app-confirm-modal
+        [open]="!!leadPendingDelete()"
+        title="Delete Lead"
+        [message]="'Are you sure you want to delete ' + (leadPendingDelete()?.leadName || 'this lead') + '?'"
+        confirmLabel="Delete"
+        [loading]="deletingLead()"
+        (confirm)="confirmDeleteLead()"
+        (cancel)="cancelDeleteLead()"
+      />
     </div>
   `,
   styles: [
@@ -641,6 +716,7 @@ import { LeadService } from '../lead.service';
       }
 
       .lead-status-pill {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -653,28 +729,97 @@ import { LeadService } from '../lead.service';
         border: 1px solid transparent;
         white-space: nowrap;
         transition:
-          background-color 0.45s ease,
-          color 0.45s ease,
-          border-color 0.45s ease,
-          transform 0.3s ease;
+          background-color 0.8s ease,
+          color 0.8s ease,
+          border-color 0.8s ease,
+          transform 0.4s ease;
+      }
+
+      .lead-status-label {
+        position: relative;
+        z-index: 2;
       }
 
       .lead-status-pill.status-updated {
-        animation: statusColorPulse 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+        position: relative;
+        z-index: 30;
+        background-color: transparent !important;
+        border-color: transparent !important;
       }
 
-      @keyframes statusColorPulse {
+      .lead-status-pill.status-updated .lead-status-label {
+        animation: statusTextSwap 3.8s ease-in-out;
+      }
+
+      @keyframes statusTextSwap {
         0% {
-          transform: scale(0.9);
-          box-shadow: 0 0 0 0 var(--color-primary-ring);
+          opacity: 1;
+          filter: blur(0);
         }
-        50% {
-          transform: scale(1.12);
-          box-shadow: 0 0 0 6px transparent;
+        34% {
+          opacity: 0;
+          filter: blur(3px);
+        }
+        56% {
+          opacity: 0;
+          filter: blur(3px);
+        }
+        90%,
+        100% {
+          opacity: 1;
+          filter: blur(0);
+        }
+      }
+
+      .lead-status-pill.status-updated::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, currentColor 25%, transparent),
+          currentColor,
+          color-mix(in srgb, currentColor 25%, transparent)
+        );
+        opacity: 0.24;
+        z-index: 1;
+        animation: statusColorSlide 3.8s ease-in-out;
+      }
+
+      @keyframes statusColorSlide {
+        0% {
+          transform: translateX(0);
+          opacity: 0.22;
+        }
+        38% {
+          transform: translateX(55vw);
+          opacity: 0;
+        }
+        52% {
+          transform: translateX(-75vw);
+          opacity: 0;
+        }
+        90% {
+          transform: translateX(6px);
+          opacity: 0.22;
         }
         100% {
-          transform: scale(1);
-          box-shadow: 0 0 0 0 transparent;
+          transform: translateX(0);
+          opacity: 0.16;
+        }
+      }
+
+      tr.row-updated td {
+        animation: rowHighlightFade 2.2s ease-out;
+      }
+
+      @keyframes rowHighlightFade {
+        0% {
+          background-color: var(--color-primary-soft);
+        }
+        100% {
+          background-color: transparent;
         }
       }
 
@@ -742,6 +887,132 @@ import { LeadService } from '../lead.service';
         transform: translateY(-1px);
       }
 
+      .action-menu-wrap {
+        position: relative;
+        display: inline-flex;
+        perspective: 900px;
+      }
+
+      .action-menu-wrap.is-open {
+        z-index: 60;
+      }
+
+      .action-menu-trigger.open {
+        background: var(--color-primary-soft);
+        border-color: var(--color-primary-border);
+        color: var(--color-primary);
+        transform: rotate(90deg);
+      }
+
+      .action-menu-popover {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        min-width: 148px;
+        background: var(--color-surface);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--color-border);
+        border-radius: 14px;
+        padding: 5px;
+        box-shadow: var(--shadow-popover);
+        z-index: 80;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        transform-origin: top right;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        clip-path: inset(0 0 100% 0 round 14px);
+        transform: rotateX(-14deg) translateY(-8px) scaleY(0.92);
+        transition:
+          opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+          transform 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+          clip-path 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+          visibility 0s linear 0.24s;
+      }
+
+      .action-menu-popover.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        clip-path: inset(0 0 0% 0 round 14px);
+        transform: rotateX(0deg) translateY(0) scaleY(1);
+        transition:
+          opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+          clip-path 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0s linear 0s;
+      }
+
+      .action-menu-popover.open-up {
+        top: auto;
+        bottom: calc(100% + 6px);
+        transform-origin: bottom right;
+        clip-path: inset(100% 0 0 0 round 14px);
+        transform: rotateX(14deg) translateY(8px) scaleY(0.92);
+      }
+
+      .action-menu-popover.open-up.open {
+        clip-path: inset(0% 0 0 0 round 14px);
+        transform: rotateX(0deg) translateY(0) scaleY(1);
+      }
+
+      .action-menu-item {
+        border: none;
+        background: transparent;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 10px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--color-text-secondary);
+        text-align: left;
+        cursor: pointer;
+        opacity: 0;
+        transform: translateY(-6px) scale(0.96);
+        transition:
+          opacity 0.18s ease,
+          transform 0.18s ease,
+          background-color 0.16s ease,
+          color 0.16s ease;
+      }
+
+      .action-menu-popover.open .action-menu-item {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        transition:
+          opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1) calc(40ms + var(--item-index, 0) * 35ms),
+          transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1) calc(40ms + var(--item-index, 0) * 35ms),
+          background-color 0.16s ease,
+          color 0.16s ease;
+      }
+
+      .action-menu-item svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        opacity: 0.8;
+      }
+
+      .action-menu-item:hover {
+        background: var(--color-surface-muted);
+        color: var(--color-text);
+      }
+
+      .action-menu-item.is-danger {
+        color: var(--color-error-text);
+      }
+
+      .action-menu-item.is-danger:hover {
+        background: var(--color-error-soft);
+        color: var(--color-error);
+      }
+
       @media (max-width: 900px) {
         .leads-main {
           padding: 14px;
@@ -780,6 +1051,10 @@ export class LeadListComponent implements OnInit, OnDestroy {
   readonly followUpModalOpen = signal(false);
   readonly selectedFollowUpLead = signal<Lead | null>(null);
   readonly recentlyUpdatedLeadId = signal<number | null>(null);
+  readonly previousLeadStatus = signal<{ id: number; statusName: string; color?: string } | null>(null);
+  readonly openActionLeadId = signal<number | null>(null);
+  readonly leadPendingDelete = signal<Lead | null>(null);
+  readonly deletingLead = signal(false);
 
   readonly filteredLeads = this.leadService.leads;
   readonly calendarLoading = this.leadService.calendarLoading;
@@ -917,6 +1192,62 @@ export class LeadListComponent implements OnInit, OnDestroy {
     this.fetchLeads();
   }
 
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.openActionLeadId() !== null) {
+      this.openActionLeadId.set(null);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.openActionLeadId.set(null);
+  }
+
+  toggleActionMenu(leadId: number, event: MouseEvent): void {
+    event.stopPropagation();
+    this.openActionLeadId.update((current) => (current === leadId ? null : leadId));
+  }
+
+  viewLeadProfile(lead: Lead): void {
+    this.openActionLeadId.set(null);
+    void this.router.navigate(['/leads', lead.id]);
+  }
+
+  editLead(lead: Lead): void {
+    this.openActionLeadId.set(null);
+    void this.router.navigate(['/leads/edit', lead.id]);
+  }
+
+  requestDeleteLead(lead: Lead): void {
+    this.openActionLeadId.set(null);
+    this.leadPendingDelete.set(lead);
+  }
+
+  cancelDeleteLead(): void {
+    if (this.deletingLead()) return;
+    this.leadPendingDelete.set(null);
+  }
+
+  confirmDeleteLead(): void {
+    const target = this.leadPendingDelete();
+    if (!target || this.deletingLead()) return;
+    this.deletingLead.set(true);
+    this.leadService.deleteLead(target.id).subscribe({
+      next: () => {
+        this.deletingLead.set(false);
+        this.leadPendingDelete.set(null);
+        this.fetchLeads();
+        if (this.viewMode() === 'calendar') {
+          this.fetchCalendarLeads();
+        }
+      },
+      error: () => {
+        this.deletingLead.set(false);
+      },
+    });
+  }
+
   navigateToAddLead(): void {
     void this.router.navigate(['/leads/add']);
   }
@@ -945,13 +1276,26 @@ export class LeadListComponent implements OnInit, OnDestroy {
   }
 
   onFollowUpSaved(updatedLead?: Lead): void {
+    const prev = this.selectedFollowUpLead();
     if (updatedLead?.id) {
+      if (prev && prev.id === updatedLead.id) {
+        this.previousLeadStatus.set({
+          id: prev.id,
+          statusName: prev.statusName,
+          color: prev.color,
+        });
+        setTimeout(() => {
+          if (this.previousLeadStatus()?.id === updatedLead.id) {
+            this.previousLeadStatus.set(null);
+          }
+        }, 1750);
+      }
       this.recentlyUpdatedLeadId.set(updatedLead.id);
       setTimeout(() => {
         if (this.recentlyUpdatedLeadId() === updatedLead.id) {
           this.recentlyUpdatedLeadId.set(null);
         }
-      }, 1400);
+      }, 4000);
     }
     this.fetchLeads();
     if (this.viewMode() === 'calendar') {

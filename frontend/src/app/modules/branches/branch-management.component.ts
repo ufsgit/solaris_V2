@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
+import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 import {
   BranchCompanyOption,
@@ -33,7 +34,7 @@ interface BranchFormModel {
 @Component({
   selector: 'app-branch-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent, DataTableComponent],
   templateUrl: './branch-management.component.html',
   styleUrl: './branch-management.component.scss',
 })
@@ -185,6 +186,14 @@ export class BranchManagementComponent implements OnInit {
   onSearchChange(value: string): void {
     this.searchQuery.set(value);
     this.currentPage.set(1);
+  }
+
+  refreshCompanies(): void {
+    this.branchService.getCompanies().subscribe({
+      next: (res) => {
+        this.companies.set(res?.data ?? []);
+      },
+    });
   }
 
   onCompanyFilterChange(value: string): void {

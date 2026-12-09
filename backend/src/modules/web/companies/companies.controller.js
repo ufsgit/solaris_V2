@@ -4,12 +4,16 @@ async function getCompanies(req, res) {
   try {
     const search = typeof req.query?.search === 'string' ? req.query.search : '';
     const status = typeof req.query?.status === 'string' ? req.query.status : 'all';
-    const data = await companiesService.listCompanies({ search, status });
+    const page = Math.max(1, Number(req.query?.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query?.limit) || 10));
+    const result = await companiesService.listCompaniesPaginated({ search, status, page, limit });
 
     return res.status(200).json({
       success: true,
       message: 'Companies loaded.',
-      data,
+      data: result.data,
+      pagination: result.pagination,
+      stats: result.stats,
     });
   } catch (error) {
     console.error('Error listing companies:', error.message);
