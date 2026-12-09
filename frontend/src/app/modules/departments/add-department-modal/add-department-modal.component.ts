@@ -22,7 +22,7 @@ import { DropdownComponent, DropdownOption } from '../../../shared/components/dr
 @Component({
   selector: 'app-add-department-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './add-department-modal.component.html',
   styles: [
     `

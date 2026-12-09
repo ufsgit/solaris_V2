@@ -40,11 +40,7 @@ interface UserFormModel {
 @Component({
   selector: 'app-user-management',
   standalone: true,
-<<<<<<< HEAD
-  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent, DataTableComponent],
-=======
-  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent, DropdownComponent, DataTableComponent, DebouncedSearchComponent],
->>>>>>> eeec712adf0d663fffb4e64816f3d2c72ac2036a
+  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent, DataTableComponent, DebouncedSearchComponent],
   templateUrl: './user-management.component.html',
   styleUrl: './user-management.component.scss',
 })

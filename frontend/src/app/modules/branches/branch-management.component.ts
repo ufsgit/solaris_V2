@@ -34,7 +34,7 @@ interface BranchFormModel {
 @Component({
   selector: 'app-branch-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent, DataTableComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent, DebouncedSearchComponent],
   templateUrl: './branch-management.component.html',
   styleUrl: './branch-management.component.scss',
 })

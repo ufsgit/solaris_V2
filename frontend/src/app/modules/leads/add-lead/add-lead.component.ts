@@ -319,6 +319,16 @@ import { LeadService } from '../lead.service';
             @if (statusAssignmentOpen()) {
               <div class="fields-grid">
                 <div class="field-item">
+                  <label>PRIORITY</label>
+                  <app-dropdown
+                    type="priority"
+                    placeholder="-- Select Priority --"
+                    [selectedItems]="selectedPriority"
+                    (selectionChange)="onPrioritySelect($event)"
+                  />
+                </div>
+
+                <div class="field-item">
                   <label>STATUS *</label>
                   <app-dropdown
                     type="lead_status"
@@ -721,6 +731,7 @@ export class AddLeadComponent implements OnInit {
 
   selectedCountryCode: DropdownOption[] = [];
   selectedSource: DropdownOption[] = [];
+  selectedPriority: DropdownOption[] = [];
   selectedStatus: DropdownOption[] = [];
   selectedCompany: DropdownOption[] = [];
   selectedBranch: DropdownOption[] = [];
@@ -742,6 +753,11 @@ export class AddLeadComponent implements OnInit {
   onSourceSelect(items: DropdownOption[]): void {
     this.selectedSource = items;
     this.sourceName = items[0]?.label ?? '';
+  }
+
+  onPrioritySelect(items: DropdownOption[]): void {
+    this.selectedPriority = items;
+    this.preservedPriority = items[0]?.label ?? '';
   }
 
   onStatusSelect(items: DropdownOption[]): void {
@@ -952,11 +968,14 @@ export class AddLeadComponent implements OnInit {
       return;
     }
 
+    const isLossStatus = /loss/i.test(this.preservedStatusType || '');
     const payload = {
       leadName: this.leadName,
       countryCode: this.countryCode,
       phone: this.phone,
       email: this.email,
+      sourceId: this.selectedSource[0]?.id ?? null,
+      sourceName: this.selectedSource[0]?.label ?? '',
       address: this.address,
       assignedToName: this.assignedToName,
       userList: this.preservedUserList,
@@ -964,12 +983,16 @@ export class AddLeadComponent implements OnInit {
       branchName: this.branchName,
       departmentName: this.departmentName,
       enquiryForName: this.enquiryForName,
+      enquiryForItems: this.selectedEnquiryItems.map((i) => ({ id: i.id, name: i.label })),
       statusName: this.statusName,
       statusTypeName: this.preservedStatusType,
-      priorityName: this.preservedPriority,
-      followUpDate: this.followUpDate,
-      lossReason: this.lossReason,
+      priorityId: this.selectedPriority[0]?.id ?? null,
+      priorityName: this.selectedPriority[0]?.label ?? this.preservedPriority,
+      followUpDate: this.followUpDate ? this.followUpDate.slice(0, 10) : '',
+      remarks: this.lossReason,
+      lossReason: isLossStatus ? this.lossReason : '',
       isFollow: this.isFollow,
+      customFields: this.customFieldValues,
     };
 
     this.saving.set(true);

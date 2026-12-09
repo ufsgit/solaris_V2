@@ -6,11 +6,15 @@ import {
   CustomFieldType,
   SaveFieldPayload,
 } from '../../../../models/custom-fields.model';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../../../shared/components/dropdown/dropdown.component';
 
 @Component({
   selector: 'app-field-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DropdownComponent],
   template: `
     @if (open) {
       <div class="cf-modal-backdrop" (click)="close.emit()">
@@ -32,14 +36,15 @@ import {
               />
             </label>
 
-            <label class="cf-field">
+            <div class="cf-field">
               <span>Field Type</span>
-              <select [(ngModel)]="fieldType" name="fieldType">
-                @for (type of fieldTypes; track type) {
-                  <option [value]="type">{{ type }}</option>
-                }
-              </select>
-            </label>
+              <app-dropdown
+                type="custom_field_type"
+                placeholder="-- Select Field Type --"
+                [selectedItems]="selectedFieldTypeItems"
+                (selectionChange)="onFieldTypeSelect($event)"
+              />
+            </div>
 
             @if (isChoiceType) {
               <div class="cf-field">
@@ -90,24 +95,30 @@ import {
             </label>
 
             <div class="cf-checks">
-              <label class="cf-check">
-                <input type="checkbox" [(ngModel)]="isRequired" name="isRequired" />
-                Required
-              </label>
-              <label class="cf-check">
-                <input type="checkbox" [(ngModel)]="isDuplicateCheck" name="isDuplicateCheck" />
-                Duplicate Check
-              </label>
-              @if (fieldType !== 'textarea') {
+              @if (hasRequired) {
+                <label class="cf-check">
+                  <input type="checkbox" [(ngModel)]="isRequired" name="isRequired" />
+                  Required
+                </label>
+              }
+              @if (hasDuplicateCheck) {
+                <label class="cf-check">
+                  <input type="checkbox" [(ngModel)]="isDuplicateCheck" name="isDuplicateCheck" />
+                  Duplicate Check
+                </label>
+              }
+              @if (hasSearchOptimized) {
                 <label class="cf-check">
                   <input type="checkbox" [(ngModel)]="isIndexed" name="isIndexed" />
                   Search Optimized
                 </label>
               }
-              <label class="cf-check">
-                <input type="checkbox" [(ngModel)]="showInLead" name="showInLead" />
-                Show in Create New Lead
-              </label>
+              @if (hasShowInLead) {
+                <label class="cf-check">
+                  <input type="checkbox" [(ngModel)]="showInLead" name="showInLead" />
+                  Show in Create New Lead
+                </label>
+              }
               <label class="cf-check">
                 <input type="checkbox" [(ngModel)]="isActive" name="isActive" />
                 Active
@@ -275,19 +286,14 @@ export class FieldModalComponent implements OnChanges {
   @Output() readonly close = new EventEmitter<void>();
   @Output() readonly save = new EventEmitter<SaveFieldPayload>();
 
-  readonly fieldTypes: CustomFieldType[] = [
-    'text',
-    'number',
-    'date',
-    'textarea',
-    'dropdown',
-    'multiselect',
-    'checkbox',
-    'radio',
-  ];
-
   fieldLabel = '';
   fieldType: CustomFieldType | string = 'text';
+  selectedFieldTypeItems: SingleDropdownOption[] = [];
+  hasRequired = true;
+  hasDuplicateCheck = true;
+  hasSearchOptimized = true;
+  hasShowInLead = true;
+  hasMultiOptions = false;
   sortOrder: number | null = null;
   isRequired = false;
   isDuplicateCheck = false;
@@ -298,12 +304,27 @@ export class FieldModalComponent implements OnChanges {
   newOptionText = '';
 
   get isChoiceType(): boolean {
-    return (
-      this.fieldType === 'dropdown' ||
-      this.fieldType === 'multiselect' ||
-      this.fieldType === 'checkbox' ||
-      this.fieldType === 'radio'
-    );
+    return this.hasMultiOptions;
+  }
+
+  onFieldTypeSelect(items: SingleDropdownOption[]): void {
+    this.selectedFieldTypeItems = items;
+    const selected = items[0] as any;
+    const raw = selected?.type_key ?? selected?.label ?? '';
+    this.fieldType = String(raw).toLowerCase();
+
+    if (selected && selected.has_required !== undefined) {
+      this.hasRequired = Boolean(selected.has_required);
+      this.hasDuplicateCheck = Boolean(selected.has_duplicate_check);
+      this.hasSearchOptimized = Boolean(selected.has_search_optimized);
+      this.hasShowInLead = Boolean(selected.has_show_in_lead);
+      this.hasMultiOptions = Boolean(selected.has_multi_options);
+
+      if (!this.hasRequired) this.isRequired = false;
+      if (!this.hasDuplicateCheck) this.isDuplicateCheck = false;
+      if (!this.hasSearchOptimized) this.isIndexed = false;
+      if (!this.hasShowInLead) this.showInLead = false;
+    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -313,6 +334,9 @@ export class FieldModalComponent implements OnChanges {
     if (this.field) {
       this.fieldLabel = this.field.fieldLabel;
       this.fieldType = this.field.fieldType;
+      this.selectedFieldTypeItems = this.field.fieldType
+        ? [{ id: 0, label: this.field.fieldType }]
+        : [];
       this.sortOrder = this.field.sortOrder;
       this.isRequired = this.field.isRequired;
       this.isDuplicateCheck = this.field.isDuplicateCheck;
@@ -326,6 +350,7 @@ export class FieldModalComponent implements OnChanges {
     } else {
       this.fieldLabel = '';
       this.fieldType = 'text';
+      this.selectedFieldTypeItems = [];
       this.sortOrder = null;
       this.isRequired = false;
       this.isDuplicateCheck = false;
@@ -376,9 +401,10 @@ export class FieldModalComponent implements OnChanges {
       isDuplicateCheck: this.isDuplicateCheck,
       isIndexed: this.fieldType === 'textarea' ? false : this.isIndexed,
       showInLead: this.showInLead,
+      hasMultioption: this.hasMultiOptions,
       isActive: this.isActive,
       options,
-    });
+    } as SaveFieldPayload);
   }
 }
 

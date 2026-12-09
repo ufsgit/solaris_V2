@@ -48,6 +48,7 @@ async function createField(req, res) {
       isDuplicateCheck: Boolean(req.body?.isDuplicateCheck),
       isIndexed: Boolean(req.body?.isIndexed),
       showInLead: Boolean(req.body?.showInLead),
+      hasMultioption: Boolean(req.body?.hasMultioption),
       isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
       options: Array.isArray(req.body?.options) ? req.body.options : [],
     });
@@ -81,6 +82,7 @@ async function updateField(req, res) {
       isDuplicateCheck: Boolean(req.body?.isDuplicateCheck),
       isIndexed: Boolean(req.body?.isIndexed),
       showInLead: Boolean(req.body?.showInLead),
+      hasMultioption: Boolean(req.body?.hasMultioption),
       isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
       options: Array.isArray(req.body?.options) ? req.body.options : [],
     });

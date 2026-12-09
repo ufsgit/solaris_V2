@@ -45,7 +45,7 @@ interface DropdownApiResponse {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="dd-wrap">
+    <div class="dd-wrap" [class.is-open]="open()">
       <div class="dd-trigger" [class.disabled]="disabled" (click)="toggleOpen()">
         @if (selectedItems.length > 0) {
           <span class="dd-val">{{ selectedItems[0].label }}</span>
@@ -101,6 +101,9 @@ interface DropdownApiResponse {
         position: relative;
         z-index: 30;
         perspective: 900px;
+      }
+      .dd-wrap.is-open {
+        z-index: 1000;
       }
 
       .shared-dropdown.is-field {

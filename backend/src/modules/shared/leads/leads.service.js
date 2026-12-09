@@ -514,12 +514,7 @@ async function resolveLeadRefs(payload) {
 
   const statusTypeId = explicitStatusTypeId ?? statusMeta.statusTypeId;
   const statusTypeName = cleanStr(payload.statusTypeName) ?? statusMeta.statusTypeName;
-  const isFollow =
-    typeof payload.isFollow === 'boolean'
-      ? payload.isFollow
-        ? 1
-        : 0
-      : statusMeta.isFollow;
+  const isFollow = statusMeta.isFollow;
 
   return {
     assignedToId,
@@ -568,14 +563,128 @@ async function resolveCreator(payload) {
   };
 }
 
+async function resolveCustomFieldValues(customFields) {
+  if (!customFields || typeof customFields !== 'object') {
+    return { cols: [], vals: [] };
+  }
+  const [rows] = await pool.query(
+    'SELECT field_id, field_name, field_type FROM custom_fields WHERE is_deleted = 0 AND is_active = 1'
+  );
+  const fieldMap = new Map(rows.map((r) => [r.field_name, r]));
+  const optionTypes = new Set(['dropdown', 'radio', 'multiselect', 'checkbox']);
+
+  const [optRows] = await pool.query(
+    'SELECT option_id, field_id, option_label FROM custom_field_options WHERE is_deleted = 0'
+  );
+  const optionsByField = new Map();
+  for (const o of optRows) {
+    if (!optionsByField.has(o.field_id)) optionsByField.set(o.field_id, []);
+    optionsByField.get(o.field_id).push(o);
+  }
+
+  const cols = [];
+  const vals = [];
+  for (const [key, val] of Object.entries(customFields)) {
+    const meta = fieldMap.get(key);
+    if (!meta) continue;
+
+    const strVal = Array.isArray(val) ? val.join(', ') : val === '' || val === undefined ? null : val;
+    cols.push(`\`${key}\``);
+    vals.push(strVal);
+
+    if (optionTypes.has(meta.field_type)) {
+      const opts = optionsByField.get(meta.field_id) || [];
+      let optionIdVal = null;
+      if (strVal !== null && strVal !== undefined) {
+        if (meta.field_type === 'multiselect' || meta.field_type === 'checkbox') {
+          const labels = String(strVal).split(',').map((s) => s.trim()).filter(Boolean);
+          const matchedIds = labels
+            .map((lbl) => opts.find((o) => o.option_label === lbl)?.option_id)
+            .filter((id) => id != null);
+          optionIdVal = matchedIds.length ? matchedIds.join(', ') : null;
+        } else {
+          const match = opts.find((o) => o.option_label === String(strVal).trim());
+          optionIdVal = match ? match.option_id : null;
+        }
+      }
+      cols.push(`\`${key}_option_id\``);
+      vals.push(optionIdVal);
+    }
+  }
+  return { cols, vals };
+}
+
+async function syncLeadEnquiryFor(leadId, leadName, phone, enquiryForItems, fallbackId, fallbackName) {
+  await pool.query('UPDATE lead_enquire_for SET is_deleted = 1 WHERE lead_id = ? AND is_deleted = 0', [
+    leadId,
+  ]);
+
+  const items = Array.isArray(enquiryForItems) && enquiryForItems.length > 0
+    ? enquiryForItems
+        .map((item) => ({
+          id: Number(item?.id),
+          name: cleanStr(item?.name ?? item?.label),
+        }))
+        .filter((item) => Number.isInteger(item.id) && item.id > 0 && item.name)
+    : fallbackId && fallbackName
+    ? [{ id: Number(fallbackId), name: cleanStr(fallbackName) }]
+    : [];
+
+  if (items.length === 0) return;
+
+  const placeholders = items.map(() => '(?, ?, ?, ?, ?, 0)').join(', ');
+  const values = items.flatMap((item) => [
+    leadId,
+    cleanStr(leadName) || '',
+    cleanStr(phone),
+    item.id,
+    item.name,
+  ]);
+
+  await pool.query(
+    `INSERT INTO lead_enquire_for (lead_id, lead_name, phone, enquiry_for_id, enquiry_for_name, is_deleted)
+     VALUES ${placeholders}`,
+    values
+  );
+}
+
+function buildSalesStatusUpdate(statusTypeId, statusTypeName, actorId, actorName) {
+  const cols = [];
+  const vals = [];
+  const id = Number(statusTypeId) || 0;
+
+  if (id === 1) {
+    cols.push('sale_won_date = NOW()', 'sale_won_by_id = ?', 'sale_won_by_name = ?');
+    vals.push(actorId, actorName);
+    cols.push('current_sale_status = ?', 'current_sale_status_by_id = ?', 'current_sale_status_by_name = ?');
+    vals.push('1', actorId, actorName);
+  } else if (id === 2) {
+    cols.push('sale_lost_date = NOW()', 'sale_lost_by_id = ?', 'sale_lost_by_name = ?');
+    vals.push(actorId, actorName);
+    cols.push('current_sale_status = ?', 'current_sale_status_by_id = ?', 'current_sale_status_by_name = ?');
+    vals.push('2', actorId, actorName);
+  } else if (id === 3) {
+    cols.push('sale_completed_date = NOW()', 'sale_completed_by_id = ?', 'sale_completed_by_name = ?');
+    vals.push(actorId, actorName);
+    cols.push('current_sale_status = ?', 'current_sale_status_by_id = ?', 'current_sale_status_by_name = ?');
+    vals.push('3', actorId, actorName);
+  } else {
+    cols.push('current_sale_status = ?', 'current_sale_status_by_id = ?', 'current_sale_status_by_name = ?');
+    vals.push('0', actorId, actorName);
+  }
+
+  return { cols, vals };
+}
+
 /**
  * CREATE lead directly via parameterized SQL.
  */
 async function createLead(payload) {
-  const [refs, creator, schema] = await Promise.all([
+  const [refs, creator, schema, custom] = await Promise.all([
     resolveLeadRefs(payload),
     resolveCreator(payload),
     getLeadsSchemaFlags(),
+    resolveCustomFieldValues(payload.customFields),
   ]);
   const createdByUserId = creator.userId;
   const createdByUserName = creator.userName;
@@ -590,9 +699,24 @@ async function createLead(payload) {
     enquiryVals.push(buildEnquiryForJson(refs.enquiryForId, payload.enquiryForName));
   }
 
-  const enquiryPlaceholders = enquiryCols.map(() => '?').join(', ');
-  const enquiryColSql = enquiryCols.length ? `${enquiryCols.join(', ')},` : '';
-  const enquiryValPlaceholderSql = enquiryCols.length ? `${enquiryPlaceholders},` : '';
+  const extraCols = [...enquiryCols, ...custom.cols];
+  const extraVals = [...enquiryVals, ...custom.vals];
+  const extraPlaceholders = extraCols.map(() => '?').join(', ');
+  const extraColSql = extraCols.length ? `${extraCols.join(', ')},` : '';
+  const extraValPlaceholderSql = extraCols.length ? `${extraPlaceholders},` : '';
+
+  const isLoss = /loss/i.test(refs.statusTypeName || '') || Number(refs.statusTypeId) === 2;
+  const followUpDateOnly = payload.followUpDate ? String(payload.followUpDate).slice(0, 10) : null;
+  const salesUpdate = buildSalesStatusUpdate(
+    refs.statusTypeId,
+    refs.statusTypeName,
+    createdByUserId,
+    createdByUserName
+  );
+  const salesInsertCols = salesUpdate.cols.map((c) => c.split('=')[0].trim());
+  const salesInsertPlaceholders = salesUpdate.cols.map((c) => (c.includes('NOW()') ? 'NOW()' : '?'));
+  const salesColSql = salesInsertCols.length ? `${salesInsertCols.join(', ')},` : '';
+  const salesValPlaceholderSql = salesInsertPlaceholders.length ? `${salesInsertPlaceholders.join(', ')},` : '';
 
   const [result] = await pool.query(
     `INSERT INTO leads (
@@ -600,6 +724,8 @@ async function createLead(payload) {
        country_code,
        phone,
        email,
+       source_id,
+       source_name,
        address,
        assigned_to,
        assigned_to_name,
@@ -610,7 +736,7 @@ async function createLead(payload) {
        branch_name,
        department_id,
        department_name,
-       ${enquiryColSql}
+       ${extraColSql}
        status_id,
        status_name,
        is_follow,
@@ -621,16 +747,20 @@ async function createLead(payload) {
        priority_name,
        follow_up_count,
        follow_up_date,
+       remarks,
        loss_reason,
+       ${salesColSql}
        created_by_user_id,
        created_by_user_name,
        is_deleted
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${enquiryValPlaceholderSql} ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${extraValPlaceholderSql} ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ${salesValPlaceholderSql} ?, ?, 0)`,
     [
       payload.leadName.trim(),
       cleanStr(payload.countryCode),
       cleanStr(payload.phone),
       cleanStr(payload.email),
+      payload.sourceId ? Number(payload.sourceId) : null,
+      cleanStr(payload.sourceName),
       cleanStr(payload.address),
       refs.assignedToId,
       cleanStr(payload.assignedToName),
@@ -641,7 +771,7 @@ async function createLead(payload) {
       cleanStr(payload.branchName),
       refs.departmentId,
       cleanStr(payload.departmentName),
-      ...enquiryVals,
+      ...extraVals,
       refs.statusId,
       refs.statusName,
       refs.isFollow,
@@ -650,11 +780,22 @@ async function createLead(payload) {
       refs.statusTypeName,
       refs.priorityId,
       cleanStr(payload.priorityName),
-      normalizeDateTime(payload.followUpDate),
-      cleanStr(payload.lossReason),
+      followUpDateOnly,
+      cleanStr(payload.remarks),
+      isLoss ? cleanStr(payload.lossReason ?? payload.remarks) : null,
+      ...salesUpdate.vals,
       createdByUserId,
       createdByUserName,
     ]
+  );
+
+  await syncLeadEnquiryFor(
+    result.insertId,
+    payload.leadName.trim(),
+    payload.phone,
+    payload.enquiryForItems,
+    refs.enquiryForId,
+    payload.enquiryForName
   );
 
   return getLeadById(result.insertId);
@@ -669,7 +810,11 @@ async function updateLead(leadId, payload) {
     return null;
   }
 
-  const [refs, schema] = await Promise.all([resolveLeadRefs(payload), getLeadsSchemaFlags()]);
+  const [refs, schema, custom] = await Promise.all([
+    resolveLeadRefs(payload),
+    getLeadsSchemaFlags(),
+    resolveCustomFieldValues(payload.customFields),
+  ]);
 
   const enquirySetParts = [];
   const enquiryVals = [];
@@ -680,7 +825,21 @@ async function updateLead(leadId, payload) {
     enquirySetParts.push('enquiry_for = ?');
     enquiryVals.push(buildEnquiryForJson(refs.enquiryForId, payload.enquiryForName));
   }
-  const enquirySetSql = enquirySetParts.length ? `${enquirySetParts.join(', ')},` : '';
+  const customSetParts = custom.cols.map((c) => `${c} = ?`);
+  const extraSetParts = [...enquirySetParts, ...customSetParts];
+  const extraVals = [...enquiryVals, ...custom.vals];
+  const extraSetSql = extraSetParts.length ? `${extraSetParts.join(', ')},` : '';
+
+  const isLoss = /loss/i.test(refs.statusTypeName || '') || Number(refs.statusTypeId) === 2;
+  const followUpDateOnly = payload.followUpDate ? String(payload.followUpDate).slice(0, 10) : null;
+  const actor = await resolveCreator(payload);
+  const salesUpdate = buildSalesStatusUpdate(
+    refs.statusTypeId,
+    refs.statusTypeName,
+    actor.userId,
+    actor.userName
+  );
+  const salesSetSql = salesUpdate.cols.length ? `, ${salesUpdate.cols.join(', ')}` : '';
 
   await pool.query(
     `UPDATE leads
@@ -688,6 +847,8 @@ async function updateLead(leadId, payload) {
          country_code = ?,
          phone = ?,
          email = ?,
+         source_id = ?,
+         source_name = ?,
          address = ?,
          assigned_to = ?,
          assigned_to_name = ?,
@@ -698,7 +859,7 @@ async function updateLead(leadId, payload) {
          branch_name = ?,
          department_id = ?,
          department_name = ?,
-         ${enquirySetSql}
+         ${extraSetSql}
          status_id = ?,
          status_name = ?,
          is_follow = ?,
@@ -708,13 +869,16 @@ async function updateLead(leadId, payload) {
          priority_id = ?,
          priority_name = ?,
          follow_up_date = ?,
-         loss_reason = ?
+         remarks = ?,
+         loss_reason = ?${salesSetSql}
      WHERE lead_id = ? AND is_deleted = 0`,
     [
       payload.leadName.trim(),
       cleanStr(payload.countryCode),
       cleanStr(payload.phone),
       cleanStr(payload.email),
+      payload.sourceId ? Number(payload.sourceId) : null,
+      cleanStr(payload.sourceName),
       cleanStr(payload.address),
       refs.assignedToId,
       cleanStr(payload.assignedToName),
@@ -725,7 +889,7 @@ async function updateLead(leadId, payload) {
       cleanStr(payload.branchName),
       refs.departmentId,
       cleanStr(payload.departmentName),
-      ...enquiryVals,
+      ...extraVals,
       refs.statusId,
       refs.statusName,
       refs.isFollow,
@@ -734,10 +898,21 @@ async function updateLead(leadId, payload) {
       refs.statusTypeName,
       refs.priorityId,
       cleanStr(payload.priorityName),
-      normalizeDateTime(payload.followUpDate),
-      cleanStr(payload.lossReason),
+      followUpDateOnly,
+      cleanStr(payload.remarks),
+      isLoss ? cleanStr(payload.lossReason ?? payload.remarks) : null,
+      ...salesUpdate.vals,
       leadId,
     ]
+  );
+
+  await syncLeadEnquiryFor(
+    leadId,
+    payload.leadName.trim(),
+    payload.phone,
+    payload.enquiryForItems,
+    refs.enquiryForId,
+    payload.enquiryForName
   );
 
   return getLeadById(leadId);

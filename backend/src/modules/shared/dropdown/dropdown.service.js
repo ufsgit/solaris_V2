@@ -16,7 +16,7 @@ async function getDropdownOptions({ type, parentId = null, search = '', page = 1
   const total = Number(results[1]?.[0]?.total || 0);
 
   return {
-    data: rows.map((r) => ({ id: r.id, label: r.label })),
+    data: rows.map((r) => ({ ...r, id: r.id, label: r.label })),
     pagination: {
       page: safePage,
       limit: safeLimit,

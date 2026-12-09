@@ -24,11 +24,7 @@ import { ApiService } from '../../../services/api.service';
     RouterLink,
     FollowUpModalComponent,
     AppNavbarComponent,
-<<<<<<< HEAD
-=======
-    DropdownComponent,
     DebouncedSearchComponent,
->>>>>>> eeec712adf0d663fffb4e64816f3d2c72ac2036a
     CalendarViewComponent,
     ConfirmModalComponent,
   ],

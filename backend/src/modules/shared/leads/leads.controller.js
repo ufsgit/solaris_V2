@@ -45,6 +45,8 @@ function sanitizeLeadPayload(body = {}) {
     countryCode: typeof body.countryCode === 'string' ? body.countryCode.trim() : '',
     phone: rawPhone.trim(),
     email: typeof body.email === 'string' ? body.email.trim() : '',
+    sourceId: parseOptionalPositiveInt(body.sourceId),
+    sourceName: typeof body.sourceName === 'string' ? body.sourceName.trim() : '',
     address: typeof body.address === 'string' ? body.address.trim() : '',
     assignedTo: parseOptionalPositiveInt(body.assignedToId ?? body.assignedTo),
     assignedToName: rawAssignedTo.trim(),
@@ -57,12 +59,18 @@ function sanitizeLeadPayload(body = {}) {
     departmentName: typeof body.departmentName === 'string' ? body.departmentName.trim() : '',
     enquiryForId: parseOptionalPositiveInt(body.enquiryForId),
     enquiryForName: rawEnquiryFor.trim(),
+    enquiryForItems: Array.isArray(body.enquiryForItems) ? body.enquiryForItems : undefined,
     statusName: typeof body.statusName === 'string' ? body.statusName.trim() : '',
     statusTypeName: typeof body.statusTypeName === 'string' ? body.statusTypeName.trim() : '',
     priorityId: parseOptionalPositiveInt(body.priorityId),
     priorityName: rawPriority.trim(),
     followUpDate: typeof body.followUpDate === 'string' ? body.followUpDate.trim() : '',
+    remarks: typeof body.remarks === 'string' ? body.remarks.trim() : '',
     lossReason: typeof body.lossReason === 'string' ? body.lossReason.trim() : '',
+    customFields:
+      body.customFields && typeof body.customFields === 'object' && !Array.isArray(body.customFields)
+        ? body.customFields
+        : undefined,
     isFollow: typeof body.isFollow === 'boolean' ? body.isFollow : undefined,
     createdByUserId: parseOptionalPositiveInt(body.createdByUserId),
     createdByUserName:

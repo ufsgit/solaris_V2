@@ -78,6 +78,7 @@ async function saveField({
   isDuplicateCheck = false,
   isIndexed = false,
   showInLead = false,
+  hasMultioption = false,
   isActive = true,
   options = [],
 }) {
@@ -91,7 +92,7 @@ async function saveField({
         .filter((o) => o.optionLabel !== '')
     : [];
 
-  const [results] = await pool.query('CALL custom_fields_save(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+  const [results] = await pool.query('CALL custom_fields_save(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
     fieldId ? Number(fieldId) : null,
     fieldName,
     fieldLabel,
@@ -102,6 +103,7 @@ async function saveField({
     isDuplicateCheck ? 1 : 0,
     isIndexed ? 1 : 0,
     showInLead ? 1 : 0,
+    hasMultioption ? 1 : 0,
     isActive ? 1 : 0,
     JSON.stringify(cleanOptions),
   ]);
