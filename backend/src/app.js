@@ -24,6 +24,7 @@ const webCustomSectionsRoutes = require('./modules/web/custom-fields/custom-sect
 const webCustomFieldsRoutes = require('./modules/web/custom-fields/custom-fields/custom-fields.routes');
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 const webBranchesRoutes = require('./modules/web/branches/branches.routes');
+const webDropdownRoutes = require('./modules/web/dropdown/dropdown.routes');
 
 // Web Chatbot routes (inside modules/web/chatbot)
 const webChatbotsRoutes = require('./modules/web/chatbot/chatbots/chatbots.routes');
@@ -161,6 +162,7 @@ app.use('/api/web/companies', webCompaniesRoutes);
 app.use('/api/web/enquiry-for', webEnquiryForRoutes);
 app.use('/api/web/departments', webDepartmentsRoutes);
 app.use('/api/web/branches', webBranchesRoutes);
+app.use('/api/web/dropdown', webDropdownRoutes);
 app.use('/api/web/status', webStatusRoutes);
 app.use('/api/web/custom-fields', webCustomSectionsRoutes);
 app.use('/api/web/custom-fields', webCustomFieldsRoutes);

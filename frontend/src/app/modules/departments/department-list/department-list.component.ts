@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
+import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
+import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -21,6 +23,8 @@ import { AddDepartmentModalComponent } from '../add-department-modal/add-departm
     FormsModule,
     AppNavbarComponent,
     AddDepartmentModalComponent,
+    DataTableComponent,
+    DebouncedSearchComponent,
   ],
   templateUrl: './department-list.component.html',
   styleUrl: './department-list.component.scss',
@@ -34,6 +38,10 @@ export class DepartmentListComponent implements OnInit {
   readonly branches = signal<BranchOption[]>([]);
   readonly searchQuery = signal('');
   readonly loading = signal(false);
+  readonly page = signal(1);
+  readonly limit = signal(10);
+  readonly total = signal(0);
+  readonly totalPages = signal(1);
   readonly saving = signal(false);
 
   readonly isModalOpen = signal(false);
@@ -70,18 +78,29 @@ export class DepartmentListComponent implements OnInit {
   loadDepartments(): void {
     this.loading.set(true);
     this.departmentService
-      .getDepartments()
+      .getDepartmentsPaginated(this.searchQuery(), this.page(), this.limit())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (res) => {
           if (res.success) {
             this.departments.set(res.data || []);
+            if (res.pagination) {
+              this.page.set(res.pagination.page);
+              this.total.set(res.pagination.total);
+              this.totalPages.set(res.pagination.totalPages);
+            }
           }
         },
         error: () => {
           this.alertService.error('Error', 'Failed to load departments.');
         },
       });
+  }
+
+  onPageChange(nextPage: number): void {
+    if (nextPage === this.page() || nextPage < 1 || nextPage > this.totalPages()) return;
+    this.page.set(nextPage);
+    this.loadDepartments();
   }
 
   openAddModal(): void {

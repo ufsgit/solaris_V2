@@ -9,6 +9,19 @@ import {
 } from '../models/department.model';
 import { ApiService } from './api.service';
 
+export interface DepartmentPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedDepartmentsResponse {
+  success: boolean;
+  data: DepartmentItem[];
+  pagination: DepartmentPagination;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message?: string;
@@ -29,6 +42,21 @@ export class DepartmentService {
       query['search'] = search.trim();
     }
     return this.api.get<ApiResponse<DepartmentItem[]>>('/web/departments', query);
+  }
+
+  getDepartmentsPaginated(
+    search = '',
+    page = 1,
+    limit = 10
+  ): Observable<PaginatedDepartmentsResponse> {
+    const query: Record<string, string> = {
+      page: String(page),
+      limit: String(limit),
+    };
+    if (search.trim()) {
+      query['search'] = search.trim();
+    }
+    return this.api.get<PaginatedDepartmentsResponse>('/web/departments', query);
   }
 
   getDepartmentById(id: number): Observable<ApiResponse<DepartmentItem>> {

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
 import {
   BranchCompanyOption,
   BranchSavePayload,
@@ -33,7 +34,7 @@ interface BranchFormModel {
 @Component({
   selector: 'app-branch-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent, DataTableComponent],
   templateUrl: './branch-management.component.html',
   styleUrl: './branch-management.component.scss',
 })
