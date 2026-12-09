@@ -184,6 +184,15 @@ app.get('/health', (_req, res) => {
   res.status(200).json({ success: true, status: 'ok' });
 });
 
+// Public Privacy Policy page (for Meta App Review / Publish validation)
+app.get('/privacy-policy', (_req, res) => {
+  res.status(200).type('html').send(
+    '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Privacy Policy - Solaris CRM</title></head>' +
+      '<body><h1>Privacy Policy</h1><p>Solaris CRM processes messaging and lead inquiries solely to respond to customer support and sales requests.</p>' +
+      '<p>Contact: work@ufstechnologies.com</p></body></html>'
+  );
+});
+
 // Centralized 404 & error handlers
 app.use(notFoundHandler);
 app.use(errorHandler);

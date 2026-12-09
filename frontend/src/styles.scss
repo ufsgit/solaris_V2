@@ -14,21 +14,19 @@ body {
   color: var(--color-text);
   cursor: default;
   caret-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-th,
-button,
-.dash-navbar,
-.cb-topbar,
-.cb-stat-tile,
-.kpi-tile {
-  user-select: none;
+code,
+pre,
+.cb-webhook-url,
+.cb-msg-text,
+.cb-test-bubble p {
+  user-select: text;
+  -webkit-user-select: text;
+  caret-color: transparent;
+  cursor: default;
 }
 
 input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']):not([type='range']):not([type='button']):not([type='submit']):not([type='reset']):not(:disabled),
@@ -37,6 +35,7 @@ textarea:not(:disabled),
   cursor: text;
   caret-color: auto;
   user-select: text;
+  -webkit-user-select: text;
 }
 
 * {

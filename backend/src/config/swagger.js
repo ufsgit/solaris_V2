@@ -174,6 +174,13 @@ const swaggerSpec = {
           },
         },
       },
+      SharedLeadDeleteResponse: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean', example: true },
+          message: { type: 'string', example: 'Lead deleted successfully.' },
+        },
+      },
     },
   },
   paths: {
@@ -366,6 +373,114 @@ const swaggerSpec = {
           },
           400: {
             description: 'Missing required fields (leadName or phone)',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          500: {
+            description: 'Server error',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+    },
+    '/api/shared/leads/{id}': {
+      put: {
+        tags: ['Shared'],
+        summary: 'Edit Lead',
+        description:
+          'Updates an existing active lead by lead_id directly in Node via parameterized SQL, resolving status, priority, assignee, company, branch, department, and enquiry_for references.',
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+            description: 'Lead ID to update',
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/SharedLeadCreateRequest' },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Lead updated successfully',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/SharedLeadSaveResponse' },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid lead ID or missing required fields (leadName or phone)',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'Lead not found',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          500: {
+            description: 'Server error',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+        },
+      },
+      delete: {
+        tags: ['Shared'],
+        summary: 'Delete Lead',
+        description:
+          'Soft-deletes an active lead by lead_id directly in Node via parameterized SQL (`is_deleted = 1`).',
+        parameters: [
+          {
+            in: 'path',
+            name: 'id',
+            required: true,
+            schema: { type: 'integer', minimum: 1, example: 1 },
+            description: 'Lead ID to delete',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Lead deleted successfully',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/SharedLeadDeleteResponse' },
+              },
+            },
+          },
+          400: {
+            description: 'Invalid lead ID',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/ErrorResponse' },
+              },
+            },
+          },
+          404: {
+            description: 'Lead not found',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/ErrorResponse' },

@@ -194,22 +194,23 @@ async function getLead(req, res) {
   }
 }
 
+function validateRequiredLeadFields(payload) {
+  if (!payload.leadName) return 'Lead name is required.';
+  if (!payload.phone) return 'Phone number is required.';
+  return null;
+}
+
 /**
  * POST /api/shared/leads
  */
 async function addLead(req, res) {
   try {
     const payload = sanitizeLeadPayload(req.body);
-    if (!payload.leadName) {
+    const validationError = validateRequiredLeadFields(payload);
+    if (validationError) {
       return res.status(400).json({
         success: false,
-        message: 'Lead name is required.',
-      });
-    }
-    if (!payload.phone) {
-      return res.status(400).json({
-        success: false,
-        message: 'Phone number is required.',
+        message: validationError,
       });
     }
 
@@ -247,16 +248,11 @@ async function editLead(req, res) {
     }
 
     const payload = sanitizeLeadPayload(req.body);
-    if (!payload.leadName) {
+    const validationError = validateRequiredLeadFields(payload);
+    if (validationError) {
       return res.status(400).json({
         success: false,
-        message: 'Lead name is required.',
-      });
-    }
-    if (!payload.phone) {
-      return res.status(400).json({
-        success: false,
-        message: 'Phone number is required.',
+        message: validationError,
       });
     }
 
@@ -295,7 +291,17 @@ async function removeLead(req, res) {
       });
     }
 
-    const deleted = await deleteLead(leadId);
+    const deletedById =
+      parseOptionalPositiveInt(req.body?.deletedById ?? req.query?.deletedById) ||
+      req.user?.userId ||
+      req.user?.id ||
+      null;
+    const deletedByName =
+      typeof (req.body?.deletedByName ?? req.query?.deletedByName) === 'string'
+        ? (req.body?.deletedByName ?? req.query?.deletedByName).trim()
+        : req.user?.userName || req.user?.username || '';
+
+    const deleted = await deleteLead(leadId, { deletedById, deletedByName });
     if (!deleted) {
       return res.status(404).json({
         success: false,

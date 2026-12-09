@@ -29,12 +29,78 @@ function cleanStr(value) {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function extractEnquiryForName(row) {
+  if (!row) return '';
+  if (typeof row.enquiry_for_name === 'string' && row.enquiry_for_name.trim()) {
+    return row.enquiry_for_name.trim();
+  }
+  const raw = row.enquiry_for;
+  if (raw === null || raw === undefined || raw === '') return '';
+  let parsed = raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return '';
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return trimmed;
+    }
+  }
+  if (typeof parsed === 'string') return parsed.trim();
+  if (Array.isArray(parsed)) {
+    return parsed
+      .map((item) => {
+        if (typeof item === 'string') return item.trim();
+        if (item && typeof item === 'object') {
+          return String(item.name || item.enquiryForName || item.enquiry_for_name || item.label || '').trim();
+        }
+        return '';
+      })
+      .filter(Boolean)
+      .join(', ');
+  }
+  if (parsed && typeof parsed === 'object') {
+    return String(
+      parsed.name || parsed.enquiryForName || parsed.enquiry_for_name || parsed.label || ''
+    ).trim();
+  }
+  return '';
+}
+
+function buildEnquiryForJson(enquiryForId, enquiryForName) {
+  const name = cleanStr(enquiryForName);
+  if (!name && !enquiryForId) return null;
+  return JSON.stringify([{ id: enquiryForId || null, name: name || '' }]);
+}
+
+let leadsSchemaPromise = null;
+function getLeadsSchemaFlags() {
+  if (!leadsSchemaPromise) {
+    leadsSchemaPromise = pool
+      .query('SHOW COLUMNS FROM leads')
+      .then(([cols]) => {
+        const names = new Set(cols.map((c) => c.Field));
+        return {
+          hasEnquiryForJson: names.has('enquiry_for'),
+          hasEnquiryForId: names.has('enquiry_for_id'),
+          hasEnquiryForName: names.has('enquiry_for_name'),
+        };
+      })
+      .catch(() => ({
+        hasEnquiryForJson: true,
+        hasEnquiryForId: false,
+        hasEnquiryForName: false,
+      }));
+  }
+  return leadsSchemaPromise;
+}
+
 const MOBILE_LEAD_COLUMNS = [
   'lead_id',
   'lead_name',
   'country_code',
   'phone',
-  'enquiry_for_name',
+  'enquiry_for',
   'status_name',
   'is_follow',
   'color',
@@ -51,7 +117,7 @@ function mapMobileLeadRow(row) {
     leadName: row.lead_name || '',
     countryCode: row.country_code || '',
     phone: row.phone || '',
-    enquiryFor: row.enquiry_for_name || '',
+    enquiryFor: extractEnquiryForName(row),
     statusName: row.status_name || '',
     isFollow: Boolean(row.is_follow),
     color: row.color || '#000000',
@@ -64,6 +130,7 @@ function mapMobileLeadRow(row) {
 }
 
 function mapLeadRow(row) {
+  const enquiryForDisplay = extractEnquiryForName(row);
   return {
     id: row.lead_id,
     leadCode: `L${String(row.lead_id).padStart(6, '0')}`,
@@ -79,8 +146,8 @@ function mapLeadRow(row) {
     companyName: row.company_name || '',
     branchName: row.branch_name || '',
     departmentName: row.department_name || '',
-    enquiryFor: row.enquiry_for_name || '',
-    enquiryForName: row.enquiry_for_name || '',
+    enquiryFor: enquiryForDisplay,
+    enquiryForName: enquiryForDisplay,
     statusName: row.status_name || '',
     isFollow: Boolean(row.is_follow),
     color: row.color || '#000000',
@@ -505,12 +572,27 @@ async function resolveCreator(payload) {
  * CREATE lead directly via parameterized SQL.
  */
 async function createLead(payload) {
-  const [refs, creator] = await Promise.all([
+  const [refs, creator, schema] = await Promise.all([
     resolveLeadRefs(payload),
     resolveCreator(payload),
+    getLeadsSchemaFlags(),
   ]);
   const createdByUserId = creator.userId;
   const createdByUserName = creator.userName;
+
+  const enquiryCols = [];
+  const enquiryVals = [];
+  if (schema.hasEnquiryForId && schema.hasEnquiryForName) {
+    enquiryCols.push('enquiry_for_id', 'enquiry_for_name');
+    enquiryVals.push(refs.enquiryForId, cleanStr(payload.enquiryForName));
+  } else if (schema.hasEnquiryForJson) {
+    enquiryCols.push('enquiry_for');
+    enquiryVals.push(buildEnquiryForJson(refs.enquiryForId, payload.enquiryForName));
+  }
+
+  const enquiryPlaceholders = enquiryCols.map(() => '?').join(', ');
+  const enquiryColSql = enquiryCols.length ? `${enquiryCols.join(', ')},` : '';
+  const enquiryValPlaceholderSql = enquiryCols.length ? `${enquiryPlaceholders},` : '';
 
   const [result] = await pool.query(
     `INSERT INTO leads (
@@ -528,8 +610,7 @@ async function createLead(payload) {
        branch_name,
        department_id,
        department_name,
-       enquiry_for_id,
-       enquiry_for_name,
+       ${enquiryColSql}
        status_id,
        status_name,
        is_follow,
@@ -544,7 +625,7 @@ async function createLead(payload) {
        created_by_user_id,
        created_by_user_name,
        is_deleted
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${enquiryValPlaceholderSql} ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 0)`,
     [
       payload.leadName.trim(),
       cleanStr(payload.countryCode),
@@ -560,8 +641,7 @@ async function createLead(payload) {
       cleanStr(payload.branchName),
       refs.departmentId,
       cleanStr(payload.departmentName),
-      refs.enquiryForId,
-      cleanStr(payload.enquiryForName),
+      ...enquiryVals,
       refs.statusId,
       refs.statusName,
       refs.isFollow,
@@ -589,7 +669,18 @@ async function updateLead(leadId, payload) {
     return null;
   }
 
-  const refs = await resolveLeadRefs(payload);
+  const [refs, schema] = await Promise.all([resolveLeadRefs(payload), getLeadsSchemaFlags()]);
+
+  const enquirySetParts = [];
+  const enquiryVals = [];
+  if (schema.hasEnquiryForId && schema.hasEnquiryForName) {
+    enquirySetParts.push('enquiry_for_id = ?', 'enquiry_for_name = ?');
+    enquiryVals.push(refs.enquiryForId, cleanStr(payload.enquiryForName));
+  } else if (schema.hasEnquiryForJson) {
+    enquirySetParts.push('enquiry_for = ?');
+    enquiryVals.push(buildEnquiryForJson(refs.enquiryForId, payload.enquiryForName));
+  }
+  const enquirySetSql = enquirySetParts.length ? `${enquirySetParts.join(', ')},` : '';
 
   await pool.query(
     `UPDATE leads
@@ -607,8 +698,7 @@ async function updateLead(leadId, payload) {
          branch_name = ?,
          department_id = ?,
          department_name = ?,
-         enquiry_for_id = ?,
-         enquiry_for_name = ?,
+         ${enquirySetSql}
          status_id = ?,
          status_name = ?,
          is_follow = ?,
@@ -635,8 +725,7 @@ async function updateLead(leadId, payload) {
       cleanStr(payload.branchName),
       refs.departmentId,
       cleanStr(payload.departmentName),
-      refs.enquiryForId,
-      cleanStr(payload.enquiryForName),
+      ...enquiryVals,
       refs.statusId,
       refs.statusName,
       refs.isFollow,
@@ -657,12 +746,19 @@ async function updateLead(leadId, payload) {
 /**
  * DELETE (soft delete) directly via parameterized SQL.
  */
-async function deleteLead(leadId) {
+async function deleteLead(leadId, { deletedById = null, deletedByName = null } = {}) {
+  const safeDeletedById = Number(deletedById);
   const [result] = await pool.query(
     `UPDATE leads
-     SET is_deleted = 1
+     SET is_deleted = 1,
+         deleted_byid = ?,
+         deleted_byname = ?
      WHERE lead_id = ? AND is_deleted = 0`,
-    [leadId]
+    [
+      Number.isInteger(safeDeletedById) && safeDeletedById > 0 ? safeDeletedById : null,
+      cleanStr(deletedByName),
+      leadId,
+    ]
   );
   return result.affectedRows > 0;
 }
