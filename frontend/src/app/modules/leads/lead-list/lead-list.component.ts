@@ -9,9 +9,11 @@ import {
 } from '../../../shared/components/calendar-view/calendar-view.component';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
 import { FollowUpModalComponent } from '../follow-up-modal/follow-up-modal.component';
 import { Lead, LeadPriority } from '../lead.model';
 import { LeadService } from '../lead.service';
+import { ApiService } from '../../../services/api.service';
 
 @Component({
   selector: 'app-lead-list',
@@ -23,6 +25,7 @@ import { LeadService } from '../lead.service';
     FollowUpModalComponent,
     AppNavbarComponent,
     DropdownComponent,
+    DebouncedSearchComponent,
     CalendarViewComponent,
     ConfirmModalComponent,
   ],
@@ -84,12 +87,10 @@ import { LeadService } from '../lead.service';
                     clip-rule="evenodd"
                   />
                 </svg>
-                <input
-                  type="text"
+                <app-debounced-search
                   placeholder="Search name, phone, email..."
-                  [ngModel]="searchQuery()"
-                  (ngModelChange)="onSearchChange($event)"
-                  aria-label="Search leads"
+                  [value]="searchQuery()"
+                  (searchChange)="onSearchChange($event)"
                 />
                 @if (searchQuery()) {
                   <button
@@ -1036,8 +1037,9 @@ export class LeadListComponent implements OnInit, OnDestroy {
 
   readonly loading = this.leadService.loading;
   readonly pagination = this.leadService.pagination;
-  readonly statusOptions = this.leadService.statusOptions;
-  readonly priorityOptions = this.leadService.priorityOptions;
+  readonly statusOptions = signal<string[]>([]);
+  readonly priorityOptions = signal<string[]>([]);
+  private readonly api = inject(ApiService);
   readonly pageSizeOptions = [5, 10, 15, 20, 50];
 
   readonly currentPage = signal(1);
@@ -1100,7 +1102,36 @@ export class LeadListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.fetchLeads();
-    this.leadService.loadOptions().subscribe({ error: () => {} });
+    this.loadDropdownFilters();
+    this.leadService.loadOptions().subscribe({ error: () => { } });
+  }
+
+  private loadDropdownFilters(): void {
+    this.api
+      .get<{ success: boolean; data: { id: number; label: string }[] }>('/web/dropdown', {
+        type: 'lead_status',
+        limit: '100',
+      })
+      .subscribe({
+        next: (res) => {
+          if (res?.success && Array.isArray(res.data)) {
+            this.statusOptions.set(res.data.map((item) => item.label));
+          }
+        },
+      });
+
+    this.api
+      .get<{ success: boolean; data: { id: number; label: string }[] }>('/web/dropdown', {
+        type: 'priority',
+        limit: '100',
+      })
+      .subscribe({
+        next: (res) => {
+          if (res?.success && Array.isArray(res.data)) {
+            this.priorityOptions.set(res.data.map((item) => item.label));
+          }
+        },
+      });
   }
 
   ngOnDestroy(): void {
@@ -1118,7 +1149,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
         status: this.selectedStatus(),
         priority: this.selectedPriority(),
       })
-      .subscribe({ error: () => {} });
+      .subscribe({ error: () => { } });
   }
 
   fetchCalendarLeads(): void {
@@ -1130,7 +1161,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
         status: this.selectedStatus(),
         priority: this.selectedPriority(),
       })
-      .subscribe({ error: () => {} });
+      .subscribe({ error: () => { } });
   }
 
   switchViewMode(mode: 'table' | 'calendar'): void {
@@ -1266,7 +1297,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
           this.openFollowUpModal(fullLead);
         }
       },
-      error: () => {},
+      error: () => { },
     });
   }
 

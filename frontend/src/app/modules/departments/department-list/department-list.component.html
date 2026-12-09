@@ -29,12 +29,10 @@
             <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
             </svg>
-            <input
-              type="text"
+            <app-debounced-search
               placeholder="Search department..."
-              [ngModel]="searchQuery()"
-              (ngModelChange)="searchQuery.set($event)"
-              aria-label="Search department"
+              [value]="searchQuery()"
+              (searchChange)="searchQuery.set($event); page.set(1); loadDepartments()"
             />
             @if (searchQuery()) {
               <button
@@ -51,13 +49,21 @@
       </div>
 
       <!-- Departments Data Table -->
-      <div class="table-wrap">
-        <table class="users-table">
+      <app-data-table
+        [loading]="loading()"
+        emptyText="No departments found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="onPageChange($event)"
+      >
+        <table class="data-table">
           <thead>
             <tr>
               <th>Department Name</th>
               <th>Branch</th>
-              <th>Description</th>
               <th class="actions-col">Actions</th>
             </tr>
           </thead>
@@ -65,7 +71,7 @@
           <tbody>
             @if (loading()) {
               <tr>
-                <td colspan="4" class="empty-state-cell">
+                <td colspan="3" class="empty-state-cell">
                   <div class="empty-state">
                     <h3>Loading departments...</h3>
                     <p>Fetching records from the database.</p>
@@ -74,7 +80,7 @@
               </tr>
             } @else if (filteredDepartments().length === 0) {
               <tr>
-                <td colspan="4" class="empty-state-cell">
+                <td colspan="3" class="empty-state-cell">
                   <div class="empty-state">
                     <div class="empty-icon">
                       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -105,22 +111,8 @@
                       <span>—</span>
                     }
                   </td>
-                  <td>{{ dept.description || '—' }}</td>
                   <td class="actions-col">
                     <div class="row-actions">
-                      <button
-                        type="button"
-                        class="action-chip-btn perm"
-                        (click)="openChooseCustomFields(dept)"
-                        title="Choose Custom Fields"
-                      >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                          <circle cx="12" cy="12" r="3" />
-                          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                        </svg>
-                        <span>Choose Custom Fields</span>
-                      </button>
-
                       <button
                         type="button"
                         class="action-chip-btn edit"
@@ -153,7 +145,7 @@
             }
           </tbody>
         </table>
-      </div>
+      </app-data-table>
     </section>
   </main>
 

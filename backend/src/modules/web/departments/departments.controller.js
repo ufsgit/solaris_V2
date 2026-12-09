@@ -12,8 +12,15 @@ async function getBranches(req, res) {
 
 async function getDepartments(req, res) {
   try {
-    const departments = await departmentsService.listDepartments(req.query.search);
-    return res.status(200).json({ success: true, data: departments });
+    const search = typeof req.query?.search === 'string' ? req.query.search : '';
+    const page = Math.max(1, Number(req.query?.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query?.limit) || 10));
+    const result = await departmentsService.listDepartmentsPaginated({ search, page, limit });
+    return res.status(200).json({
+      success: true,
+      data: result.data,
+      pagination: result.pagination,
+    });
   } catch (error) {
     console.error('Error listing departments:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to load departments.' });

@@ -17,12 +17,68 @@ import {
 } from '../../../models/department.model';
 import { AuthService } from '../../../services/auth.service';
 import { UserManagementService } from '../../../services/user-management.service';
+import { DropdownComponent, DropdownOption } from '../../../shared/components/dropdown/dropdown.component';
 
 @Component({
   selector: 'app-add-department-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DropdownComponent],
   templateUrl: './add-department-modal.component.html',
+  styles: [
+    `
+      .modal-card {
+        background: var(--color-surface, #ffffff);
+        border-radius: 16px;
+        width: 100%;
+        max-width: 540px;
+        overflow: visible;
+        box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 24px 16px;
+        background: transparent;
+        color: var(--color-text, #0f172a);
+        border-bottom: 1px solid var(--color-border, #e2e8f0);
+      }
+
+      .modal-header h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--color-text, #0f172a);
+      }
+
+      .modal-header p {
+        margin: 4px 0 0;
+        font-size: 12.5px;
+        color: var(--color-text-muted, #64748b);
+      }
+
+      .modal-close {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid var(--color-border, #e2e8f0);
+        background: var(--color-surface, #ffffff);
+        color: var(--color-text-secondary, #475569);
+        font-size: 18px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .modal-body {
+        padding: 20px 24px 24px;
+        overflow: visible;
+      }
+    `,
+  ],
 })
 export class AddDepartmentModalComponent implements OnInit, OnChanges {
   private readonly userManagementService = inject(UserManagementService);
@@ -37,6 +93,13 @@ export class AddDepartmentModalComponent implements OnInit, OnChanges {
   @Output() readonly saved = new EventEmitter<SaveDepartmentPayload>();
 
   companies: string[] = [];
+
+  get branchOptions(): DropdownOption[] {
+    return this.branches.map((b) => ({
+      label: b.branchName,
+      value: b.branchId,
+    }));
+  }
   branchId: number | null = null;
   companyName = '';
   departmentName = '';

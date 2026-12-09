@@ -101,6 +101,25 @@ async function listDepartments(search = '') {
   return rows.map(mapDepartmentRow);
 }
 
+async function listDepartmentsPaginated({ search = '', page = 1, limit = 10 } = {}) {
+  const all = await listDepartments(search);
+  const total = all.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const offset = (safePage - 1) * limit;
+  const data = all.slice(offset, offset + limit);
+
+  return {
+    data,
+    pagination: {
+      page: safePage,
+      limit,
+      total,
+      totalPages,
+    },
+  };
+}
+
 async function getDepartmentById(departmentId) {
   await ensureDescriptionColumn();
   const [rows] = await pool.query(
@@ -320,6 +339,7 @@ async function saveDepartmentCustomFields(departmentId, selections = []) {
 module.exports = {
   listBranches,
   listDepartments,
+  listDepartmentsPaginated,
   getDepartmentById,
   createDepartment,
   updateDepartment,

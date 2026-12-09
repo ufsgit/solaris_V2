@@ -1160,3 +1160,15 @@
     flex-wrap: wrap;
   }
 }
+
+.cm-search-box ::ng-deep .debounced-search-input {
+  height: 34px;
+  width: 240px;
+  padding: 0 12px 0 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 12.5px;
+  outline: none;
+}
