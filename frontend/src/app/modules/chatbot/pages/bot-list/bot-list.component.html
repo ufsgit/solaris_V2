@@ -68,15 +68,7 @@
         />
       </div>
 
-      <app-dropdown
-        [options]="channelOptions"
-        [value]="channelFilter()"
-        allOptionLabel="All Channels"
-        allOptionValue="all"
-        searchPlaceholder="Search channel..."
-        ariaLabel="Filter by channel"
-        (valueChange)="channelFilter.set($any($event))"
-      />
+      <select [value]="channelFilter()" (change)="channelFilter.set($any($event.target).value)">@for (o of channelOptions; track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
     </div>
 
     <div class="cb-toolbar-right">

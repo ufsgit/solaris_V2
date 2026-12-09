@@ -6,8 +6,11 @@ import {
   EventEmitter,
   HostListener,
   Input,
+  OnChanges,
   OnInit,
   Output,
+  SimpleChanges,
+  ViewChild,
   inject,
   signal,
 } from '@angular/core';
@@ -66,6 +69,7 @@ interface DropdownApiResponse {
         <div class="ds-menu" (click)="$event.stopPropagation()">
           <div class="ds-search-row">
             <input
+              #searchInput
               type="text"
               placeholder="Search..."
               [(ngModel)]="searchText"
@@ -83,7 +87,7 @@ interface DropdownApiResponse {
             </div>
           }
 
-          <div class="ds-list">
+          <div class="ds-list" (scroll)="onListScroll($event)">
             @if (loading() && options().length === 0) {
               <div class="ds-empty">Loading...</div>
             } @else if (options().length === 0) {
@@ -102,24 +106,11 @@ interface DropdownApiResponse {
                   <span>{{ opt.label }}</span>
                 </button>
               }
+              @if (loading()) {
+                <div class="ds-empty">Loading more...</div>
+              }
             }
           </div>
-
-          @if (totalPages() > 1) {
-            <div class="ds-pagination">
-              <button type="button" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
-                Prev
-              </button>
-              <span>{{ page() }} / {{ totalPages() }}</span>
-              <button
-                type="button"
-                [disabled]="page() >= totalPages()"
-                (click)="goToPage(page() + 1)"
-              >
-                Next
-              </button>
-            </div>
-          }
         </div>
       }
     </div>
@@ -287,7 +278,7 @@ interface DropdownApiResponse {
     `,
   ],
 })
-export class DropdownSelectComponent implements OnInit {
+export class DropdownSelectComponent implements OnInit, OnChanges {
   private readonly api = inject(ApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly elRef = inject(ElementRef);
@@ -309,6 +300,8 @@ export class DropdownSelectComponent implements OnInit {
   readonly page = signal(1);
   readonly totalPages = signal(1);
 
+  @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
+
   searchText = '';
 
   @HostListener('document:click', ['$event'])
@@ -319,7 +312,16 @@ export class DropdownSelectComponent implements OnInit {
     }
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['parentId'] && !changes['parentId'].firstChange) {
+      this.options.set([]);
+      this.page.set(1);
+      this.searchText = '';
+    }
+  }
+
   ngOnInit(): void {
+    this.loadOptions();
     this.search$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -331,9 +333,12 @@ export class DropdownSelectComponent implements OnInit {
   toggleOpen(): void {
     const next = !this.open();
     this.open.set(next);
-    if (next && this.options().length === 0) {
-      this.loadOptions();
-    } else if (!next) {
+    if (next) {
+      setTimeout(() => this.searchInput?.nativeElement?.focus(), 0);
+      if (this.options().length === 0) {
+        this.loadOptions();
+      }
+    } else {
       this.dropdownClose.emit(this.selectedItems);
     }
   }
@@ -342,13 +347,19 @@ export class DropdownSelectComponent implements OnInit {
     this.search$.next(val);
   }
 
-  goToPage(nextPage: number): void {
-    if (nextPage < 1 || nextPage > this.totalPages()) return;
-    this.page.set(nextPage);
-    this.loadOptions();
+  onListScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+    if (
+      !this.loading() &&
+      this.page() < this.totalPages() &&
+      el.scrollTop + el.clientHeight >= el.scrollHeight - 24
+    ) {
+      this.page.set(this.page() + 1);
+      this.loadOptions(true);
+    }
   }
 
-  loadOptions(): void {
+  loadOptions(append = false): void {
     if (!this.type) return;
     this.loading.set(true);
 
@@ -364,7 +375,8 @@ export class DropdownSelectComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (res) => {
-          this.options.set(res?.data ?? []);
+          const incoming = res?.data ?? [];
+          this.options.set(append ? [...this.options(), ...incoming] : incoming);
           this.totalPages.set(res?.pagination?.totalPages ?? 1);
         },
       });

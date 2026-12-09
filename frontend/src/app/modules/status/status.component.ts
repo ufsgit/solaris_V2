@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
-import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown/dropdown.component';
+import { DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -27,7 +27,7 @@ interface StatusFormModel {
 @Component({
   selector: 'app-status',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent],
   templateUrl: './status.component.html',
   styleUrl: './status.component.scss',
 })

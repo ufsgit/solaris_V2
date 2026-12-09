@@ -15,14 +15,13 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../services/alert.service';
 import { DatePickerComponent } from '../../../shared/components/date-picker/date-picker.component';
-import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { Lead } from '../lead.model';
 import { LeadService } from '../lead.service';
 
 @Component({
   selector: 'app-follow-up-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DatePickerComponent],
+  imports: [CommonModule, FormsModule, DatePickerComponent],
   templateUrl: './follow-up-modal.component.html',
   styleUrl: './follow-up-modal.component.scss',
 })

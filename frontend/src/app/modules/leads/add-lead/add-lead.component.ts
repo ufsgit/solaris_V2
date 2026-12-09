@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
+import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import {
   DropdownOption,
   DropdownSelectComponent,
@@ -16,7 +17,7 @@ import { LeadService } from '../lead.service';
 @Component({
   selector: 'app-add-lead',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownSelectComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownSelectComponent, DropdownComponent],
   template: `
     <app-navbar activeId="leads" />
     <div class="lead-editor-page">
@@ -82,20 +83,13 @@ import { LeadService } from '../lead.service';
               </div>
 
               <div class="field-item">
-                <label for="country_code">COUNTRY CODE</label>
-                <input
-                  id="country_code"
-                  name="country_code"
-                  type="text"
-                  list="countryCodeOptions"
-                  placeholder="e.g. +91"
-                  [(ngModel)]="countryCode"
+                <label>COUNTRY CODE</label>
+                <app-dropdown
+                  type="country_code"
+                  placeholder="+91"
+                  [selectedItems]="selectedCountryCode"
+                  (selectionChange)="onCountryCodeSelect($event)"
                 />
-                <datalist id="countryCodeOptions">
-                  @for (c of countryOptions(); track c.name + c.phoneCode) {
-                    <option [value]="c.phoneCode">{{ c.name }} ({{ c.phoneCode }})</option>
-                  }
-                </datalist>
               </div>
 
               <div class="field-item">
@@ -104,9 +98,13 @@ import { LeadService } from '../lead.service';
                   id="phone"
                   name="phone"
                   type="tel"
+                  maxlength="10"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
                   [class.has-error]="submitted() && !phone.trim()"
-                  placeholder="Enter phone number"
+                  placeholder="Enter 10-digit phone number"
                   [(ngModel)]="phone"
+                  (input)="onPhoneInput($event)"
                   required
                 />
                 @if (submitted() && !phone.trim()) {
@@ -126,18 +124,13 @@ import { LeadService } from '../lead.service';
               </div>
 
               <div class="field-item">
-                <label for="status_name">STATUS</label>
-                <select id="status_name" name="status_name" [(ngModel)]="statusName">
-                  <option value="">-- Select Status --</option>
-                  @for (status of statusOptions(); track status) {
-                    <option [value]="status">{{ status }}</option>
-                  }
-                </select>
-              </div>
-
-              <div class="field-item">
-                <label for="source">SOURCE</label>
-                <input id="source" name="source" type="text" [(ngModel)]="sourceName" placeholder="e.g. Website, Referral" />
+                <label>SOURCE</label>
+                <app-dropdown
+                  type="source"
+                  placeholder="-- Select Source --"
+                  [selectedItems]="selectedSource"
+                  (selectionChange)="onSourceSelect($event)"
+                />
               </div>
 
               <div class="field-item" style="grid-column: 1 / -1;">
@@ -313,235 +306,106 @@ import { LeadService } from '../lead.service';
             </section>
           }
 
-          <section class="section-card">
-            <div class="section-banner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <path d="M7 8h10" />
-                <path d="M7 12h10" />
-                <path d="M7 16h6" />
-              </svg>
-              <h2>Additional Details</h2>
+                    <section class="section-card">
+            <div
+              class="section-banner"
+              style="cursor: pointer;"
+              (click)="statusAssignmentOpen.set(!statusAssignmentOpen())"
+            >
+              <h2>Status &amp; Assignment</h2>
+              <span style="margin-left: auto;">{{ statusAssignmentOpen() ? '▾' : '▸' }}</span>
             </div>
 
-            @if (basicDetailsOpen()) {
+            @if (statusAssignmentOpen()) {
               <div class="fields-grid">
-              <div class="field-item">
-                <label for="company_name">COMPANY NAME</label>
-                <input
-                  id="company_name"
-                  name="company_name"
-                  type="text"
-                  list="companyOptionsList"
-                  placeholder="Enter or select company"
-                  [(ngModel)]="companyName"
-                />
-                <datalist id="companyOptionsList">
-                  @for (comp of companyOptions(); track comp) {
-                    <option [value]="comp">{{ comp }}</option>
-                  }
-                </datalist>
-              </div>
+                <div class="field-item">
+                  <label>STATUS *</label>
+                  <app-dropdown
+                    type="lead_status"
+                    placeholder="-- Select Status --"
+                    [selectedItems]="selectedStatus"
+                    (selectionChange)="onStatusSelect($event)"
+                  />
+                </div>
 
-              <div class="field-item">
-                <label for="assigned_to_name">ASSIGNED TO</label>
-                <select id="assigned_to_name" name="assigned_to_name" [(ngModel)]="assignedToName">
-                  <option value="">-- Select Assignee --</option>
-                  @for (person of assigneeOptions(); track person) {
-                    <option [value]="person">{{ person }}</option>
-                  }
-                </select>
-              </div>
+                @if (statusName) {
+                  @if (!statusIsTransfer()) {
+                    <div class="field-item">
+                      <label>COMPANY *</label>
+                      <app-dropdown
+                        type="company"
+                        placeholder="-- Select Company --"
+                        [selectedItems]="selectedCompany"
+                        (selectionChange)="onCompanySelect($event)"
+                      />
+                    </div>
 
-              <div class="field-item">
-                <label for="branch_name">BRANCH NAME</label>
-                <select id="branch_name" name="branch_name" [(ngModel)]="branchName">
-                  <option value="">-- Select Branch --</option>
-                  @for (b of branchOptions(); track b) {
-                    <option [value]="b">{{ b }}</option>
-                  }
-                </select>
-              </div>
-
-              <div class="field-item">
-                <label for="department_name">DEPARTMENT NAME</label>
-                <select id="department_name" name="department_name" [(ngModel)]="departmentName">
-                  <option value="">-- Select Department --</option>
-                  @for (d of departmentOptions(); track d) {
-                    <option [value]="d">{{ d }}</option>
-                  }
-                </select>
-              </div>
-
-              <div class="field-item">
-                <label for="follow_up_date">FOLLOW-UP DATE</label>
-                <input
-                  id="follow_up_date"
-                  name="follow_up_date"
-                  type="datetime-local"
-                  [(ngModel)]="followUpDate"
-                />
-              </div>
-
-              <div class="field-item full-span">
-                <label for="loss_reason">LOSS REASON / REMARKS</label>
-                <textarea
-                  id="loss_reason"
-                  name="loss_reason"
-                  rows="3"
-                  placeholder="Enter remarks or loss reason..."
-                  [(ngModel)]="lossReason"
-                ></textarea>
-              </div>
-            </div>
-            }
-          </section>
-
-          @if (customFieldSections().length > 0) {
-            <section class="section-card">
-              <div
-                class="section-banner"
-                style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;"
-                (click)="customFieldsOpen.set(!customFieldsOpen())"
-              >
-                <span>Custom Fields</span>
-                <span>{{ customFieldsOpen() ? '▾' : '▸' }}</span>
-              </div>
-
-              @if (customFieldsOpen()) {
-                <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px;">
-                  @for (sec of customFieldSections(); track sec.sectionId) {
-                    <div
-                      style="border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; padding: 12px;"
-                    >
-                      <div
-                        style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600;"
-                        (click)="toggleSection(sec.sectionId)"
-                      >
-                        <span>{{ sec.sectionName }}</span>
-                        <span>{{ isSectionOpen(sec.sectionId) ? '▾' : '▸' }}</span>
-                      </div>
-
-                      @if (isSectionOpen(sec.sectionId)) {
-                        <div class="fields-grid" style="margin-top: 12px;">
-                          @for (cf of sec.fields; track cf.fieldId) {
-                            <div class="field-item">
-                              <label>
-                                {{ cf.fieldLabel }}
-                                @if (cf.isRequired) { <span style="color: #dc2626;">*</span> }
-                              </label>
-                              @switch (cf.fieldType) {
-                                @case ('textarea') {
-                                  <textarea
-                                    [name]="'cf_' + cf.fieldName"
-                                    [(ngModel)]="customFieldValues[cf.fieldName]"
-                                    rows="2"
-                                  ></textarea>
-                                }
-                                @case ('number') {
-                                  <input
-                                    type="number"
-                                    [name]="'cf_' + cf.fieldName"
-                                    [(ngModel)]="customFieldValues[cf.fieldName]"
-                                  />
-                                }
-                                @case ('date') {
-                                  <input
-                                    type="date"
-                                    [name]="'cf_' + cf.fieldName"
-                                    [(ngModel)]="customFieldValues[cf.fieldName]"
-                                  />
-                                }
-                                @case ('dropdown') {
-                                  <select
-                                    [name]="'cf_' + cf.fieldName"
-                                    [(ngModel)]="customFieldValues[cf.fieldName]"
-                                  >
-                                    <option value="">-- Select --</option>
-                                    @for (opt of cf.options; track opt.optionId) {
-                                      <option [value]="opt.optionLabel">{{ opt.optionLabel }}</option>
-                                    }
-                                  </select>
-                                }
-                                @case ('multiselect') {
-                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
-                                    @for (opt of cf.options; track opt.optionId) {
-                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
-                                        <input
-                                          type="checkbox"
-                                          [checked]="isMultiOptionSelected(cf.fieldName, opt.optionLabel)"
-                                          (change)="toggleMultiOption(cf.fieldName, opt.optionLabel)"
-                                        />
-                                        {{ opt.optionLabel }}
-                                      </label>
-                                    }
-                                  </div>
-                                }
-                                @case ('checkbox') {
-                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
-                                    @for (opt of cf.options; track opt.optionId) {
-                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
-                                        <input
-                                          type="checkbox"
-                                          [checked]="isMultiOptionSelected(cf.fieldName, opt.optionLabel)"
-                                          (change)="toggleMultiOption(cf.fieldName, opt.optionLabel)"
-                                        />
-                                        {{ opt.optionLabel }}
-                                      </label>
-                                    }
-                                  </div>
-                                }
-                                @case ('radio') {
-                                  <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
-                                    @for (opt of cf.options; track opt.optionId) {
-                                      <label style="display: inline-flex; align-items: center; gap: 6px; font-weight: 400;">
-                                        <input
-                                          type="radio"
-                                          [name]="'cf_' + cf.fieldName"
-                                          [value]="opt.optionLabel"
-                                          [(ngModel)]="customFieldValues[cf.fieldName]"
-                                        />
-                                        {{ opt.optionLabel }}
-                                      </label>
-                                    }
-                                  </div>
-                                }
-                                @default {
-                                  <input
-                                    type="text"
-                                    [name]="'cf_' + cf.fieldName"
-                                    [(ngModel)]="customFieldValues[cf.fieldName]"
-                                  />
-                                }
-                              }
-                            </div>
-                          }
-                        </div>
-                      }
+                    <div class="field-item">
+                      <label>BRANCH *</label>
+                      <app-dropdown
+                        type="branch"
+                        [parentId]="selectedCompany.length ? selectedCompany[0].id : null"
+                        [disabled]="selectedCompany.length === 0"
+                        placeholder="-- Select Branch --"
+                        [selectedItems]="selectedBranch"
+                        (selectionChange)="onBranchSelect($event)"
+                      />
                     </div>
                   }
-                </div>
-              }
-            </section>
-          }
 
-          <section class="section-card">
-            <div class="section-banner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-              <h2>Follow-up Required</h2>
-            </div>
+                  <div class="field-item">
+                    <label>DEPARTMENT *</label>
+                    @if (statusIsTransfer() && lockedTransferDeptId()) {
+                      <input type="text" [value]="departmentName" readonly />
+                    } @else {
+                      <app-dropdown
+                        type="department"
+                        [parentId]="statusIsTransfer() ? null : (selectedBranch.length ? selectedBranch[0].id : null)"
+                        [disabled]="!statusIsTransfer() && selectedBranch.length === 0"
+                        placeholder="-- Select Department --"
+                        [selectedItems]="selectedDepartment"
+                        (selectionChange)="onDepartmentSelect($event)"
+                      />
+                    }
+                  </div>
 
-            <label class="checkbox-label">
-              <input
-                type="checkbox"
-                name="is_follow"
-                [(ngModel)]="isFollow"
-              />
-              <span>Follow-up Required</span>
-            </label>
+                  <div class="field-item">
+                    <label>EMPLOYEE *</label>
+                    <app-dropdown
+                      type="user"
+                      [parentId]="lockedTransferDeptId() ?? (selectedDepartment.length ? selectedDepartment[0].id : null)"
+                      [disabled]="!lockedTransferDeptId() && selectedDepartment.length === 0"
+                      placeholder="-- Select Employee --"
+                      [selectedItems]="selectedEmployee"
+                      (selectionChange)="onEmployeeSelect($event)"
+                    />
+                  </div>
+
+                  @if (statusIsFollow()) {
+                    <div class="field-item">
+                      <label for="follow_up_date">FOLLOW UP DATE</label>
+                      <input
+                        id="follow_up_date"
+                        name="follow_up_date"
+                        type="date"
+                        [(ngModel)]="followUpDate"
+                      />
+                    </div>
+                  }
+
+                  <div class="field-item full-span">
+                    <label for="loss_reason">REMARK / NOTE</label>
+                    <textarea
+                      id="loss_reason"
+                      name="loss_reason"
+                      rows="3"
+                      placeholder="Enter remark or note..."
+                      [(ngModel)]="lossReason"
+                    ></textarea>
+                  </div>
+                }
+              </div>
+            }
           </section>
         </div>
 
@@ -850,6 +714,117 @@ export class AddLeadComponent implements OnInit {
   enquiryForName = '';
   selectedEnquiryItems: DropdownOption[] = [];
   readonly customFieldSections = signal<any[]>([]);
+  readonly statusAssignmentOpen = signal(true);
+  readonly statusIsTransfer = signal(false);
+  readonly statusIsFollow = signal(false);
+  readonly lockedTransferDeptId = signal<number | null>(null);
+
+  selectedCountryCode: DropdownOption[] = [];
+  selectedSource: DropdownOption[] = [];
+  selectedStatus: DropdownOption[] = [];
+  selectedCompany: DropdownOption[] = [];
+  selectedBranch: DropdownOption[] = [];
+  selectedDepartment: DropdownOption[] = [];
+  selectedEmployee: DropdownOption[] = [];
+
+  onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digitsOnly = input.value.replace(/\D/g, '').slice(0, 10);
+    input.value = digitsOnly;
+    this.phone = digitsOnly;
+  }
+
+  onCountryCodeSelect(items: DropdownOption[]): void {
+    this.selectedCountryCode = items;
+    this.countryCode = items[0]?.label ?? '';
+  }
+
+  onSourceSelect(items: DropdownOption[]): void {
+    this.selectedSource = items;
+    this.sourceName = items[0]?.label ?? '';
+  }
+
+  onStatusSelect(items: DropdownOption[]): void {
+    this.selectedStatus = items;
+    const name = items[0]?.label ?? '';
+    this.statusName = name;
+    this.onStatusChange(name);
+  }
+
+  onStatusChange(statusName: string): void {
+    if (!statusName) {
+      this.statusIsTransfer.set(false);
+      this.statusIsFollow.set(false);
+      this.lockedTransferDeptId.set(null);
+      return;
+    }
+    this.api
+      .get<{ success: boolean; data: any[] }>(`/web/status?search=${encodeURIComponent(statusName)}`)
+      .subscribe({
+        next: (res) => {
+          const match = (res?.data ?? []).find(
+            (s) => String(s.statusName || s.status_name).toLowerCase() === statusName.toLowerCase()
+          );
+          if (!match) return;
+          const isTransfer = Boolean(match.isTransfer ?? match.is_transfer);
+          const isFollow = Boolean(match.isFollow ?? match.is_follow);
+          const transDeptId = Number(match.transDepartmentId ?? match.trans_department_id) || null;
+          const transDeptName = match.transDepartmentName ?? match.trans_department_name ?? '';
+
+          this.statusIsTransfer.set(isTransfer);
+          this.statusIsFollow.set(isFollow);
+
+          if (isTransfer && transDeptId) {
+            this.lockedTransferDeptId.set(transDeptId);
+            this.departmentName = transDeptName;
+            this.selectedDepartment = [{ id: transDeptId, label: transDeptName }];
+          } else {
+            this.lockedTransferDeptId.set(null);
+            this.selectedDepartment = [];
+            this.departmentName = '';
+          }
+          this.selectedCompany = [];
+          this.companyName = '';
+          this.selectedBranch = [];
+          this.branchName = '';
+          this.selectedEmployee = [];
+          this.assignedToName = '';
+        },
+      });
+  }
+
+  onCompanySelect(items: DropdownOption[]): void {
+    this.selectedCompany = items;
+    this.companyName = items[0]?.label ?? '';
+    this.selectedBranch = [];
+    this.branchName = '';
+    this.selectedDepartment = [];
+    this.departmentName = '';
+    this.selectedEmployee = [];
+    this.assignedToName = '';
+  }
+
+  onBranchSelect(items: DropdownOption[]): void {
+    this.selectedBranch = items;
+    this.branchName = items[0]?.label ?? '';
+    this.selectedDepartment = [];
+    this.departmentName = '';
+    this.selectedEmployee = [];
+    this.assignedToName = '';
+  }
+
+  onDepartmentSelect(items: DropdownOption[]): void {
+    this.selectedDepartment = items;
+    this.departmentName = items[0]?.label ?? '';
+    this.selectedEmployee = [];
+    this.assignedToName = '';
+  }
+
+  onEmployeeSelect(items: DropdownOption[]): void {
+    this.selectedEmployee = items;
+    this.assignedToName = items[0]?.label ?? '';
+  }
+
   readonly customFieldsOpen = signal(true);
   readonly basicDetailsOpen = signal(true);
   readonly addressOpen = signal(true);

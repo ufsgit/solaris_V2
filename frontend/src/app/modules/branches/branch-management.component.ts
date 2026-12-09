@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
-import { DropdownComponent, DropdownOption } from '../../shared/components/dropdown/dropdown.component';
 import {
   BranchCompanyOption,
   BranchSavePayload,
@@ -34,7 +33,7 @@ interface BranchFormModel {
 @Component({
   selector: 'app-branch-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent, DataTableComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent],
   templateUrl: './branch-management.component.html',
   styleUrl: './branch-management.component.scss',
 })
@@ -68,7 +67,7 @@ export class BranchManagementComponent implements OnInit {
   readonly branchPendingDelete = signal<ManagedBranch | null>(null);
 
   readonly totalBranchesCount = computed(() => this.branches().length);
-  readonly companyFilterOptions = computed<DropdownOption[]>(() =>
+  readonly companyFilterOptions = computed<{ value: string; label: string }[]>(() =>
     this.companies().map((c) => ({ label: c.name, value: String(c.id) }))
   );
   readonly activeBranchesCount = computed(

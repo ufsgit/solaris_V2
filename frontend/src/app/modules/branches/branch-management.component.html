@@ -35,16 +35,18 @@
             }
           </div>
 
-          <app-dropdown
-            [options]="companyFilterOptions()"
-            [value]="selectedCompany()"
-            allOptionLabel="All Companies"
-            allOptionValue="All"
-            searchPlaceholder="Search company..."
-            ariaLabel="Filter by company"
+          <select
+            class="filter-select"
+            aria-label="Filter by company"
+            [ngModel]="selectedCompany()"
             (click)="refreshCompanies()"
-            (valueChange)="onCompanyFilterChange($any($event))"
-          />
+            (ngModelChange)="onCompanyFilterChange($event)"
+          >
+            <option value="All">All Companies</option>
+            @for (opt of companyFilterOptions(); track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
         </div>
 
         <button type="button" class="primary-pill-btn" (click)="openAddModal()">
@@ -273,16 +275,18 @@
 
             <div class="form-field">
               <span>Company *</span>
-              <app-dropdown
-                [options]="companyFilterOptions()"
-                [value]="formModel.companyId ?? ''"
-                allOptionLabel="Select company"
-                allOptionValue=""
-                searchPlaceholder="Search company..."
-                ariaLabel="Select company"
+              <select
+                class="form-select"
+                aria-label="Select company"
+                [ngModel]="formModel.companyId ?? ''"
                 (click)="refreshCompanies()"
-                (valueChange)="formModel.companyId = $event ? +$event : null"
-              />
+                (ngModelChange)="formModel.companyId = $event ? +$event : null"
+              >
+                <option value="">Select company</option>
+                @for (opt of companyFilterOptions(); track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
               @if (formSubmitted() && !formModel.companyId) {
                 <span class="field-error">Company is required.</span>
               }

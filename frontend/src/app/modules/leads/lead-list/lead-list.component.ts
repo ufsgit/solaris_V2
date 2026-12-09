@@ -22,7 +22,6 @@ import { LeadService } from '../lead.service';
     RouterLink,
     FollowUpModalComponent,
     AppNavbarComponent,
-    DropdownComponent,
     CalendarViewComponent,
     ConfirmModalComponent,
   ],
@@ -103,23 +102,9 @@ import { LeadService } from '../lead.service';
                 }
               </div>
 
-              <app-dropdown
-                [options]="statusOptions()"
-                [value]="selectedStatus()"
-                allOptionLabel="All Statuses"
-                searchPlaceholder="Search status..."
-                ariaLabel="Filter by status"
-                (valueChange)="onStatusChange($any($event))"
-              />
+              <select [value]="selectedStatus()" (change)="onStatusChange($any($event.target).value)">@for (o of statusOptions(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
 
-              <app-dropdown
-                [options]="priorityOptions()"
-                [value]="selectedPriority()"
-                allOptionLabel="All Priorities"
-                searchPlaceholder="Search priority..."
-                ariaLabel="Filter by priority"
-                (valueChange)="onPriorityChange($any($event))"
-              />
+              <select [value]="selectedPriority()" (change)="onPriorityChange($any($event.target).value)">@for (o of priorityOptions(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
 
               @if (searchQuery() || selectedStatus() || selectedPriority()) {
                 <button

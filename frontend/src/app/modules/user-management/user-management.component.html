@@ -33,24 +33,9 @@
             }
           </div>
 
-          <app-dropdown
-            [options]="branches()"
-            [value]="selectedBranch()"
-            allOptionLabel="All Branches"
-            allOptionValue="All"
-            searchPlaceholder="Search branch..."
-            ariaLabel="Filter by branch"
-            (valueChange)="onBranchChange($any($event))"
-          />
+          <select [value]="selectedBranch()" (change)="onBranchChange($any($event.target).value)">@for (o of branches(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
 
-          
-
-          <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-            </svg>
-            <span>Add New User</span>
-          </button>
+          <select [value]="selectedStatus()" (change)="onStatusChange($any($event.target).value)">@for (o of statuses; track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
         </div>
       </div>
 

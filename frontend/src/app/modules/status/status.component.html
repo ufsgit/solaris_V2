@@ -48,25 +48,9 @@
             }
           </div>
 
-          <app-dropdown
-            [options]="viewTypeOptions()"
-            [value]="selectedViewInId()"
-            allOptionLabel="All Views"
-            allOptionValue="All"
-            searchPlaceholder="Search view..."
-            ariaLabel="Filter by View In"
-            (valueChange)="selectedViewInId.set($any($event))"
-          />
+          <select [value]="selectedViewInId()" (change)="selectedViewInId.set($any($event.target).value)">@for (o of viewTypeOptions(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
 
-          <app-dropdown
-            [options]="statusTypeOptions()"
-            [value]="selectedStatusTypeId()"
-            allOptionLabel="All Types"
-            allOptionValue="All"
-            searchPlaceholder="Search type..."
-            ariaLabel="Filter by Status Type"
-            (valueChange)="selectedStatusTypeId.set($any($event))"
-          />
+          <select [value]="selectedStatusTypeId()" (change)="selectedStatusTypeId.set($any($event.target).value)">@for (o of statusTypeOptions(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
         </div>
       </div>
 

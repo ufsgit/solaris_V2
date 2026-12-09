@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
-import { DropdownComponent, DropdownOption } from '../../../../shared/components/dropdown/dropdown.component';
+import { DropdownOption } from '../../../../shared/components/dropdown/dropdown.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import {
   ChatChannel,
@@ -24,7 +24,7 @@ interface TestMessage {
 @Component({
   selector: 'app-bot-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DropdownComponent],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './bot-list.component.html',
   styleUrl: './bot-list.component.scss',
 })
