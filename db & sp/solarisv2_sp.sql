@@ -377,6 +377,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_fields_save`(
   IN p_is_duplicate_check TINYINT(1),
   IN p_is_indexed TINYINT(1),
   IN p_show_in_lead TINYINT(1),
+  IN p_has_multioption TINYINT(1),
   IN p_is_active TINYINT(1),
   IN p_options_json JSON
 )
@@ -388,6 +389,7 @@ BEGIN
   DECLARE v_exists INT DEFAULT 1;
   DECLARE v_col_type VARCHAR(50);
   DECLARE v_idx_exists INT DEFAULT 0;
+  DECLARE v_has_multioption TINYINT(1) DEFAULT COALESCE(p_has_multioption, 0);
   DECLARE v_err_msg TEXT;
 
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -414,19 +416,18 @@ BEGIN
       END IF;
     END WHILE;
 
-    INSERT INTO custom_fields (field_name, field_label, field_type, section_id, sort_order, is_required, is_duplicate_check, is_indexed, show_in_lead, is_active, is_deleted)
-    VALUES (v_candidate, p_field_label, p_field_type, p_section_id, COALESCE(p_sort_order, 0), COALESCE(p_is_required, 0), COALESCE(p_is_duplicate_check, 0), COALESCE(p_is_indexed, 0), COALESCE(p_show_in_lead, 0), COALESCE(p_is_active, 1), 0);
+    INSERT INTO custom_fields (field_name, field_label, field_type, section_id, sort_order, is_required, is_duplicate_check, is_indexed, show_in_lead, has_multioption, is_active, is_deleted)
+    VALUES (v_candidate, p_field_label, p_field_type, p_section_id, COALESCE(p_sort_order, 0), COALESCE(p_is_required, 0), COALESCE(p_is_duplicate_check, 0), COALESCE(p_is_indexed, 0), COALESCE(p_show_in_lead, 0), v_has_multioption, COALESCE(p_is_active, 1), 0);
     SET v_field_id = LAST_INSERT_ID();
 
     SET v_col_type = CASE p_field_type
       WHEN 'number' THEN 'DECIMAL(18,2) NULL'
       WHEN 'date' THEN 'DATE NULL'
       WHEN 'textarea' THEN 'TEXT NULL'
-      WHEN 'checkbox' THEN 'TINYINT(1) NULL'
       ELSE 'VARCHAR(255) NULL'
     END;
 
-    SET @sql_opt = CONCAT('ALTER TABLE leads ADD COLUMN `', v_candidate, '_option_id` INT NULL');
+    SET @sql_opt = CONCAT('ALTER TABLE leads ADD COLUMN `', v_candidate, '_option_id` VARCHAR(255) NULL');
     PREPARE stmt_opt FROM @sql_opt;
     EXECUTE stmt_opt;
     DEALLOCATE PREPARE stmt_opt;
@@ -459,6 +460,7 @@ BEGIN
         is_duplicate_check = COALESCE(p_is_duplicate_check, 0),
         is_indexed = COALESCE(p_is_indexed, 0),
         show_in_lead = COALESCE(p_show_in_lead, 0),
+        has_multioption = v_has_multioption,
         is_active = COALESCE(p_is_active, 1)
     WHERE field_id = v_field_id AND is_deleted = 0;
 
@@ -483,7 +485,7 @@ BEGIN
     END IF;
   END IF;
 
-  IF p_options_json IS NOT NULL AND JSON_LENGTH(p_options_json) > 0 THEN
+  IF v_has_multioption = 1 AND p_options_json IS NOT NULL AND JSON_LENGTH(p_options_json) > 0 THEN
     UPDATE custom_field_options cfo
     LEFT JOIN JSON_TABLE(p_options_json, '$[*]' COLUMNS (optionId INT PATH '$.optionId')) AS jt
       ON jt.optionId = cfo.option_id
@@ -528,6 +530,7 @@ BEGIN
     cf.is_duplicate_check AS isDuplicateCheck,
     cf.is_indexed AS isIndexed,
     cf.show_in_lead AS showInLead,
+    cf.has_multioption AS hasMultioption,
     cf.is_active AS isActive,
     JSON_ARRAYAGG(
       IF(cfo.option_id IS NULL, NULL,
@@ -643,25 +646,21 @@ BEGIN
     ORDER BY enquiry_for_name ASC
     LIMIT v_limit OFFSET v_offset;
 
-    SELECT COUNT(*) AS total
-    FROM enquiry_for
+    SELECT COUNT(*) AS total FROM enquiry_for
     WHERE is_deleted = 0 AND is_active = 1
       AND (v_search = '' OR enquiry_for_name LIKE CONCAT('%', v_search, '%'));
 
-  ELSEIF p_type = 'department' THEN
-    SELECT department_id AS id, department_name AS label
-    FROM departments
+  ELSEIF p_type = 'company' THEN
+    SELECT company_id AS id, company_name AS label
+    FROM companies
     WHERE is_deleted = 0 AND is_active = 1
-      AND (p_parent_id IS NULL OR branch_id = p_parent_id)
-      AND (v_search = '' OR department_name LIKE CONCAT('%', v_search, '%'))
-    ORDER BY department_name ASC
+      AND (v_search = '' OR company_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY company_name ASC
     LIMIT v_limit OFFSET v_offset;
 
-    SELECT COUNT(*) AS total
-    FROM departments
+    SELECT COUNT(*) AS total FROM companies
     WHERE is_deleted = 0 AND is_active = 1
-      AND (p_parent_id IS NULL OR branch_id = p_parent_id)
-      AND (v_search = '' OR department_name LIKE CONCAT('%', v_search, '%'));
+      AND (v_search = '' OR company_name LIKE CONCAT('%', v_search, '%'));
 
   ELSEIF p_type = 'branch' THEN
     SELECT branch_id AS id, branch_name AS label
@@ -672,26 +671,24 @@ BEGIN
     ORDER BY branch_name ASC
     LIMIT v_limit OFFSET v_offset;
 
-    SELECT COUNT(*) AS total
-    FROM branches
+    SELECT COUNT(*) AS total FROM branches
     WHERE is_deleted = 0 AND is_active = 1
       AND (p_parent_id IS NULL OR company_id = p_parent_id)
       AND (v_search = '' OR branch_name LIKE CONCAT('%', v_search, '%'));
 
-  ELSEIF p_type = 'status' THEN
-    SELECT status_id AS id, status_name AS label
-    FROM status
+  ELSEIF p_type = 'department' THEN
+    SELECT department_id AS id, department_name AS label
+    FROM departments
     WHERE is_deleted = 0 AND is_active = 1
-      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
-      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'))
-    ORDER BY sort_order ASC, status_name ASC
+      AND (p_parent_id IS NULL OR branch_id = p_parent_id)
+      AND (v_search = '' OR department_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY department_name ASC
     LIMIT v_limit OFFSET v_offset;
 
-    SELECT COUNT(*) AS total
-    FROM status
+    SELECT COUNT(*) AS total FROM departments
     WHERE is_deleted = 0 AND is_active = 1
-      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
-      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'));
+      AND (p_parent_id IS NULL OR branch_id = p_parent_id)
+      AND (v_search = '' OR department_name LIKE CONCAT('%', v_search, '%'));
 
   ELSEIF p_type = 'user' THEN
     SELECT user_id AS id, user_name AS label
@@ -702,12 +699,133 @@ BEGIN
     ORDER BY user_name ASC
     LIMIT v_limit OFFSET v_offset;
 
-    SELECT COUNT(*) AS total
-    FROM users
+    SELECT COUNT(*) AS total FROM users
     WHERE is_deleted = 0 AND is_active = 1
       AND (p_parent_id IS NULL OR department_id = p_parent_id)
       AND (v_search = '' OR user_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'lead_status' THEN
+    SELECT status_id AS id, status_name AS label
+    FROM status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND view_in_id = 1
+      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
+      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY sequence ASC, status_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total FROM status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND view_in_id = 1
+      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
+      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'task_status' THEN
+    SELECT status_id AS id, status_name AS label
+    FROM status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND view_in_id = 2
+      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
+      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY sequence ASC, status_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total FROM status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND view_in_id = 2
+      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
+      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'country_code' THEN
+    SELECT country_id AS id, COALESCE(phone_code, country_code) AS label
+    FROM countries
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR country_name LIKE CONCAT('%', v_search, '%') OR phone_code LIKE CONCAT('%', v_search, '%'))
+    ORDER BY country_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total FROM countries
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR country_name LIKE CONCAT('%', v_search, '%') OR phone_code LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'source' THEN
+    SELECT source_id AS id, source_name AS label
+    FROM lead_source
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR source_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY source_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total FROM lead_source
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR source_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'priority' THEN
+    SELECT priority_id AS id, priority_name AS label
+    FROM priorities
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR priority_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY priority_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total FROM priorities
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR priority_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'document_type' THEN
+    SELECT document_type_id AS id, document_type_name AS label
+    FROM document_types
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR document_type_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY document_type_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total FROM document_types
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR document_type_name LIKE CONCAT('%', v_search, '%'));
+      
+  ELSEIF p_type = 'custom_field_type' THEN
+    SELECT
+      type_id AS id,
+      type_label AS label,
+      type_key,
+      has_required,
+      has_duplicate_check,
+      has_search_optimized,
+      has_show_in_lead,
+      has_multi_options
+    FROM custom_field_types
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR type_label LIKE CONCAT('%', v_search, '%') OR type_key LIKE CONCAT('%', v_search, '%'))
+    ORDER BY sort_order ASC, type_label ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM custom_field_types
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR type_label LIKE CONCAT('%', v_search, '%') OR type_key LIKE CONCAT('%', v_search, '%'));
+      
+  ELSEIF p_type = 'work_status' THEN
+    SELECT
+        work_status_id AS id,
+        name AS label,
+        color,
+        sort_order
+    FROM work_status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY sort_order ASC, name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM work_status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR name LIKE CONCAT('%', v_search, '%'));
+      
+      
   END IF;
+  
+  
 END$$
 DELIMITER ;
 
