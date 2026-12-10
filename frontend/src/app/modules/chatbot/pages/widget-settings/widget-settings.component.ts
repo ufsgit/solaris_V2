@@ -1,17 +1,18 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
+import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { Chatbot, WebsiteWidget } from '../../services/chatbot.models';
 
 @Component({
   selector: 'app-widget-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ChatbotSelectComponent],
   templateUrl: './widget-settings.component.html',
   styleUrl: './widget-settings.component.scss',
 })
@@ -22,6 +23,14 @@ export class WidgetSettingsComponent implements OnInit {
 
   readonly widgets = signal<WebsiteWidget[]>([]);
   readonly websiteBots = signal<Chatbot[]>([]);
+  readonly websiteBotOptions = computed<ChatbotSelectOption[]>(() => [
+    { label: 'Select a website bot...', value: null },
+    ...this.websiteBots().map((b) => ({ label: b.name, value: b.chatbotId })),
+  ]);
+  readonly positionOptions: ChatbotSelectOption[] = [
+    { label: 'Bottom Right', value: 'bottom-right' },
+    { label: 'Bottom Left', value: 'bottom-left' },
+  ];
   readonly loading = signal(false);
   readonly saving = signal(false);
 

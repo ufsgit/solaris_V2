@@ -354,6 +354,7 @@ export class AppNavbarComponent {
         { id: 'status', label: 'Status', route: '/status' },
         { id: 'enquiry-for', label: 'Enquiry For', route: '/enquiry-for' },
         { id: 'ef-custom-fields', label: 'Enquiry Custom Fields', route: '/ef-custom-fields' },
+        { id: 'source', label: 'Source', route: '/source' },
         { id: 'integration', label: 'Integration', route: '/integration' },
         { id: 'custom-field-sections', label: 'Custom Field Sections', route: '/custom-field-sections' },
         { id: 'chatbot', label: 'Chatbot', route: '/chatbot' },

@@ -42,7 +42,12 @@
             (keyup.enter)="onFilterChanged()"
           />
         </div>
-        <select [value]="channelFilter()" (change)="channelFilter.set($any($event.target).value); onFilterChanged()">@for (o of channelOptions; track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
+        <app-chatbot-select
+          menuAlign="right"
+          [options]="channelOptions"
+          [value]="channelFilter()"
+          (valueChange)="channelFilter.set($event); onFilterChanged()"
+        />
       </div>
     </div>
 
@@ -130,17 +135,14 @@
           }
 
           @if (isAdmin()) {
-            <select
-              class="cb-select cb-select-sm"
-              [ngModel]="conv.assignedTo ?? ''"
-              (ngModelChange)="assignToAgent($event)"
-              aria-label="Assign to agent"
-            >
-              <option value="">Unassigned (Bot active)</option>
-              @for (ag of agents(); track ag.userId) {
-                <option [value]="ag.userId">{{ ag.userName }} ({{ ag.role }})</option>
-              }
-            </select>
+            <div style="min-width: 175px">
+              <app-chatbot-select
+                menuAlign="right"
+                [options]="agentSelectOptions()"
+                [value]="conv.assignedTo ?? ''"
+                (valueChange)="assignToAgent($event)"
+              />
+            </div>
           }
 
           @if (conv.assignedTo) {

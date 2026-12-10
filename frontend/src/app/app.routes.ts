@@ -53,6 +53,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'source',
+    loadComponent: () =>
+      import('./modules/source/source.component').then(
+        (m) => m.SourceComponent
+      ),
+  },
+  {
     path: 'integration',
     loadComponent: () =>
       import('./modules/integration/integration.component').then(

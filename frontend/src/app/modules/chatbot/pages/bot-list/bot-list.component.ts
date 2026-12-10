@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
-import { DropdownOption } from '../../../../shared/components/dropdown/dropdown.component';
+import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import {
   ChatChannel,
@@ -24,12 +24,20 @@ interface TestMessage {
 @Component({
   selector: 'app-bot-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ChatbotSelectComponent],
   templateUrl: './bot-list.component.html',
   styleUrl: './bot-list.component.scss',
 })
 export class BotListComponent implements OnInit {
-  readonly channelOptions: DropdownOption[] = [
+  readonly channelOptions: ChatbotSelectOption[] = [
+    { label: 'All Channels', value: 'all' },
+    { label: 'WhatsApp', value: 'whatsapp' },
+    { label: 'Facebook', value: 'facebook' },
+    { label: 'Instagram', value: 'instagram' },
+    { label: 'Website Widget', value: 'website' },
+  ];
+
+  readonly modalChannelOptions: ChatbotSelectOption[] = [
     { label: 'WhatsApp', value: 'whatsapp' },
     { label: 'Facebook', value: 'facebook' },
     { label: 'Instagram', value: 'instagram' },

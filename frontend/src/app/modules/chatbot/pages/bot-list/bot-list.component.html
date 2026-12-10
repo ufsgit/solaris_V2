@@ -68,7 +68,13 @@
         />
       </div>
 
-      <select [value]="channelFilter()" (change)="channelFilter.set($any($event.target).value)">@for (o of channelOptions; track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
+      <div style="min-width: 155px">
+        <app-chatbot-select
+          [options]="channelOptions"
+          [value]="channelFilter()"
+          (valueChange)="channelFilter.set($event)"
+        />
+      </div>
     </div>
 
     <div class="cb-toolbar-right">
@@ -226,11 +232,12 @@
 
           <label class="cb-field">
             <span>Channel *</span>
-            <select name="botChannel" [(ngModel)]="formChannel">
-              @for (ch of channels; track ch) {
-                <option [value]="ch">{{ ch | titlecase }}</option>
-              }
-            </select>
+            <app-chatbot-select
+              size="md"
+              [options]="modalChannelOptions"
+              [value]="formChannel"
+              (valueChange)="formChannel = $event"
+            />
           </label>
 
           <label class="cb-field">

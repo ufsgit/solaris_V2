@@ -6,7 +6,7 @@ const swaggerSpec = require('./config/swagger');
 const { UPLOAD_DIR } = require('./config/upload');
 const { notFoundHandler, errorHandler } = require('./middleware/error.middleware');
 
-// Shared routes
+// `Shared` routes
 const sharedCompanyConfigRoutes = require('./modules/shared/companyconfig/companyconfig.routes');
 const sharedDropdownRoutes = require('./modules/shared/dropdown/dropdown.routes');
 const sharedLeadsRoutes = require('./modules/shared/leads/leads.routes');
@@ -25,6 +25,7 @@ const webCustomFieldsRoutes = require('./modules/web/custom-fields/custom-fields
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 const webBranchesRoutes = require('./modules/web/branches/branches.routes');
 const webDropdownRoutes = require('./modules/web/dropdown/dropdown.routes');
+const webSourceRoutes = require('./modules/web/source/source.routes');
 
 // Web Chatbot routes (inside modules/web/chatbot)
 const webChatbotsRoutes = require('./modules/web/chatbot/chatbots/chatbots.routes');
@@ -166,6 +167,7 @@ app.use('/api/web/dropdown', webDropdownRoutes);
 app.use('/api/web/status', webStatusRoutes);
 app.use('/api/web/custom-fields', webCustomSectionsRoutes);
 app.use('/api/web/custom-fields', webCustomFieldsRoutes);
+app.use('/api/web/source', webSourceRoutes);
 
 // Web Chatbot routes
 app.use('/api/web/chatbots', webChatbotsRoutes);

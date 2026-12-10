@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
+import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { Chatbot, FlowNode, FlowNodeType } from '../../services/chatbot.models';
 
 @Component({
   selector: 'app-flow-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ChatbotSelectComponent],
   templateUrl: './flow-editor.component.html',
   styleUrl: './flow-editor.component.scss',
 })
@@ -28,6 +29,21 @@ export class FlowEditorComponent implements OnInit {
     { type: 'transfer', label: 'Transfer to Agent' },
     { type: 'end', label: 'End' },
   ];
+
+  readonly nodeTypeOptions: ChatbotSelectOption[] = this.nodeTypes.map((nt) => ({
+    label: nt.label,
+    value: nt.type,
+  }));
+
+  getStepTargetOptions(emptyLabel: string, excludeNodeId?: string, includeType = false): ChatbotSelectOption[] {
+    const list = this.nodes()
+      .filter((t) => !excludeNodeId || t.id !== excludeNodeId)
+      .map((t) => ({
+        label: includeType ? `→ ${t.id} (${t.type})` : `→ ${t.id}`,
+        value: t.id,
+      }));
+    return [{ label: emptyLabel, value: null }, ...list];
+  }
 
   readonly bot = signal<Chatbot | null>(null);
   readonly nodes = signal<FlowNode[]>([]);

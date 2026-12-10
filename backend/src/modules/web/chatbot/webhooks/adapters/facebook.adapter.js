@@ -82,7 +82,35 @@ function parseInboundWebhook(payload) {
 }
 
 /**
- * Sends a Facebook Messenger reply via Graph API with buttons appended as a numbered list.
+ * Builds Facebook Messenger Button Template payload (up to 3 clickable postback buttons).
+ */
+function buildButtonTemplateMessage(text, buttons = []) {
+  const safeText = (text && String(text).trim()) || 'Please choose an option:';
+  const templateButtons = buttons.slice(0, 3).map((b, idx) => {
+    const rawTitle = String(b?.title || `Option ${idx + 1}`).trim();
+    const title = rawTitle.length > 20 ? `${rawTitle.slice(0, 17)}...` : rawTitle;
+    const payload = String(b?.id || rawTitle).trim().slice(0, 1000);
+    return {
+      type: 'postback',
+      title,
+      payload,
+    };
+  });
+
+  return {
+    attachment: {
+      type: 'template',
+      payload: {
+        template_type: 'button',
+        text: safeText.slice(0, 640),
+        buttons: templateButtons,
+      },
+    },
+  };
+}
+
+/**
+ * Sends a Facebook Messenger reply via Graph API (with clickable Button Template for interactive steps).
  */
 async function sendMessage(socialAccount, recipientPsid, payload = {}) {
   const { text = '', buttons = [], mediaUrl = null, messageType = 'text' } = payload;
@@ -92,17 +120,22 @@ async function sendMessage(socialAccount, recipientPsid, payload = {}) {
   }
 
   const url = `https://graph.facebook.com/${getGraphVersion()}/me/messages`;
-  const renderedText = appendNumberedButtons(text, buttons);
+  const hasButtons = Array.isArray(buttons) && buttons.length > 0;
+  const renderedText = hasButtons ? appendNumberedButtons(text, buttons) : text || '';
 
-  const messageBody =
-    mediaUrl && ['image', 'video', 'audio', 'document'].includes(messageType)
-      ? {
-          attachment: {
-            type: messageType === 'document' ? 'file' : messageType,
-            payload: { url: mediaUrl, is_reusable: true },
-          },
-        }
-      : { text: renderedText };
+  let messageBody;
+  if (mediaUrl && ['image', 'video', 'audio', 'document'].includes(messageType)) {
+    messageBody = {
+      attachment: {
+        type: messageType === 'document' ? 'file' : messageType,
+        payload: { url: mediaUrl, is_reusable: true },
+      },
+    };
+  } else if (hasButtons) {
+    messageBody = buildButtonTemplateMessage(text, buttons);
+  } else {
+    messageBody = { text: renderedText };
+  }
 
   try {
     const resp = await axios.post(
@@ -122,8 +155,8 @@ async function sendMessage(socialAccount, recipientPsid, payload = {}) {
       sent: true,
       waMessageId: resp.data?.message_id || null,
       status: 'sent',
-      messageType: mediaUrl ? messageType : 'text',
-      renderedText,
+      messageType: mediaUrl ? messageType : hasButtons ? 'interactive' : 'text',
+      renderedText: hasButtons ? text || 'Please choose an option:' : renderedText,
     };
   } catch (err) {
     console.error('Facebook sendMessage failed:', err.response?.data || err.message);

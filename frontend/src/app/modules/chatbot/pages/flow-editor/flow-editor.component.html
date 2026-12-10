@@ -181,16 +181,14 @@
                 </div>
 
                 <div class="cb-step-controls">
-                  <select
-                    class="cb-select cb-select-sm cb-type-select"
-                    [(ngModel)]="node.type"
-                    (ngModelChange)="onNodeTypeChange(node)"
-                    aria-label="Step type"
-                  >
-                    @for (nt of nodeTypes; track nt.type) {
-                      <option [value]="nt.type">{{ nt.label }}</option>
-                    }
-                  </select>
+                  <div class="cb-type-select" style="min-width: 155px">
+                    <app-chatbot-select
+                      menuAlign="right"
+                      [options]="nodeTypeOptions"
+                      [value]="node.type"
+                      (valueChange)="node.type = $event; onNodeTypeChange(node)"
+                    />
+                  </div>
 
                   <div class="cb-step-actions">
                     <button
@@ -307,17 +305,14 @@
                             </small>
                           }
                         </div>
-                        <select
-                          class="cb-select cb-select-sm"
-                          [(ngModel)]="btn.next"
-                          (ngModelChange)="touchNodes()"
-                          aria-label="Button next step"
-                        >
-                          <option [ngValue]="null">Next step...</option>
-                          @for (target of nodes(); track target.id) {
-                            <option [value]="target.id">&rarr; {{ target.id }}</option>
-                          }
-                        </select>
+                        <div style="min-width: 130px">
+                          <app-chatbot-select
+                            menuAlign="right"
+                            [options]="getStepTargetOptions('Next step...')"
+                            [value]="btn.next"
+                            (valueChange)="btn.next = $event; touchNodes()"
+                          />
+                        </div>
                         <button
                           type="button"
                           class="cb-icon-sq danger"
@@ -357,17 +352,14 @@
                             placeholder="Match text (e.g. yes)"
                           />
                         </div>
-                        <select
-                          class="cb-select cb-select-sm"
-                          [(ngModel)]="rule.next"
-                          (ngModelChange)="touchNodes()"
-                          aria-label="Rule next step"
-                        >
-                          <option [ngValue]="null">Go to step...</option>
-                          @for (target of nodes(); track target.id) {
-                            <option [value]="target.id">&rarr; {{ target.id }}</option>
-                          }
-                        </select>
+                        <div style="min-width: 130px">
+                          <app-chatbot-select
+                            menuAlign="right"
+                            [options]="getStepTargetOptions('Go to step...')"
+                            [value]="rule.next"
+                            (valueChange)="rule.next = $event; touchNodes()"
+                          />
+                        </div>
                         <button
                           type="button"
                           class="cb-icon-sq danger"
@@ -389,32 +381,20 @@
                 @if (node.type === 'condition') {
                   <label class="cb-field">
                     <span>Fallback (No Match)</span>
-                    <select
-                      class="cb-select cb-select-sm"
-                      [(ngModel)]="node.default"
-                      (ngModelChange)="touchNodes()"
-                    >
-                      <option [ngValue]="null">Default fallback message</option>
-                      @for (target of nodes(); track target.id) {
-                        <option [value]="target.id">&rarr; {{ target.id }}</option>
-                      }
-                    </select>
+                    <app-chatbot-select
+                      [options]="getStepTargetOptions('Default fallback message')"
+                      [value]="node.default"
+                      (valueChange)="node.default = $event; touchNodes()"
+                    />
                   </label>
                 } @else if (node.type === 'message' || node.type === 'collect_input' || node.type === 'interactive') {
                   <label class="cb-field">
                     <span>{{ node.type === 'interactive' ? 'Fallback Next Step' : 'Next Step' }}</span>
-                    <select
-                      class="cb-select cb-select-sm"
-                      [(ngModel)]="node.next"
-                      (ngModelChange)="touchNodes()"
-                    >
-                      <option [ngValue]="null">End flow (none)</option>
-                      @for (target of nodes(); track target.id) {
-                        @if (target.id !== node.id) {
-                          <option [value]="target.id">&rarr; {{ target.id }} ({{ target.type }})</option>
-                        }
-                      }
-                    </select>
+                    <app-chatbot-select
+                      [options]="getStepTargetOptions('End flow (none)', node.id, true)"
+                      [value]="node.next"
+                      (valueChange)="node.next = $event; touchNodes()"
+                    />
                   </label>
                 } @else if (node.type === 'transfer') {
                   <div class="cb-hint-pill transfer">

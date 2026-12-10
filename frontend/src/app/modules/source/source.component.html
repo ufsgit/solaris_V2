@@ -1,0 +1,65 @@
+<div class="src-page">
+  <app-navbar activeId="source" />
+
+  <main class="src-shell">
+    <header class="src-header">
+      <h1>Sources</h1>
+      <button type="button" class="btn-primary" (click)="openAddModal()">+ Add Source</button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="src-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="src-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No sources found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="src-form">
+          <app-debounced-search
+            placeholder="Search source name..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <select [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <ng-template #actions let-row>
+          <button type="button" (click)="openEditModal(row)">Edit</button>
+          <button type="button" (click)="deleteSource(row)">Delete</button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-source-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [source]="editingSource()"
+    (close)="closeModal()"
+    (save)="saveSource($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingSource()"
+    [loading]="saving()"
+    title="Delete Source"
+    [message]="'Are you sure you want to delete ' + (deletingSource()?.sourceName || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="confirmDelete()"
+  />
+</div>

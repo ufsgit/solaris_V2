@@ -13,7 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription, finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
-import { DropdownOption } from '../../../../shared/components/dropdown/dropdown.component';
+import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { ChatbotSocketService } from '../../services/chatbot-socket.service';
 import {
@@ -30,7 +30,7 @@ import {
 @Component({
   selector: 'app-agent-inbox',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ChatbotSelectComponent],
   templateUrl: './agent-inbox.component.html',
   styleUrl: './agent-inbox.component.scss',
 })
@@ -42,7 +42,16 @@ export class AgentInboxComponent implements OnInit, OnDestroy {
 
   @ViewChild('threadScroll') threadScroll?: ElementRef<HTMLDivElement>;
 
-  readonly channelOptions: DropdownOption[] = [
+  readonly agentSelectOptions = computed<ChatbotSelectOption[]>(() => [
+    { label: 'Unassigned (Bot active)', value: '' },
+    ...this.agents().map((ag) => ({
+      label: `${ag.userName} (${ag.role})`,
+      value: ag.userId,
+    })),
+  ]);
+
+  readonly channelOptions: ChatbotSelectOption[] = [
+    { label: 'All Channels', value: 'all' },
     { label: 'WhatsApp', value: 'whatsapp' },
     { label: 'Facebook', value: 'facebook' },
     { label: 'Instagram', value: 'instagram' },

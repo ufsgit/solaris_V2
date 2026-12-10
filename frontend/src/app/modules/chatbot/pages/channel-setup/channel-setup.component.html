@@ -143,11 +143,12 @@
           <div class="cb-form-grid">
             <label class="cb-field">
               <span>Platform *</span>
-              <select name="platform" [(ngModel)]="formPlatform">
-                @for (p of platforms; track p) {
-                  <option [value]="p">{{ p | titlecase }}</option>
-                }
-              </select>
+              <app-chatbot-select
+                size="md"
+                [options]="platformOptions"
+                [value]="formPlatform"
+                (valueChange)="formPlatform = $event"
+              />
             </label>
 
             <label class="cb-field">

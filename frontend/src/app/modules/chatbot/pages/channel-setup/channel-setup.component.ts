@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
+import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { SocialAccount, SocialPlatform } from '../../services/chatbot.models';
 
 @Component({
   selector: 'app-channel-setup',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ChatbotSelectComponent],
   templateUrl: './channel-setup.component.html',
   styleUrl: './channel-setup.component.scss',
 })
@@ -20,6 +21,11 @@ export class ChannelSetupComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   readonly platforms: SocialPlatform[] = ['whatsapp', 'facebook', 'instagram'];
+  readonly platformOptions: ChatbotSelectOption[] = [
+    { label: 'WhatsApp', value: 'whatsapp' },
+    { label: 'Facebook', value: 'facebook' },
+    { label: 'Instagram', value: 'instagram' },
+  ];
 
   readonly accounts = signal<SocialAccount[]>([]);
   readonly loading = signal(false);

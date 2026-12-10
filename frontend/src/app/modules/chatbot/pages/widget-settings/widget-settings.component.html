@@ -130,12 +130,13 @@
 
             <label class="cb-field">
               <span>Linked Website Chatbot *</span>
-              <select name="chatbotId" [(ngModel)]="formChatbotId" required>
-                <option [ngValue]="null">Select a website bot...</option>
-                @for (b of websiteBots(); track b.chatbotId) {
-                  <option [ngValue]="b.chatbotId">{{ b.name }}</option>
-                }
-              </select>
+              <app-chatbot-select
+                size="md"
+                [options]="websiteBotOptions()"
+                [value]="formChatbotId"
+                placeholder="Select a website bot..."
+                (valueChange)="formChatbotId = $event"
+              />
             </label>
 
             <label class="cb-field">
@@ -159,10 +160,12 @@
 
               <label class="cb-field">
                 <span>Position</span>
-                <select name="position" [(ngModel)]="formPosition">
-                  <option value="bottom-right">Bottom Right</option>
-                  <option value="bottom-left">Bottom Left</option>
-                </select>
+                <app-chatbot-select
+                  size="md"
+                  [options]="positionOptions"
+                  [value]="formPosition"
+                  (valueChange)="formPosition = $event"
+                />
               </label>
             </div>
 
