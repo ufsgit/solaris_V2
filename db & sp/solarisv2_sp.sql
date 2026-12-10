@@ -823,9 +823,33 @@ BEGIN
       AND (v_search = '' OR name LIKE CONCAT('%', v_search, '%'));
       
       
+  
+    ELSEIF p_type = 'status_type' THEN
+    SELECT status_type_id AS id, status_type_name AS label
+    FROM status_types
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR status_type_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY status_type_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM status_types
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR status_type_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'view_in' THEN
+    SELECT view_in_id AS id, view_in_name AS label
+    FROM view_in
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR view_in_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY view_in_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM view_in
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR view_in_name LIKE CONCAT('%', v_search, '%'));
   END IF;
-  
-  
 END$$
 DELIMITER ;
 
@@ -1412,5 +1436,138 @@ BEGIN
       v_custom_col_count AS populated_dynamic_custom_columns,
       'Test data generated successfully with valid foreign keys.' AS message;
   END IF;
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_save_lead_followup`(
+  IN p_lead_id INT,
+  IN p_status_name VARCHAR(100),
+  IN p_next_follow_up_date DATETIME,
+  IN p_branch_name VARCHAR(255),
+  IN p_department_name VARCHAR(255),
+  IN p_to_user_name VARCHAR(255),
+  IN p_by_user_id INT,
+  IN p_by_user_name VARCHAR(255),
+  IN p_remarks TEXT
+)
+BEGIN
+  DECLARE v_lead_name VARCHAR(255);
+  DECLARE v_phone VARCHAR(20);
+  DECLARE v_status_id INT DEFAULT NULL;
+  DECLARE v_is_follow TINYINT(1) DEFAULT 0;
+  DECLARE v_color VARCHAR(20) DEFAULT '#000000';
+  DECLARE v_status_type_id INT DEFAULT NULL;
+  DECLARE v_status_type_name VARCHAR(100) DEFAULT NULL;
+  DECLARE v_branch_id INT DEFAULT NULL;
+  DECLARE v_department_id INT DEFAULT NULL;
+  DECLARE v_to_user_id INT DEFAULT NULL;
+  DECLARE v_follow_up_id INT DEFAULT NULL;
+
+  SELECT lead_name, phone
+    INTO v_lead_name, v_phone
+    FROM leads
+   WHERE lead_id = p_lead_id AND is_deleted = 0
+   LIMIT 1;
+
+  IF p_status_name IS NOT NULL AND TRIM(p_status_name) <> '' THEN
+    SELECT s.status_id, s.is_follow, COALESCE(s.color, '#000000'), s.status_type_id, st.status_type_name
+      INTO v_status_id, v_is_follow, v_color, v_status_type_id, v_status_type_name
+      FROM status s
+      LEFT JOIN status_types st ON st.status_type_id = s.status_type_id
+     WHERE s.status_name = TRIM(p_status_name) AND s.is_deleted = 0
+     LIMIT 1;
+  END IF;
+
+  IF p_branch_name IS NOT NULL AND TRIM(p_branch_name) <> '' THEN
+    SELECT branch_id INTO v_branch_id
+      FROM branches
+     WHERE branch_name = TRIM(p_branch_name) AND is_deleted = 0
+     LIMIT 1;
+  END IF;
+
+  IF p_department_name IS NOT NULL AND TRIM(p_department_name) <> '' THEN
+    SELECT department_id INTO v_department_id
+      FROM departments
+     WHERE department_name = TRIM(p_department_name) AND is_deleted = 0
+     LIMIT 1;
+  END IF;
+
+  IF p_to_user_name IS NOT NULL AND TRIM(p_to_user_name) <> '' THEN
+    SELECT user_id INTO v_to_user_id
+      FROM users
+     WHERE user_name = TRIM(p_to_user_name) AND is_deleted = 0
+     LIMIT 1;
+  END IF;
+
+  START TRANSACTION;
+
+  INSERT INTO lead_followups (
+    lead_id,
+    lead_name,
+    phone,
+    next_follow_up_date,
+    follow_up_time,
+    by_user_id,
+    by_user_name,
+    to_user_id,
+    to_user_name,
+    status_id,
+    status_name,
+    is_follow,
+    color,
+    status_type_id,
+    status_type_name,
+    branch_id,
+    branch_name,
+    department_id,
+    department_name,
+    remarks
+  ) VALUES (
+    p_lead_id,
+    v_lead_name,
+    v_phone,
+    p_next_follow_up_date,
+    TIME(p_next_follow_up_date),
+    p_by_user_id,
+    NULLIF(TRIM(p_by_user_name), ''),
+    v_to_user_id,
+    NULLIF(TRIM(p_to_user_name), ''),
+    v_status_id,
+    NULLIF(TRIM(p_status_name), ''),
+    COALESCE(v_is_follow, 0),
+    v_color,
+    v_status_type_id,
+    v_status_type_name,
+    v_branch_id,
+    NULLIF(TRIM(p_branch_name), ''),
+    v_department_id,
+    NULLIF(TRIM(p_department_name), ''),
+    NULLIF(TRIM(p_remarks), '')
+  );
+
+  SET v_follow_up_id = LAST_INSERT_ID();
+
+  UPDATE leads
+     SET status_id = COALESCE(v_status_id, status_id),
+         status_name = COALESCE(NULLIF(TRIM(p_status_name), ''), status_name),
+         is_follow = COALESCE(v_is_follow, is_follow),
+         color = COALESCE(v_color, color),
+         status_type_id = COALESCE(v_status_type_id, status_type_id),
+         status_type_name = COALESCE(v_status_type_name, status_type_name),
+         branch_id = COALESCE(v_branch_id, branch_id),
+         branch_name = COALESCE(NULLIF(TRIM(p_branch_name), ''), branch_name),
+         department_id = COALESCE(v_department_id, department_id),
+         department_name = COALESCE(NULLIF(TRIM(p_department_name), ''), department_name),
+         assigned_to = COALESCE(v_to_user_id, assigned_to),
+         assigned_to_name = COALESCE(NULLIF(TRIM(p_to_user_name), ''), assigned_to_name),
+         follow_up_date = COALESCE(p_next_follow_up_date, follow_up_date),
+         follow_up_count = COALESCE(follow_up_count, 0) + 1,
+         loss_reason = COALESCE(NULLIF(TRIM(p_remarks), ''), loss_reason)
+   WHERE lead_id = p_lead_id AND is_deleted = 0;
+
+  COMMIT;
+
+  SELECT v_follow_up_id AS follow_up_id;
 END$$
 DELIMITER ;
