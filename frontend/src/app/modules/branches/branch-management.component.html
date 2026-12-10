@@ -33,18 +33,13 @@
             }
           </div>
 
-          <select
-            class="filter-select"
-            aria-label="Filter by company"
-            [ngModel]="selectedCompany()"
-            (click)="refreshCompanies()"
-            (ngModelChange)="onCompanyFilterChange($event)"
-          >
-            <option value="All">All Companies</option>
-            @for (opt of companyFilterOptions(); track opt.value) {
-              <option [value]="opt.value">{{ opt.label }}</option>
-            }
-          </select>
+          <app-dropdown
+            class="branch-company-filter"
+            type="company"
+            placeholder="All Companies"
+            [selectedItems]="selectedCompanyFilterItems()"
+            (selectionChange)="onCompanyFilterDropdownChange($event)"
+          />
         </div>
 
         <button type="button" class="primary-pill-btn" (click)="openAddModal()">
@@ -273,18 +268,12 @@
 
             <div class="form-field">
               <span>Company *</span>
-              <select
-                class="form-select"
-                aria-label="Select company"
-                [ngModel]="formModel.companyId ?? ''"
-                (click)="refreshCompanies()"
-                (ngModelChange)="formModel.companyId = $event ? +$event : null"
-              >
-                <option value="">Select company</option>
-                @for (opt of companyFilterOptions(); track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
-                }
-              </select>
+              <app-dropdown
+                type="company"
+                placeholder="Select company"
+                [selectedItems]="selectedFormCompanyItems"
+                (selectionChange)="onFormCompanySelect($event)"
+              />
               @if (formSubmitted() && !formModel.companyId) {
                 <span class="field-error">Company is required.</span>
               }

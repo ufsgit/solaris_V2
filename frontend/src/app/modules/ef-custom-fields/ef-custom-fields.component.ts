@@ -82,9 +82,37 @@ interface EfMappingRow {
             </div>
 
             <ng-template #actions let-row>
-              <button type="button" (click)="deletingRow.set(row)">Delete</button>
+              <button type="button" class="efcf-delete-btn" (click)="deletingRow.set(row)">
+                Delete
+              </button>
             </ng-template>
           </app-data-table>
+
+          @if (totalPages() > 1 || totalRecords() > 0) {
+            <footer class="efcf-pagination-bar">
+              <span class="efcf-pagination-info">
+                Page {{ currentPage() }} of {{ totalPages() }} ({{ totalCount() }} total)
+              </span>
+              <div class="efcf-pagination-controls">
+                <button
+                  type="button"
+                  class="efcf-page-btn"
+                  [disabled]="currentPage() <= 1 || loading()"
+                  (click)="onPageChange(currentPage() - 1)"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  class="efcf-page-btn"
+                  [disabled]="currentPage() >= totalPages() || loading()"
+                  (click)="onPageChange(currentPage() + 1)"
+                >
+                  Next
+                </button>
+              </div>
+            </footer>
+          }
         </section>
       </main>
 
@@ -162,6 +190,46 @@ interface EfMappingRow {
         color: inherit;
         cursor: pointer;
       }
+      .efcf-delete-btn {
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid #fecaca;
+        background: #fef2f2;
+        color: #dc2626;
+        font-size: 0.82rem;
+        font-weight: 600;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .efcf-delete-btn:hover {
+        background: #fee2e2;
+        border-color: #fca5a5;
+      }
+      :host ::ng-deep .efcf-page .table-scroll {
+        max-height: calc(100vh - 260px);
+        overflow-y: auto;
+      }
+      .efcf-pagination-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 16px;
+        gap: 12px;
+        background: var(--color-surface, #ffffff);
+        border-top: 1px solid var(--color-border, #e2e8f0);
+      }
+      .efcf-pagination-info {
+        font-size: 0.85rem;
+        color: var(--color-text-muted, #64748b);
+      }
+      .efcf-pagination-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .efcf-page-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
       .btn-primary {
         background: var(--accent, #2563eb);
         border-color: var(--accent, #2563eb);
@@ -206,8 +274,15 @@ export class EfCustomFieldsComponent implements OnInit {
     this.loadMappings();
   }
 
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(15);
+  readonly totalRecords = signal(0);
+  readonly totalPages = signal(1);
+  readonly totalCount = computed(() => this.totalRecords() || this.mappings().length);
+
   onFilterEf(items: DropdownOption[]): void {
     this.filterEf = items;
+    this.currentPage.set(1);
     this.loadMappings();
   }
 
@@ -221,21 +296,38 @@ export class EfCustomFieldsComponent implements OnInit {
 
   onSectionSearch(value: string): void {
     this.sectionSearch.set(value);
+    this.currentPage.set(1);
+    this.loadMappings();
+  }
+
+  onPageChange(page: number): void {
+    if (page < 1 || page > this.totalPages() || page === this.currentPage()) return;
+    this.currentPage.set(page);
     this.loadMappings();
   }
 
   loadMappings(): void {
     const query = new URLSearchParams();
+    query.set('page', String(this.currentPage()));
+    query.set('limit', String(this.pageSize()));
     const efId = this.filterEf[0]?.id;
     if (efId) query.set('efId', String(efId));
     if (this.sectionSearch().trim()) query.set('sectionSearch', this.sectionSearch().trim());
     const qs = query.toString() ? `?${query.toString()}` : '';
     this.loading.set(true);
     this.api
-      .get<{ success: boolean; data: EfMappingRow[] }>(`/web/custom-fields/ef-mappings${qs}`)
+      .get<{
+        success: boolean;
+        data: EfMappingRow[];
+        pagination?: { page: number; limit: number; total: number; totalPages: number };
+      }>(`/web/custom-fields/ef-mappings${qs}`)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (res) => this.mappings.set(res?.data ?? []),
+        next: (res) => {
+          this.mappings.set(res?.data ?? []);
+          this.totalRecords.set(res?.pagination?.total ?? res?.data?.length ?? 0);
+          this.totalPages.set(res?.pagination?.totalPages ?? 1);
+        },
         error: () => this.errorMessage.set('Failed to load mappings.'),
       });
   }

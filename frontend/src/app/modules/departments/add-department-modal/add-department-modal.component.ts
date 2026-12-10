@@ -17,12 +17,16 @@ import {
 } from '../../../models/department.model';
 import { AuthService } from '../../../services/auth.service';
 import { UserManagementService } from '../../../services/user-management.service';
-import { DropdownComponent, DropdownOption } from '../../../shared/components/dropdown/dropdown.component';
+import {
+  DropdownComponent,
+  DropdownOption,
+  SingleDropdownOption,
+} from '../../../shared/components/dropdown/dropdown.component';
 
 @Component({
   selector: 'app-add-department-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DropdownComponent],
   templateUrl: './add-department-modal.component.html',
   styles: [
     `

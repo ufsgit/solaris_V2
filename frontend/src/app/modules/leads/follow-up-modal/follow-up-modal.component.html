@@ -43,17 +43,12 @@
       <form class="modal-body" (ngSubmit)="onSave()" novalidate>
         <div class="field-row">
           <label class="field-label">STATUS</label>
-          <select
-            class="field-input"
-            [(ngModel)]="statusName"
-            name="statusName"
-            aria-label="Status"
-          >
-            <option value="">Select Status</option>
-            @for (opt of statusOptions(); track opt) {
-              <option [value]="opt">{{ opt }}</option>
-            }
-          </select>
+          <app-dropdown
+            type="lead_status"
+            placeholder="Select Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusSelect($event)"
+          />
         </div>
 
         <div class="field-row">
@@ -67,47 +62,32 @@
 
         <div class="field-row">
           <label class="field-label">BRANCH</label>
-          <select
-            class="field-input"
-            [(ngModel)]="branchName"
-            name="branchName"
-            aria-label="Branch"
-          >
-            <option value="">Select Branch</option>
-            @for (opt of branchOptions(); track opt) {
-              <option [value]="opt">{{ opt }}</option>
-            }
-          </select>
+          <app-dropdown
+            type="branch"
+            placeholder="Select Branch"
+            [selectedItems]="selectedBranchItems"
+            (selectionChange)="onBranchSelect($event)"
+          />
         </div>
 
         <div class="field-row">
           <label class="field-label">DEPARTMENT</label>
-          <select
-            class="field-input"
-            [(ngModel)]="departmentName"
-            name="departmentName"
-            aria-label="Department"
-          >
-            <option value="">Select Department</option>
-            @for (opt of departmentOptions(); track opt) {
-              <option [value]="opt">{{ opt }}</option>
-            }
-          </select>
+          <app-dropdown
+            type="department"
+            placeholder="Select Department"
+            [selectedItems]="selectedDepartmentItems"
+            (selectionChange)="onDepartmentSelect($event)"
+          />
         </div>
 
         <div class="field-row">
           <label class="field-label">EMPLOYEE</label>
-          <select
-            class="field-input"
-            [(ngModel)]="employeeName"
-            name="employeeName"
-            aria-label="Employee"
-          >
-            <option value="">Select Employee</option>
-            @for (opt of assigneeOptions(); track opt) {
-              <option [value]="opt">{{ opt }}</option>
-            }
-          </select>
+          <app-dropdown
+            type="user"
+            placeholder="Select Employee"
+            [selectedItems]="selectedEmployeeItems"
+            (selectionChange)="onEmployeeSelect($event)"
+          />
         </div>
 
         <div class="field-row remark-row">

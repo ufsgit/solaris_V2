@@ -8,6 +8,10 @@ import {
 } from '../../../../centralized/app-navbar.component';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../shared/components/dropdown/dropdown.component';
 import { AlertService } from '../../services/alert.service';
 import {
   CompaniesService,
@@ -83,7 +87,7 @@ function emptyFy(): CompanyFinancialYear {
 @Component({
   selector: 'app-company-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent, DebouncedSearchComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent, DebouncedSearchComponent, DropdownComponent],
   templateUrl: './company-management.component.html',
   styleUrl: './company-management.component.scss',
 })
@@ -129,6 +133,34 @@ export class CompanyManagementComponent implements OnInit {
   readonly activeCount = computed(() => this.stats().activeCount);
   readonly gstCount = computed(() => this.stats().gstCount);
   readonly fyTotalCount = computed(() => this.stats().fyTotalCount);
+
+  readonly dateFormatOptions: SingleDropdownOption[] = [
+    { id: 1, label: 'DD/MM/YYYY' },
+    { id: 2, label: 'MM/DD/YYYY' },
+    { id: 3, label: 'YYYY-MM-DD' },
+  ];
+  readonly gstTypeOptions: SingleDropdownOption[] = [
+    { id: 1, label: 'Regular' },
+    { id: 2, label: 'Composition' },
+    { id: 3, label: 'Unregistered' },
+    { id: 4, label: 'SEZ' },
+  ];
+
+  get selectedDateFormatItems(): SingleDropdownOption[] {
+    return this.settingsForm.dateFormat ? [{ id: 0, label: this.settingsForm.dateFormat }] : [];
+  }
+
+  get selectedGstTypeItems(): SingleDropdownOption[] {
+    return this.gstForm.gstType ? [{ id: 0, label: this.gstForm.gstType }] : [];
+  }
+
+  onDateFormatSelect(items: SingleDropdownOption[]): void {
+    this.settingsForm.dateFormat = items[0]?.label ?? 'DD/MM/YYYY';
+  }
+
+  onGstTypeSelect(items: SingleDropdownOption[]): void {
+    this.gstForm.gstType = (items[0]?.label as CompanyGstConfig['gstType']) ?? 'Regular';
+  }
 
   ngOnInit(): void {
     this.loadCompanies(false);

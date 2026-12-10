@@ -226,14 +226,15 @@
               <span>Timezone</span>
               <input name="timezone" [(ngModel)]="settingsForm.timezone" />
             </label>
-            <label class="field">
+            <div class="field">
               <span>Date Format</span>
-              <select name="dateFormat" [(ngModel)]="settingsForm.dateFormat">
-                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-              </select>
-            </label>
+              <app-dropdown
+                [staticOptions]="dateFormatOptions"
+                placeholder="Select Date Format"
+                [selectedItems]="selectedDateFormatItems"
+                (selectionChange)="onDateFormatSelect($event)"
+              />
+            </div>
             <label class="field">
               <span>Decimal Places</span>
               <input name="decimalPlaces" type="number" min="0" max="4" [(ngModel)]="settingsForm.decimalPlaces" />
@@ -285,15 +286,15 @@
               <span>GSTIN</span>
               <input name="gstin" [(ngModel)]="gstForm.gstin" placeholder="22AAAAA0000A1Z5" />
             </label>
-            <label class="field">
+            <div class="field">
               <span>GST Registration Type</span>
-              <select name="gstType" [(ngModel)]="gstForm.gstType">
-                <option value="Regular">Regular</option>
-                <option value="Composition">Composition</option>
-                <option value="Unregistered">Unregistered</option>
-                <option value="SEZ">SEZ</option>
-              </select>
-            </label>
+              <app-dropdown
+                [staticOptions]="gstTypeOptions"
+                placeholder="Select GST Type"
+                [selectedItems]="selectedGstTypeItems"
+                (selectionChange)="onGstTypeSelect($event)"
+              />
+            </div>
             <label class="field">
               <span>State Name</span>
               <input name="stateName" [(ngModel)]="gstForm.stateName" />

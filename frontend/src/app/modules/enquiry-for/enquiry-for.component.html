@@ -18,14 +18,14 @@
             type="text"
             placeholder="Search enquiry type..."
             [ngModel]="searchQuery()"
-            (ngModelChange)="searchQuery.set($event)"
+            (ngModelChange)="onSearchChange($event)"
             aria-label="Search enquiry types"
           />
           @if (searchQuery()) {
             <button
               type="button"
               class="ef-clear-btn"
-              (click)="searchQuery.set('')"
+              (click)="onSearchChange('')"
               aria-label="Clear search"
             >
               ×
@@ -42,123 +42,88 @@
       </div>
     </section>
 
-    <section class="ef-board">
-      <div class="ef-table-wrap">
-        <table class="ef-cards-table">
-          <thead>
-            <tr>
-              <th class="col-id">ID</th>
-              <th class="col-name">Enquiry For</th>
-              <th class="col-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (loading()) {
-              <tr class="ef-state-row">
-                <td colspan="3" class="ef-state-cell">
-                  <h3>Loading enquiry types...</h3>
-                </td>
-              </tr>
-            } @else if (loadError()) {
-              <tr class="ef-state-row">
-                <td colspan="3" class="ef-state-cell">
-                  <h3>Unable to load enquiry types</h3>
-                  <p>Please try again.</p>
-                  <button type="button" class="secondary-pill-btn" (click)="loadEnquiryFor()">
-                    Retry
-                  </button>
-                </td>
-              </tr>
-            } @else if (filteredItems().length === 0) {
-              <tr class="ef-state-row">
-                <td colspan="3" class="ef-state-cell">
-                  @if (enquiryForItems().length === 0) {
-                    <h3>No enquiry types found</h3>
-                    <p>Add an enquiry type to use it when creating leads.</p>
-                    <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-                      Add Enquiry For
-                    </button>
-                  } @else {
-                    <h3>No matching enquiry types</h3>
-                    <p>Try a different search keyword.</p>
-                    <button type="button" class="secondary-pill-btn" (click)="searchQuery.set('')">
-                      Clear Search
-                    </button>
-                  }
-                </td>
-              </tr>
-            } @else {
-              @for (item of filteredItems(); track item.id) {
-                <tr class="ef-data-row" [class.is-inactive]="!item.isActive">
-                  <td class="col-id">
-                    <span class="ef-id-chip">#{{ item.id }}</span>
-                  </td>
+    <app-data-table
+      [columns]="columns"
+      [rows]="$any(enquiryForItems())"
+      [loading]="loading()"
+      loadingText="Loading enquiry types..."
+      emptyTitle="No enquiry types found"
+      emptySubtitle="Try a different search or add a new enquiry type."
+    >
+      <ng-template #actions let-item>
+        <div class="ef-actions-group">
+          <label class="ef-inline-toggle" [title]="item.isActive ? 'Click to deactivate' : 'Click to activate'">
+            <button
+              type="button"
+              role="switch"
+              class="ef-toggle-switch"
+              [class.is-active]="item.isActive"
+              [attr.aria-checked]="item.isActive"
+              [disabled]="togglingId() === item.id"
+              [attr.aria-label]="'Toggle status for ' + item.name"
+              (click)="toggleItemStatus(item)"
+            >
+              <span class="ef-toggle-knob"></span>
+            </button>
+            <span class="ef-toggle-text" [class.active]="item.isActive">
+              {{ item.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </label>
 
-                  <td class="col-name">
-                    <div class="ef-name-cell">
-                      <span
-                        class="ef-accent-dot"
-                        [class.active]="item.isActive"
-                        aria-hidden="true"
-                      ></span>
-                      <span class="ef-name-text">{{ item.name }}</span>
-                    </div>
-                  </td>
+          <span class="ef-action-divider" aria-hidden="true"></span>
 
-                  <td class="col-actions">
-                    <div class="ef-actions-group">
-                      <label class="ef-inline-toggle" [title]="item.isActive ? 'Click to deactivate' : 'Click to activate'">
-                        <button
-                          type="button"
-                          role="switch"
-                          class="ef-toggle-switch"
-                          [class.is-active]="item.isActive"
-                          [attr.aria-checked]="item.isActive"
-                          [disabled]="togglingId() === item.id"
-                          [attr.aria-label]="'Toggle status for ' + item.name"
-                          (click)="toggleItemStatus(item)"
-                        >
-                          <span class="ef-toggle-knob"></span>
-                        </button>
-                        <span class="ef-toggle-text" [class.active]="item.isActive">
-                          {{ item.isActive ? 'Active' : 'Inactive' }}
-                        </span>
-                      </label>
+          <button
+            type="button"
+            class="action-chip-btn edit"
+            title="Edit Enquiry For"
+            (click)="openEditModal(item)"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+            </svg>
+            <span>Edit</span>
+          </button>
 
-                      <span class="ef-action-divider" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="action-chip-btn danger"
+            title="Delete Enquiry For"
+            (click)="requestDelete(item)"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+            </svg>
+            <span>Delete</span>
+          </button>
+        </div>
+      </ng-template>
+    </app-data-table>
 
-                      <button
-                        type="button"
-                        class="action-chip-btn edit"
-                        title="Edit Enquiry For"
-                        (click)="openEditModal(item)"
-                      >
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
-                        </svg>
-                        <span>Edit</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        class="action-chip-btn danger"
-                        title="Delete Enquiry For"
-                        (click)="requestDelete(item)"
-                      >
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
-                        </svg>
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </section>
+    @if (totalPages() > 1 || totalRecords() > 0) {
+      <footer class="ef-pagination-bar">
+        <span class="ef-pagination-info">
+          Page {{ currentPage() }} of {{ totalPages() }} ({{ totalCount() }} total)
+        </span>
+        <div class="ef-pagination-controls">
+          <button
+            type="button"
+            class="secondary-pill-btn"
+            [disabled]="currentPage() <= 1 || loading()"
+            (click)="onPageChange(currentPage() - 1)"
+          >
+            Prev
+          </button>
+          <button
+            type="button"
+            class="secondary-pill-btn"
+            [disabled]="currentPage() >= totalPages() || loading()"
+            (click)="onPageChange(currentPage() + 1)"
+          >
+            Next
+          </button>
+        </div>
+      </footer>
+    }
   </main>
 
   @if (isModalOpen()) {

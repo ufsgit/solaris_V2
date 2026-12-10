@@ -48,9 +48,19 @@
             }
           </div>
 
-          <select [value]="selectedViewInId()" (change)="selectedViewInId.set($any($event.target).value)">@for (o of viewTypeOptions(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
+          <app-dropdown
+            type="view_in"
+            placeholder="All View In"
+            [selectedItems]="selectedViewInItems()"
+            (selectionChange)="onViewInDropdownChange($event)"
+          />
 
-          <select [value]="selectedStatusTypeId()" (change)="selectedStatusTypeId.set($any($event.target).value)">@for (o of statusTypeOptions(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
+          <app-dropdown
+            type="status_type"
+            placeholder="All Status Types"
+            [selectedItems]="selectedStatusTypeItems()"
+            (selectionChange)="onStatusTypeDropdownChange($event)"
+          />
         </div>
       </div>
 
@@ -211,32 +221,35 @@
 
           <!-- Follow Up -->
           <div class="field-group">
-            <label for="isFollow">Follow Up <span class="req">*</span></label>
-            <select id="isFollow" name="isFollow" [(ngModel)]="formModel.isFollow">
-              <option [ngValue]="true">Yes</option>
-              <option [ngValue]="false">No</option>
-            </select>
+            <label>Follow Up <span class="req">*</span></label>
+            <app-dropdown
+              [staticOptions]="yesNoOptions"
+              placeholder="Select"
+              [selectedItems]="[{ id: formModel.isFollow ? 1 : 0, label: formModel.isFollow ? 'Yes' : 'No' }]"
+              (selectionChange)="formModel.isFollow = $event[0].id === 1"
+            />
           </div>
 
           <!-- Status Type -->
           <div class="field-group">
-            <label for="statusTypeId">Status Type</label>
-            <select id="statusTypeId" name="statusTypeId" [(ngModel)]="formModel.statusTypeId">
-              <option [ngValue]="null">None</option>
-              @for (st of statusTypes(); track st.id) {
-                <option [ngValue]="st.id">{{ st.name }}</option>
-              }
-            </select>
+            <label>Status Type</label>
+            <app-dropdown
+              type="status_type"
+              placeholder="None"
+              [selectedItems]="formModel.statusTypeId ? [{ id: formModel.statusTypeId, label: 'Selected' }] : []"
+              (selectionChange)="formModel.statusTypeId = $event[0].id"
+            />
           </div>
 
           <!-- View In -->
           <div class="field-group">
-            <label for="viewInId">View In <span class="req">*</span></label>
-            <select id="viewInId" name="viewInId" [(ngModel)]="formModel.viewInId" required>
-              @for (vt of viewTypes(); track vt.id) {
-                <option [ngValue]="vt.id">{{ vt.name }}</option>
-              }
-            </select>
+            <label>View In <span class="req">*</span></label>
+            <app-dropdown
+              type="view_in"
+              placeholder="Select View In"
+              [selectedItems]="formModel.viewInId ? [{ id: formModel.viewInId, label: 'Selected' }] : []"
+              (selectionChange)="formModel.viewInId = $event[0].id"
+            />
           </div>
 
           <!-- Color -->
@@ -299,17 +312,13 @@
         <!-- Transfer Department (shown when Transfer is checked) -->
         @if (formModel.isTransfer) {
           <div class="field-group">
-            <label for="transDepartmentId">Transfer Department</label>
-            <select
-              id="transDepartmentId"
-              name="transDepartmentId"
-              [(ngModel)]="formModel.transDepartmentId"
-            >
-              <option [ngValue]="null">Select department</option>
-              @for (dept of departments(); track dept.id) {
-                <option [ngValue]="dept.id">{{ dept.name }}</option>
-              }
-            </select>
+            <label>Transfer Department</label>
+            <app-dropdown
+              type="department"
+              placeholder="Select department"
+              [selectedItems]="formModel.transDepartmentId ? [{ id: formModel.transDepartmentId, label: 'Selected' }] : []"
+              (selectionChange)="formModel.transDepartmentId = $event[0].id"
+            />
           </div>
         }
 

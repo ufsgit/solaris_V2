@@ -1,6 +1,10 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
+import {
+  DataTableComponent,
+  TableColumn,
+} from '../../shared/components/data-table/data-table.component';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../services/alert.service';
 import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.service';
@@ -8,7 +12,7 @@ import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.servic
 @Component({
   selector: 'app-enquiry-for',
   standalone: true,
-  imports: [FormsModule, AppNavbarComponent],
+  imports: [FormsModule, AppNavbarComponent, DataTableComponent],
   templateUrl: './enquiry-for.component.html',
   styleUrl: './enquiry-for.component.scss',
 })
@@ -16,9 +20,18 @@ export class EnquiryForComponent implements OnInit {
   private readonly enquiryForService = inject(EnquiryForService);
   private readonly alertService = inject(AlertService);
 
+  readonly columns: TableColumn[] = [
+    { key: 'id', label: 'ID' },
+    { key: 'name', label: 'Enquiry For' },
+  ];
+
   readonly enquiryForItems = signal<EnquiryFor[]>([]);
   readonly searchQuery = signal('');
-  readonly totalCount = computed(() => this.enquiryForItems().length);
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(15);
+  readonly totalRecords = signal(0);
+  readonly totalPages = signal(1);
+  readonly totalCount = computed(() => this.totalRecords() || this.enquiryForItems().length);
   readonly filteredItems = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
     if (!q) {
@@ -52,12 +65,32 @@ export class EnquiryForComponent implements OnInit {
     this.loading.set(true);
     this.loadError.set(false);
     this.enquiryForService
-      .getEnquiryFor()
+      .getEnquiryFor({
+        page: this.currentPage(),
+        limit: this.pageSize(),
+        search: this.searchQuery().trim() || undefined,
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (response) => this.enquiryForItems.set(response.data),
+        next: (response) => {
+          this.enquiryForItems.set(response.data ?? []);
+          this.totalRecords.set(response.pagination?.total ?? response.data?.length ?? 0);
+          this.totalPages.set(response.pagination?.totalPages ?? 1);
+        },
         error: () => this.loadError.set(true),
       });
+  }
+
+  onSearchChange(value: string): void {
+    this.searchQuery.set(value);
+    this.currentPage.set(1);
+    this.loadEnquiryFor();
+  }
+
+  onPageChange(page: number): void {
+    if (page < 1 || page > this.totalPages() || page === this.currentPage()) return;
+    this.currentPage.set(page);
+    this.loadEnquiryFor();
   }
 
   openAddModal(): void {

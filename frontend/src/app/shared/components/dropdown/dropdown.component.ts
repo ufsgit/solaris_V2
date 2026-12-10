@@ -97,10 +97,14 @@ interface DropdownApiResponse {
   `,
   styles: [
     `
+      :host {
+        display: block;
+        min-width: 148px;
+      }
       .dd-wrap {
         position: relative;
         z-index: 30;
-        perspective: 900px;
+        width: 100%;
       }
       .dd-wrap.is-open {
         z-index: 1000;
@@ -120,6 +124,15 @@ interface DropdownApiResponse {
         justify-content: space-between;
         gap: 8px;
         cursor: pointer;
+        box-sizing: border-box;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+      }
+      .dd-trigger:hover:not(.disabled) {
+        border-color: var(--color-border-strong, #cbd5e1);
+      }
+      .dd-wrap.is-open .dd-trigger:not(.disabled) {
+        border-color: var(--accent, #2563eb);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
       }
       .dd-trigger.disabled {
         opacity: 0.6;
@@ -129,25 +142,50 @@ interface DropdownApiResponse {
       .dd-placeholder {
         color: var(--color-text-muted, #64748b);
         font-size: 0.9rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .dd-val {
         font-size: 0.9rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .dd-arrow {
         font-size: 0.8rem;
         color: var(--color-text-muted, #64748b);
+        flex-shrink: 0;
+        transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .dd-wrap.is-open .dd-arrow {
+        transform: rotate(180deg);
+        color: var(--accent, #2563eb);
       }
       .dd-menu {
         position: absolute;
-        top: calc(100% + 4px);
+        top: calc(100% + 6px);
         left: 0;
         right: 0;
+        min-width: 100%;
         background: var(--color-surface, #ffffff);
         border: 1px solid var(--color-border, #e2e8f0);
-        border-radius: 10px;
-        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        border-radius: 12px;
+        box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
         z-index: 60;
         overflow: hidden;
+        transform-origin: top center;
+        animation: dd-menu-enter 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      @keyframes dd-menu-enter {
+        from {
+          opacity: 0;
+          transform: translateY(-6px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
       }
       .dd-search-row {
         padding: 8px;
@@ -158,12 +196,19 @@ interface DropdownApiResponse {
       }
       .dd-search-row input {
         flex: 1;
+        min-width: 0;
         padding: 7px 10px;
         border: 1px solid var(--color-border, #dbe2ea);
         border-radius: 8px;
         font-size: 0.86rem;
         background: var(--color-surface, #ffffff);
         color: inherit;
+        outline: none;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease;
+      }
+      .dd-search-row input:focus {
+        border-color: var(--accent, #2563eb);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
       }
       .dd-spinner {
         width: 16px;
@@ -184,19 +229,33 @@ interface DropdownApiResponse {
         overflow-y: auto;
         display: flex;
         flex-direction: column;
+        padding: 4px;
+        gap: 2px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+      }
+      .dd-list::-webkit-scrollbar {
+        width: 6px;
+      }
+      .dd-list::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.5);
+        border-radius: 999px;
       }
       .dd-option {
-        padding: 8px 12px;
+        padding: 8px 10px;
         border: none;
+        border-radius: 8px;
         background: transparent;
         color: inherit;
         text-align: left;
         font-size: 0.88rem;
         cursor: pointer;
+        transition: background-color 0.14s ease, color 0.14s ease;
       }
       .dd-option:hover,
       .dd-option.selected {
         background: var(--color-primary-soft, #eff6ff);
+        color: var(--accent, #2563eb);
       }
       .dd-empty {
         padding: 14px;
@@ -233,7 +292,8 @@ export class DropdownComponent implements OnInit, OnChanges {
   private readonly elRef = inject(ElementRef);
   private readonly search$ = new Subject<string>();
 
-  @Input({ required: true }) type!: string;
+  @Input() type = '';
+  @Input() staticOptions?: SingleDropdownOption[];
   @Input() parentId: number | null = null;
   @Input() placeholder = '-- Select --';
   @Input() limit = 20;
@@ -306,6 +366,15 @@ export class DropdownComponent implements OnInit, OnChanges {
   }
 
   loadOptions(append = false): void {
+    if (this.staticOptions) {
+      const term = this.searchText.trim().toLowerCase();
+      const filtered = term
+        ? this.staticOptions.filter((o) => o.label.toLowerCase().includes(term))
+        : this.staticOptions;
+      this.options.set(filtered);
+      this.totalPages.set(1);
+      return;
+    }
     if (!this.type) return;
     this.loading.set(true);
 

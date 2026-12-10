@@ -15,13 +15,17 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../services/alert.service';
 import { DatePickerComponent } from '../../../shared/components/date-picker/date-picker.component';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../../shared/components/dropdown/dropdown.component';
 import { Lead } from '../lead.model';
 import { LeadService } from '../lead.service';
 
 @Component({
   selector: 'app-follow-up-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePickerComponent],
+  imports: [CommonModule, FormsModule, DatePickerComponent, DropdownComponent],
   templateUrl: './follow-up-modal.component.html',
   styleUrl: './follow-up-modal.component.scss',
 })
@@ -50,6 +54,11 @@ export class FollowUpModalComponent implements OnChanges {
   employeeName = '';
   remark = '';
 
+  selectedStatusItems: SingleDropdownOption[] = [];
+  selectedBranchItems: SingleDropdownOption[] = [];
+  selectedDepartmentItems: SingleDropdownOption[] = [];
+  selectedEmployeeItems: SingleDropdownOption[] = [];
+
   ngOnChanges(changes: SimpleChanges): void {
     if ((changes['lead'] || changes['isOpen']) && this.isOpen && this.lead) {
       this.populateFromLead(this.lead);
@@ -70,6 +79,31 @@ export class FollowUpModalComponent implements OnChanges {
     this.departmentName = lead.departmentName || '';
     this.employeeName = lead.assignedToName || lead.assignedTo || '';
     this.remark = lead.lossReason || '';
+
+    this.selectedStatusItems = this.statusName ? [{ id: 0, label: this.statusName }] : [];
+    this.selectedBranchItems = this.branchName ? [{ id: 0, label: this.branchName }] : [];
+    this.selectedDepartmentItems = this.departmentName ? [{ id: 0, label: this.departmentName }] : [];
+    this.selectedEmployeeItems = this.employeeName ? [{ id: 0, label: this.employeeName }] : [];
+  }
+
+  onStatusSelect(items: SingleDropdownOption[]): void {
+    this.selectedStatusItems = items;
+    this.statusName = items[0]?.label ?? '';
+  }
+
+  onBranchSelect(items: SingleDropdownOption[]): void {
+    this.selectedBranchItems = items;
+    this.branchName = items[0]?.label ?? '';
+  }
+
+  onDepartmentSelect(items: SingleDropdownOption[]): void {
+    this.selectedDepartmentItems = items;
+    this.departmentName = items[0]?.label ?? '';
+  }
+
+  onEmployeeSelect(items: SingleDropdownOption[]): void {
+    this.selectedEmployeeItems = items;
+    this.employeeName = items[0]?.label ?? '';
   }
 
   private extractDateValue(raw: string): string {

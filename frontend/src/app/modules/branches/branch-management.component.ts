@@ -6,6 +6,10 @@ import { AppNavbarComponent } from '../../../../centralized/app-navbar.component
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
 import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../shared/components/dropdown/dropdown.component';
+import {
   BranchCompanyOption,
   BranchSavePayload,
   ManagedBranch,
@@ -34,7 +38,7 @@ interface BranchFormModel {
 @Component({
   selector: 'app-branch-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent, DebouncedSearchComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent, DebouncedSearchComponent, DropdownComponent],
   templateUrl: './branch-management.component.html',
   styleUrl: './branch-management.component.scss',
 })
@@ -51,6 +55,8 @@ export class BranchManagementComponent implements OnInit {
   readonly searchQuery = signal('');
   readonly selectedStatus = signal<'All' | 'Active' | 'Inactive'>('All');
   readonly selectedCompany = signal<string>('All');
+  readonly selectedCompanyFilterItems = signal<SingleDropdownOption[]>([]);
+  selectedFormCompanyItems: SingleDropdownOption[] = [];
   readonly sortField = signal<'branchName' | 'companyName'>('branchName');
   readonly sortAsc = signal(true);
 
@@ -196,6 +202,16 @@ export class BranchManagementComponent implements OnInit {
     });
   }
 
+  onCompanyFilterDropdownChange(items: SingleDropdownOption[]): void {
+    this.selectedCompanyFilterItems.set(items);
+    this.onCompanyFilterChange(items[0] ? String(items[0].id) : 'All');
+  }
+
+  onFormCompanySelect(items: SingleDropdownOption[]): void {
+    this.selectedFormCompanyItems = items;
+    this.formModel.companyId = items[0]?.id ?? null;
+  }
+
   onCompanyFilterChange(value: string): void {
     this.selectedCompany.set(value);
     this.currentPage.set(1);
@@ -205,6 +221,7 @@ export class BranchManagementComponent implements OnInit {
     this.searchQuery.set('');
     this.selectedStatus.set('All');
     this.selectedCompany.set('All');
+    this.selectedCompanyFilterItems.set([]);
     this.currentPage.set(1);
   }
 

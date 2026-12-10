@@ -22,34 +22,23 @@
       <form class="modal-form" (ngSubmit)="onSubmit()">
         <div class="field-group">
           <label>Company Name</label>
-          <select
-            class="field-input"
-            aria-label="Company Name"
-            [(ngModel)]="companyName"
-            name="companyName"
-          >
-            <option value="">Select Company</option>
-            @for (c of companies; track c) {
-              <option [value]="c">{{ c }}</option>
-            }
-          </select>
+          <app-dropdown
+            type="company"
+            placeholder="Select Company"
+            [selectedItems]="companyName ? [{ id: 0, label: companyName }] : []"
+            (selectionChange)="companyName = $event[0].label"
+          />
         </div>
 
         <div class="form-grid-2">
           <div class="field-group">
             <label>Branch</label>
-            <select
-              class="field-input"
-              aria-label="Branch"
-              [ngModel]="branchId ?? ''"
-              (ngModelChange)="branchId = $event ? +$event : null"
-              name="branchId"
-            >
-              <option value="">Select Branch</option>
-              @for (b of branchOptions; track b.value) {
-                <option [value]="b.value">{{ b.label }}</option>
-              }
-            </select>
+            <app-dropdown
+              type="branch"
+              placeholder="Select Branch"
+              [selectedItems]="branchId ? [{ id: branchId, label: 'Selected Branch' }] : []"
+              (selectionChange)="branchId = $event[0].id"
+            />
           </div>
 
           <div class="field-group">

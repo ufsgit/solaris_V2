@@ -1,6 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
-import { DropdownOption } from '../../shared/components/dropdown/dropdown.component';
+import {
+  DropdownComponent,
+  DropdownOption,
+  SingleDropdownOption,
+} from '../../shared/components/dropdown/dropdown.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -27,7 +31,7 @@ interface StatusFormModel {
 @Component({
   selector: 'app-status',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent],
   templateUrl: './status.component.html',
   styleUrl: './status.component.scss',
 })
@@ -53,6 +57,23 @@ export class StatusComponent implements OnInit {
   readonly searchQuery = signal('');
   readonly selectedViewInId = signal<number | 'All'>('All');
   readonly selectedStatusTypeId = signal<number | 'All'>('All');
+  readonly yesNoOptions: SingleDropdownOption[] = [
+    { id: 1, label: 'Yes' },
+    { id: 0, label: 'No' },
+  ];
+
+  readonly selectedViewInItems = signal<SingleDropdownOption[]>([]);
+  readonly selectedStatusTypeItems = signal<SingleDropdownOption[]>([]);
+
+  onViewInDropdownChange(items: SingleDropdownOption[]): void {
+    this.selectedViewInItems.set(items);
+    this.selectedViewInId.set(items[0]?.id ?? 'All');
+  }
+
+  onStatusTypeDropdownChange(items: SingleDropdownOption[]): void {
+    this.selectedStatusTypeItems.set(items);
+    this.selectedStatusTypeId.set(items[0]?.id ?? 'All');
+  }
 
   readonly isModalOpen = signal(false);
   readonly editingStatusId = signal<number | null>(null);

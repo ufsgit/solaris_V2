@@ -8,7 +8,10 @@ import {
   CalendarViewComponent,
 } from '../../../shared/components/calendar-view/calendar-view.component';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
-import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../../shared/components/dropdown/dropdown.component';
 import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
 import { FollowUpModalComponent } from '../follow-up-modal/follow-up-modal.component';
 import { Lead, LeadPriority } from '../lead.model';
@@ -27,6 +30,7 @@ import { ApiService } from '../../../services/api.service';
     DebouncedSearchComponent,
     CalendarViewComponent,
     ConfirmModalComponent,
+    DropdownComponent,
   ],
   template: `
     <div class="um-shell leads-shell">
@@ -103,9 +107,19 @@ import { ApiService } from '../../../services/api.service';
                 }
               </div>
 
-              <select [value]="selectedStatus()" (change)="onStatusChange($any($event.target).value)">@for (o of statusOptions(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
+              <app-dropdown
+                type="lead_status"
+                placeholder="All Statuses"
+                [selectedItems]="selectedStatusItems()"
+                (selectionChange)="onStatusDropdownChange($event)"
+              />
 
-              <select [value]="selectedPriority()" (change)="onPriorityChange($any($event.target).value)">@for (o of priorityOptions(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
+              <app-dropdown
+                type="priority"
+                placeholder="All Priorities"
+                [selectedItems]="selectedPriorityItems()"
+                (selectionChange)="onPriorityDropdownChange($event)"
+              />
 
               @if (searchQuery() || selectedStatus() || selectedPriority()) {
                 <button
@@ -543,6 +557,11 @@ import { ApiService } from '../../../services/api.service';
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
+      }
+
+      .leads-filter-group app-dropdown {
+        width: 155px;
+        flex-shrink: 0;
       }
 
       .leads-search-box {
@@ -1032,6 +1051,8 @@ export class LeadListComponent implements OnInit, OnDestroy {
   readonly searchQuery = signal('');
   readonly selectedStatus = signal('');
   readonly selectedPriority = signal('');
+  readonly selectedStatusItems = signal<SingleDropdownOption[]>([]);
+  readonly selectedPriorityItems = signal<SingleDropdownOption[]>([]);
   readonly viewMode = signal<'table' | 'calendar'>('table');
   readonly calendarYear = signal(new Date().getFullYear());
   readonly calendarMonth = signal(new Date().getMonth() + 1);
@@ -1182,6 +1203,16 @@ export class LeadListComponent implements OnInit, OnDestroy {
     }, 1000);
   }
 
+  onStatusDropdownChange(items: SingleDropdownOption[]): void {
+    this.selectedStatusItems.set(items);
+    this.onStatusChange(items[0]?.label ?? '');
+  }
+
+  onPriorityDropdownChange(items: SingleDropdownOption[]): void {
+    this.selectedPriorityItems.set(items);
+    this.onPriorityChange(items[0]?.label ?? '');
+  }
+
   onStatusChange(value: string): void {
     this.selectedStatus.set(value);
     this.currentPage.set(1);
@@ -1327,6 +1358,8 @@ export class LeadListComponent implements OnInit, OnDestroy {
     this.searchQuery.set('');
     this.selectedStatus.set('');
     this.selectedPriority.set('');
+    this.selectedStatusItems.set([]);
+    this.selectedPriorityItems.set([]);
     this.currentPage.set(1);
     this.refreshActiveView();
   }
