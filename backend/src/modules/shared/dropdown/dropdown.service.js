@@ -1,7 +1,5 @@
 const { pool } = require('../../../../db');
 
-const DEFAULT_USER_ROLES = ['Admin', 'Manager', 'Operator', 'Viewer'];
-
 function paginateRows(rows, safePage, safeLimit) {
   const total = rows.length;
   const offset = (safePage - 1) * safeLimit;
@@ -33,26 +31,9 @@ async function getFallbackDropdownOptions({ type, search, safePage, safeLimit })
     const [rows] = await pool.query(
       'SELECT role_id AS id, role_name AS label FROM user_roles ORDER BY role_id ASC'
     );
-    const byLower = new Map();
-    for (const row of rows) {
-      const label = String(row.label || '').trim();
-      if (label && !byLower.has(label.toLowerCase())) {
-        byLower.set(label.toLowerCase(), { id: row.id, label });
-      }
-    }
-    let nextSyntheticId =
-      rows.reduce((max, r) => Math.max(max, Number(r.id) || 0), 0) + 1;
-    for (const defaultRole of DEFAULT_USER_ROLES) {
-      if (!byLower.has(defaultRole.toLowerCase())) {
-        byLower.set(defaultRole.toLowerCase(), {
-          id: nextSyntheticId++,
-          label: defaultRole,
-        });
-      }
-    }
-    const filtered = Array.from(byLower.values()).filter(
-      (r) => !term || r.label.toLowerCase().includes(term)
-    );
+    const filtered = rows
+      .filter((r) => !term || String(r.label || '').toLowerCase().includes(term))
+      .map((r) => ({ id: r.id, label: r.label }));
     return paginateRows(filtered, safePage, safeLimit);
   }
 
