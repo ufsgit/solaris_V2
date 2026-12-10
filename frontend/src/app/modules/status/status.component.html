@@ -49,14 +49,14 @@
           </div>
 
           <app-dropdown
-            type="view_in"
+            [staticOptions]="viewTypeDropdownOptions()"
             placeholder="All View In"
             [selectedItems]="selectedViewInItems()"
             (selectionChange)="onViewInDropdownChange($event)"
           />
 
           <app-dropdown
-            type="status_type"
+            [staticOptions]="statusTypeDropdownOptions()"
             placeholder="All Status Types"
             [selectedItems]="selectedStatusTypeItems()"
             (selectionChange)="onStatusTypeDropdownChange($event)"
@@ -234,7 +234,7 @@
           <div class="field-group">
             <label>Status Type</label>
             <app-dropdown
-              type="status_type"
+              [staticOptions]="statusTypeDropdownOptions()"
               placeholder="None"
               [selectedItems]="formModel.statusTypeId ? [{ id: formModel.statusTypeId, label: 'Selected' }] : []"
               (selectionChange)="formModel.statusTypeId = $event[0].id"
@@ -245,7 +245,7 @@
           <div class="field-group">
             <label>View In <span class="req">*</span></label>
             <app-dropdown
-              type="view_in"
+              [staticOptions]="viewTypeDropdownOptions()"
               placeholder="Select View In"
               [selectedItems]="formModel.viewInId ? [{ id: formModel.viewInId, label: 'Selected' }] : []"
               (selectionChange)="formModel.viewInId = $event[0].id"

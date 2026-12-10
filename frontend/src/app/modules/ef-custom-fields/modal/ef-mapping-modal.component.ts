@@ -2,6 +2,10 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../../shared/components/dropdown/dropdown.component';
+import {
   DropdownOption,
   DropdownSelectComponent,
 } from '../../../shared/components/dropdown-select/dropdown-select.component';
@@ -9,7 +13,7 @@ import {
 @Component({
   selector: 'app-ef-mapping-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownSelectComponent],
+  imports: [CommonModule, FormsModule, DropdownSelectComponent, DropdownComponent],
   template: `
     @if (open) {
       <div class="efcf-modal-backdrop" (click)="close.emit()">
@@ -31,17 +35,15 @@ import {
               />
             </div>
 
-            <label class="efcf-field">
+            <div class="efcf-field">
               <span>Custom Field</span>
-              <select [(ngModel)]="selectedFieldId" name="selectedFieldId" required>
-                <option [ngValue]="null">-- Select Custom Field --</option>
-                @for (f of allFields; track f.fieldId) {
-                  <option [ngValue]="f.fieldId">
-                    {{ f.fieldLabel }} ({{ f.fieldName }})
-                  </option>
-                }
-              </select>
-            </label>
+              <app-dropdown
+                [staticOptions]="customFieldOptions"
+                placeholder="-- Select Custom Field --"
+                [selectedItems]="selectedFieldItems"
+                (selectionChange)="selectedFieldId = $event[0].id"
+              />
+            </div>
 
             <div class="efcf-modal-actions">
               <button type="button" (click)="close.emit()">Cancel</button>
@@ -144,6 +146,19 @@ export class EfMappingModalComponent implements OnChanges {
   @Input() open = false;
   @Input() saving = false;
   @Input() allFields: any[] = [];
+
+  get customFieldOptions(): SingleDropdownOption[] {
+    return this.allFields.map((f) => ({
+      id: Number(f.fieldId),
+      label: `${f.fieldLabel} (${f.fieldName})`,
+    }));
+  }
+
+  get selectedFieldItems(): SingleDropdownOption[] {
+    if (!this.selectedFieldId) return [];
+    const found = this.customFieldOptions.find((o) => o.id === Number(this.selectedFieldId));
+    return found ? [found] : [];
+  }
   @Input() mapping: { efCustomFieldId: number; efId: number; efName: string; fieldId: number } | null = null;
 
   @Output() readonly close = new EventEmitter<void>();

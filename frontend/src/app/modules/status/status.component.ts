@@ -62,6 +62,14 @@ export class StatusComponent implements OnInit {
     { id: 0, label: 'No' },
   ];
 
+  readonly viewTypeDropdownOptions = computed<SingleDropdownOption[]>(() =>
+    this.viewTypes().map((vt) => ({ id: vt.id, label: vt.name }))
+  );
+
+  readonly statusTypeDropdownOptions = computed<SingleDropdownOption[]>(() =>
+    this.statusTypes().map((st) => ({ id: st.id, label: st.name }))
+  );
+
   readonly selectedViewInItems = signal<SingleDropdownOption[]>([]);
   readonly selectedStatusTypeItems = signal<SingleDropdownOption[]>([]);
 
