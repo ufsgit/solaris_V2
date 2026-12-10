@@ -1,0 +1,276 @@
+@if (open) {
+  <div class="overlay-backdrop centered" (click)="onClose()" role="presentation">
+    <div
+      class="modal-card user-form-modal"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="editingUserId !== null ? 'Edit User' : 'Add New User'"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-header-clean">
+        <h2>{{ editingUserId !== null ? 'Edit User Profile' : 'Add New User' }}</h2>
+        <button
+          type="button"
+          class="modal-close-clean"
+          [disabled]="saving"
+          (click)="onClose()"
+          aria-label="Close modal"
+        >
+          ×
+        </button>
+      </div>
+
+      <form class="modal-form" (ngSubmit)="onSubmit()" novalidate>
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Full Name *</span>
+            <input
+              type="text"
+              name="fullName"
+              placeholder="Enter full name"
+              [(ngModel)]="formModel.fullName"
+              required
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Username *</span>
+            <input
+              type="text"
+              name="username"
+              placeholder="Enter username"
+              [(ngModel)]="formModel.username"
+              required
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Email Address *</span>
+            <input
+              type="email"
+              name="email"
+              placeholder="Enter email address"
+              [(ngModel)]="formModel.email"
+              [class.input-invalid]="isEmailInvalid()"
+              required
+            />
+            @if (isEmailInvalid()) {
+              <span class="field-error">
+                {{
+                  formModel.email.trim()
+                    ? 'Please enter a valid email address (e.g. name@domain.com).'
+                    : 'Email address is required.'
+                }}
+              </span>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Phone Number</span>
+            <input
+              type="text"
+              name="phone"
+              placeholder="Enter phone number"
+              [(ngModel)]="formModel.phone"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Password *</span>
+            <div class="password-input-wrap">
+              <input
+                [type]="showPassword() ? 'text' : 'password'"
+                name="password"
+                placeholder="Enter password"
+                [(ngModel)]="formModel.password"
+                [class.input-invalid]="isPasswordMissing()"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                class="password-eye-btn"
+                (click)="toggleShowPassword()"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                [title]="showPassword() ? 'Hide password' : 'Show password'"
+              >
+                @if (showPassword()) {
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"
+                    />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
+                    />
+                  </svg>
+                }
+              </button>
+            </div>
+            @if (isPasswordMissing()) {
+              <span class="field-error">Password is required.</span>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Confirm Password *</span>
+            <div class="password-input-wrap">
+              <input
+                [type]="showConfirmPassword() ? 'text' : 'password'"
+                name="confirmPassword"
+                placeholder="Confirm password"
+                [(ngModel)]="formModel.confirmPassword"
+                [class.input-invalid]="isConfirmPasswordMismatch()"
+                autocomplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                class="password-eye-btn"
+                (click)="toggleShowConfirmPassword()"
+                [attr.aria-label]="
+                  showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'
+                "
+                [title]="
+                  showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'
+                "
+              >
+                @if (showConfirmPassword()) {
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"
+                    />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"
+                    />
+                  </svg>
+                }
+              </button>
+            </div>
+            @if (isConfirmPasswordMismatch()) {
+              <span class="field-error">Password and Confirm Password must match.</span>
+            }
+          </label>
+
+          <div class="form-field">
+            <span>Company Name</span>
+            <app-dropdown
+              class="ws-user-dropdown"
+              type="company"
+              placeholder="Choose company"
+              [disabled]="saving"
+              [selectedItems]="selectedCompanyItems"
+              (selectionChange)="onCompanySelectionChange($event)"
+            ></app-dropdown>
+          </div>
+
+          <div class="form-field">
+            <span>User Type</span>
+            <app-dropdown
+              class="ws-user-dropdown"
+              type="user_type"
+              placeholder="Select user type"
+              [disabled]="saving"
+              [selectedItems]="selectedUserTypeItems"
+              (selectionChange)="onUserTypeSelectionChange($event)"
+            ></app-dropdown>
+          </div>
+
+          <div class="form-field">
+            <span>Department</span>
+            <app-dropdown
+              class="ws-user-dropdown"
+              type="department"
+              placeholder="Select department"
+              [disabled]="saving"
+              [selectedItems]="selectedDepartmentItems"
+              (selectionChange)="onDepartmentSelectionChange($event)"
+            ></app-dropdown>
+          </div>
+
+          <div class="form-field">
+            <span>Branch</span>
+            <app-dropdown
+              class="ws-user-dropdown"
+              type="branch"
+              placeholder="Select branch"
+              [disabled]="saving"
+              [selectedItems]="selectedBranchItems"
+              (selectionChange)="onBranchSelectionChange($event)"
+            ></app-dropdown>
+          </div>
+
+          <div class="form-field">
+            <span>Role</span>
+            <app-dropdown
+              class="ws-user-dropdown"
+              type="role"
+              placeholder="Select role"
+              [disabled]="saving"
+              [selectedItems]="selectedRoleItems"
+              (selectionChange)="onRoleSelectionChange($event)"
+            ></app-dropdown>
+          </div>
+
+          <div class="form-field">
+            <span>Working Status</span>
+            <app-dropdown
+              class="ws-user-dropdown"
+              type="work_status"
+              placeholder="Select working status"
+              [disabled]="saving"
+              [selectedItems]="selectedWorkStatusItems"
+              (selectionChange)="onWorkStatusSelectionChange($event)"
+            ></app-dropdown>
+          </div>
+
+          <div class="form-field full-span team-members-field">
+            <span>Team Members</span>
+            <div class="team-members-box" role="group" aria-label="Select team members">
+              @if (availableTeamMembers.length === 0) {
+                <div class="team-members-empty">No other users available yet.</div>
+              } @else {
+                @for (member of availableTeamMembers; track member.id) {
+                  <label class="team-member-row">
+                    <input
+                      type="checkbox"
+                      class="team-member-checkbox"
+                      [checked]="isTeamMemberSelected(member.id)"
+                      (change)="toggleTeamMember(member.id)"
+                    />
+                    <span class="team-member-info">
+                      <strong>{{ member.fullName }}</strong>
+                      @if (member.branch && member.branch !== '—') {
+                        <span class="team-member-branch">({{ member.branch }})</span>
+                      }
+                    </span>
+                    <span class="team-member-role">{{ member.role }}</span>
+                  </label>
+                }
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="secondary-pill-btn"
+            [disabled]="saving"
+            (click)="onClose()"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="primary-pill-btn" [disabled]="saving">
+            {{ saving ? 'Saving...' : (editingUserId !== null ? 'Save Changes' : 'Create User') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

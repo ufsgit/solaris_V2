@@ -12,28 +12,42 @@
         <div class="filter-controls">
           <div class="search-field">
             <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              <path
+                d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
             </svg>
-            <app-debounced-search
-              placeholder="Search name, username, email..."
-              [value]="searchQuery()"
-              (searchChange)="onSearchChange($event)"
-            />
+            <app-debounced-search placeholder="Search name, username, email..." [value]="searchQuery()"
+              (searchChange)="onSearchChange($event)" />
             @if (searchQuery()) {
-              <button
-                type="button"
-                class="clear-search-btn"
-                (click)="onSearchChange('')"
-                aria-label="Clear search"
-              >
-                ×
-              </button>
+            <button type="button" class="clear-search-btn" (click)="onSearchChange('')" aria-label="Clear search">
+              ×
+            </button>
             }
           </div>
 
-          <select [value]="selectedBranch()" (change)="onBranchChange($any($event.target).value)">@for (o of branches(); track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
+          <app-dropdown
+            class="um-filter-dropdown"
+            type="branch"
+            placeholder="All Branches"
+            [clearable]="true"
+            [selectedItems]="selectedBranchFilter()"
+            (selectionChange)="onBranchDropdownChange($event)"
+          />
 
-          <select [value]="selectedStatus()" (change)="onStatusChange($any($event.target).value)">@for (o of statuses; track $index) {<option [value]="$any(o).value ?? o">{{ $any(o).label ?? o }}</option>}</select>
+          <app-dropdown
+            class="um-filter-dropdown"
+            type="user_status"
+            placeholder="All Statuses"
+            [clearable]="true"
+            [selectedItems]="selectedStatusFilter()"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+
+          <button type="button" class="primary-pill-btn add-user-btn" (click)="openAddModal()">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+            </svg>
+            <span>Add New User</span>
+          </button>
         </div>
       </div>
 
@@ -44,155 +58,149 @@
             <tr>
               <th>
                 <!-- <button type="button" class="sort-btn" (click)="toggleSort('fullName')"> -->
-                  <span>User</span>
+                <span>User</span>
                 <!-- </button> -->
               </th>
               <th>
                 <!-- <button type="button" class="sort-btn" (click)="toggleSort('role')"> -->
-                  <span>Role</span>
+                <span>Role</span>
                 <!-- </button> -->
               </th>
               <th>Department</th>
               <th>Branch</th>
               <th>Last Active</th>
+              <th>Working Status</th>
               <th class="actions-col">Actions</th>
             </tr>
           </thead>
 
           <tbody>
             @if (loading()) {
-              <tr>
-                <td colspan="6" class="empty-state-cell">
-                  <div class="empty-state">
-                    <h3>Loading users...</h3>
-                    <p>Fetching records from the database.</p>
-                  </div>
-                </td>
-              </tr>
+            <tr>
+              <td colspan="7" class="empty-state-cell">
+                <div class="empty-state">
+                  <h3>Loading users...</h3>
+                  <p>Fetching records from the database.</p>
+                </div>
+              </td>
+            </tr>
             } @else if (pagedUsers().length === 0) {
-              <tr>
-                <td colspan="6" class="empty-state-cell">
-                  <div class="empty-state">
-                    <div class="empty-icon">
-                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-                      </svg>
-                    </div>
-                    @if (users().length === 0) {
-                      <h3>No users found</h3>
-                      <p>No user records loaded yet. Click below to add a new user.</p>
-                      <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-                        Add New User
-                      </button>
-                    } @else {
-                      <h3>No matching users found</h3>
-                      <p>Try adjusting your search query or role/status filters.</p>
-                      <button type="button" class="secondary-pill-btn" (click)="clearFilters()">
-                        Reset Filters
-                      </button>
-                    }
+            <tr>
+              <td colspan="7" class="empty-state-cell">
+                <div class="empty-state">
+                  <div class="empty-icon">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                    </svg>
                   </div>
-                </td>
-              </tr>
+                  @if (users().length === 0) {
+                  <h3>No users found</h3>
+                  <p>No user records loaded yet. Click below to add a new user.</p>
+                  <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+                    Add New User
+                  </button>
+                  } @else {
+                  <h3>No matching users found</h3>
+                  <p>Try adjusting your search query or role/status filters.</p>
+                  <button type="button" class="secondary-pill-btn" (click)="clearFilters()">
+                    Reset Filters
+                  </button>
+                  }
+                </div>
+              </td>
+            </tr>
             } @else {
-              @for (user of pagedUsers(); track user.id) {
-                <tr>
-                  <td>
-                    <div class="user-cell">
-                      <div class="avatar" [ngClass]="'avatar-' + user.role.toLowerCase()">
-                        {{ getInitials(user.fullName) }}
-                      </div>
-                      <div class="user-meta">
-                        <span class="user-name">{{ user.fullName }}</span>
-                      </div>
-                    </div>
-                  </td>
+            @for (user of pagedUsers(); track user.id) {
+            <tr>
+              <td>
+                <div class="user-cell">
+                  <div class="avatar" [ngClass]="'avatar-' + user.role.toLowerCase()">
+                    {{ getInitials(user.fullName) }}
+                  </div>
+                  <div class="user-meta">
+                    <span class="user-name">{{ user.fullName }}</span>
+                  </div>
+                </div>
+              </td>
 
-                  <td>
-                    <span class="role-badge" [ngClass]="'role-' + user.role.toLowerCase()">
-                      {{ user.role }}
+              <td>
+                <span class="role-badge" [ngClass]="'role-' + user.role.toLowerCase()">
+                  {{ user.role }}
+                </span>
+              </td>
+
+              <td>
+                <span class="dept-text">{{ user.department }}</span>
+              </td>
+
+              <td>
+                <span class="dept-text">{{ user.branch }}</span>
+              </td>
+
+              <td>
+                <span class="last-active">{{ user.lastActive }}</span>
+              </td>
+
+              <td>
+                <button type="button" class="work-status-trigger" (click)="openWorkStatusModal(user)"
+                  title="Click to view or change working status">
+                  @if (user.workStatusName && user.workStatusName !== '—') {
+                  <span class="work-status-pill" [style.--ws-color]="user.workStatusColor || '#64748b'">
+                    <span class="work-status-dot"></span>
+                    {{ user.workStatusName }}
+                  </span>
+                  } @else {
+                  <span class="work-status-empty">—</span>
+                  }
+                </button>
+              </td>
+
+              <td class="actions-col">
+                <div class="row-actions">
+                  <label class="inline-status-toggle"
+                    [title]="user.status === 'Active' ? 'Click to deactivate user' : 'Click to activate user'">
+                    <button type="button" role="switch" class="inline-toggle-switch"
+                      [class.is-active]="user.status === 'Active'" [attr.aria-checked]="user.status === 'Active'"
+                      [disabled]="togglingUserId() === user.id" [attr.aria-label]="'Toggle status for ' + user.fullName"
+                      (click)="toggleUserStatus(user)">
+                      <span class="inline-toggle-knob"></span>
+                    </button>
+                    <span class="inline-toggle-text" [class.active]="user.status === 'Active'">
+                      {{ user.status }}
                     </span>
-                  </td>
+                  </label>
 
-                  <td>
-                    <span class="dept-text">{{ user.department }}</span>
-                  </td>
+                  <span class="row-action-divider" aria-hidden="true"></span>
 
-                  <td>
-                    <span class="dept-text">{{ user.branch }}</span>
-                  </td>
+                  <button type="button" class="action-chip-btn perm" title="Menu Permission"
+                    (click)="openPermissionModal(user)">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 15-4-4 1.41-1.41L10 13.17l6.59-6.59L18 8l-8 8z" />
+                    </svg>
+                    <span>Menu Permission</span>
+                  </button>
 
-                  <td>
-                    <span class="last-active">{{ user.lastActive }}</span>
-                  </td>
+                  <button type="button" class="action-chip-btn edit" title="Edit User" (click)="openEditModal(user)">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path
+                        d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                    </svg>
+                    <span>Edit</span>
+                  </button>
 
-                  <td class="actions-col">
-                    <div class="row-actions">
-                      <label
-                        class="inline-status-toggle"
-                        [title]="user.status === 'Active' ? 'Click to deactivate user' : 'Click to activate user'"
-                      >
-                        <button
-                          type="button"
-                          role="switch"
-                          class="inline-toggle-switch"
-                          [class.is-active]="user.status === 'Active'"
-                          [attr.aria-checked]="user.status === 'Active'"
-                          [disabled]="togglingUserId() === user.id"
-                          [attr.aria-label]="'Toggle status for ' + user.fullName"
-                          (click)="toggleUserStatus(user)"
-                        >
-                          <span class="inline-toggle-knob"></span>
-                        </button>
-                        <span
-                          class="inline-toggle-text"
-                          [class.active]="user.status === 'Active'"
-                        >
-                          {{ user.status }}
-                        </span>
-                      </label>
-
-                      <span class="row-action-divider" aria-hidden="true"></span>
-
-                      <button
-                        type="button"
-                        class="action-chip-btn perm"
-                        title="Menu Permission"
-                        (click)="openPermissionModal(user)"
-                      >
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 15-4-4 1.41-1.41L10 13.17l6.59-6.59L18 8l-8 8z" />
-                        </svg>
-                        <span>Menu Permission</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        class="action-chip-btn edit"
-                        title="Edit User"
-                        (click)="openEditModal(user)"
-                      >
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
-                        </svg>
-                        <span>Edit</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        class="action-chip-btn danger"
-                        title="Delete User"
-                        (click)="requestDelete(user)"
-                      >
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                          <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
-                        </svg>
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
+                  <button type="button" class="action-chip-btn danger" title="Delete User"
+                    (click)="requestDelete(user)">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                    </svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            }
             }
           </tbody>
         </table>
@@ -204,70 +212,40 @@
           <span class="range-label">{{ pageRangeLabel() }}</span>
           <label class="page-size-control">
             <span>Rows per page</span>
-            <select
-              [ngModel]="pageSize()"
-              (ngModelChange)="onPageSizeChange($event)"
-              aria-label="Rows per page"
-            >
+            <select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)" aria-label="Rows per page">
               @for (size of pageSizeOptions; track size) {
-                <option [ngValue]="size">{{ size }}</option>
+              <option [ngValue]="size">{{ size }}</option>
               }
             </select>
           </label>
         </div>
 
         <nav class="pagination-controls" aria-label="User list pagination">
-          <button
-            type="button"
-            class="page-btn icon-only"
-            [disabled]="currentPage() === 1"
-            (click)="goToPage(1)"
-            title="First page"
-            aria-label="First page"
-          >
+          <button type="button" class="page-btn icon-only" [disabled]="currentPage() === 1" (click)="goToPage(1)"
+            title="First page" aria-label="First page">
             «
           </button>
-          <button
-            type="button"
-            class="page-btn"
-            [disabled]="currentPage() === 1"
-            (click)="goToPage(currentPage() - 1)"
-          >
+          <button type="button" class="page-btn" [disabled]="currentPage() === 1" (click)="goToPage(currentPage() - 1)">
             ‹ Prev
           </button>
 
           @for (item of pageNumbers(); track $index) {
-            @if (item === '...') {
-              <span class="page-ellipsis">…</span>
-            } @else {
-              <button
-                type="button"
-                class="page-btn page-number"
-                [class.active]="item === currentPage()"
-                [attr.aria-current]="item === currentPage() ? 'page' : null"
-                (click)="goToPage(+item)"
-              >
-                {{ item }}
-              </button>
-            }
+          @if (item === '...') {
+          <span class="page-ellipsis">…</span>
+          } @else {
+          <button type="button" class="page-btn page-number" [class.active]="item === currentPage()"
+            [attr.aria-current]="item === currentPage() ? 'page' : null" (click)="goToPage(+item)">
+            {{ item }}
+          </button>
+          }
           }
 
-          <button
-            type="button"
-            class="page-btn"
-            [disabled]="currentPage() >= totalPages()"
-            (click)="goToPage(currentPage() + 1)"
-          >
+          <button type="button" class="page-btn" [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)">
             Next ›
           </button>
-          <button
-            type="button"
-            class="page-btn icon-only"
-            [disabled]="currentPage() >= totalPages()"
-            (click)="goToPage(totalPages())"
-            title="Last page"
-            aria-label="Last page"
-          >
+          <button type="button" class="page-btn icon-only" [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(totalPages())" title="Last page" aria-label="Last page">
             »
           </button>
         </nav>
@@ -277,471 +255,188 @@
 
   <!-- Menu Permission Matrix Modal -->
   @if (permissionModalUser(); as permUser) {
-    <div class="overlay-backdrop centered" (click)="closePermissionModal()" role="presentation">
-      <div
-        class="modal-card perm-matrix-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Menu Access Permissions"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="modal-header perm-matrix-header">
-          <div class="perm-header-left">
-            <div class="perm-shield-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 14-3.5-3.5 1.41-1.41L11 12.17l4.59-4.59L17 9l-6 6z" />
-              </svg>
-            </div>
-            <div>
-              <h2>Menu Access Permissions</h2>
-              <p>{{ permUser.fullName }} · {{ permUser.role }} ({{ permUser.department }})</p>
-            </div>
-          </div>
-          <div class="perm-header-right">
-            <div class="perm-access-meter" aria-label="Permission access level">
-              <div class="perm-meter-top">
-                <span>Access Level</span>
-                <strong>{{ permissionAccessStats().percent }}%</strong>
-              </div>
-              <div class="perm-meter-track">
-                <div
-                  class="perm-meter-fill"
-                  [style.width.%]="permissionAccessStats().percent"
-                ></div>
-              </div>
-              <span class="perm-meter-sub">
-                {{ permissionAccessStats().granted }} / {{ permissionAccessStats().total }} grants
-              </span>
-            </div>
-
-            <button
-              type="button"
-              class="modal-close-btn"
-              (click)="closePermissionModal()"
-              aria-label="Close menu permissions modal"
-            >
-              ×
-            </button>
-          </div>
-        </div>
-
-        <div class="perm-search-bar">
-          <div class="perm-search-input-wrap">
-            <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+  <div class="overlay-backdrop centered" (click)="closePermissionModal()" role="presentation">
+    <div class="modal-card perm-matrix-modal" role="dialog" aria-modal="true" aria-label="Menu Access Permissions"
+      (click)="$event.stopPropagation()">
+      <div class="modal-header perm-matrix-header">
+        <div class="perm-header-left">
+          <div class="perm-shield-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path
+                d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 14-3.5-3.5 1.41-1.41L11 12.17l4.59-4.59L17 9l-6 6z" />
             </svg>
-            <input
-              type="text"
-              placeholder="Search Solaris module or page..."
-              [ngModel]="permissionSearchQuery()"
-              (ngModelChange)="permissionSearchQuery.set($event)"
-              aria-label="Search menu modules"
-            />
-            @if (permissionSearchQuery()) {
-              <button
-                type="button"
-                class="clear-search-btn"
-                (click)="permissionSearchQuery.set('')"
-                aria-label="Clear module search"
-              >
-                ×
-              </button>
-            }
           </div>
-
-          <div class="perm-presets" role="group" aria-label="Quick permission presets">
-            <button type="button" class="perm-preset-btn" (click)="applyPermissionPreset('readonly')">
-              Read Only
-            </button>
-            <button type="button" class="perm-preset-btn" (click)="applyPermissionPreset('editor')">
-              Editor
-            </button>
-            <button type="button" class="perm-preset-btn is-primary" (click)="applyPermissionPreset('full')">
-              Full Access
-            </button>
-            <button type="button" class="perm-preset-btn is-danger" (click)="applyPermissionPreset('clear')">
-              Clear
-            </button>
+          <div>
+            <h2>Menu Access Permissions</h2>
+            <p>{{ permUser.fullName }} · {{ permUser.role }} ({{ permUser.department }})</p>
           </div>
         </div>
-
-        <div class="perm-matrix-scroll">
-          @if (loadingPermissions()) {
-            <div class="perm-loading-state">
-              <app-loader size="md" label="Loading menu permissions..."></app-loader>
+        <div class="perm-header-right">
+          <div class="perm-access-meter" aria-label="Permission access level">
+            <div class="perm-meter-top">
+              <span>Access Level</span>
+              <strong>{{ permissionAccessStats().percent }}%</strong>
             </div>
-          } @else {
-            <table class="perm-matrix-table">
-              <thead>
-                <tr>
-                  <th class="module-col">SOLARIS MENU / MODULE</th>
-                  @for (action of permissionActions; track action.key) {
-                    <th class="perm-col">
-                      <div class="perm-col-header">
-                        <span>{{ action.label }}</span>
-                        <input
-                          type="checkbox"
-                          class="matrix-checkbox"
-                          [checked]="isColumnAllChecked(action.key)"
-                          [indeterminate]="isColumnIndeterminate(action.key)"
-                          (change)="toggleColumnAll(action.key)"
-                          [attr.aria-label]="'Toggle all ' + action.label + ' permissions'"
-                        />
-                      </div>
-                    </th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @if (filteredMenuModules().length === 0) {
-                  <tr>
-                    <td colspan="5" class="perm-empty-row">
-                      No modules match "{{ permissionSearchQuery() }}".
-                    </td>
-                  </tr>
-                } @else {
-                  @for (mod of filteredMenuModules(); track mod.key) {
-                    <tr>
-                      <td class="module-col">
-                        <button
-                          type="button"
-                          class="module-label-btn"
-                          (click)="toggleModuleRowAll(mod.key)"
-                          [title]="isModuleRowAllChecked(mod.key) ? 'Uncheck all in ' + mod.label : 'Check all in ' + mod.label"
-                        >
-                          <span class="module-grid-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="currentColor">
-                              <path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z" />
-                            </svg>
-                          </span>
-                          <div class="module-text">
-                            <strong>{{ mod.label }}</strong>
-                            <span>{{ mod.category }}</span>
-                          </div>
-                        </button>
-                      </td>
-
-                      @for (action of permissionActions; track action.key) {
-                        <td class="perm-col">
-                          <button
-                            type="button"
-                            class="perm-pill-toggle"
-                            [class.active]="hasMatrixPermission(mod.key, action.key)"
-                            [class.is-delete]="action.key === 'delete'"
-                            [attr.aria-pressed]="hasMatrixPermission(mod.key, action.key)"
-                            [attr.aria-label]="mod.label + ' ' + action.label"
-                            (click)="toggleMatrixPermission(mod.key, action.key)"
-                          >
-                            <span class="perm-pill-dot" aria-hidden="true"></span>
-                            <span>{{ hasMatrixPermission(mod.key, action.key) ? 'On' : 'Off' }}</span>
-                          </button>
-                        </td>
-                      }
-                    </tr>
-                  }
-                }
-              </tbody>
-            </table>
-          }
-        </div>
-
-        <div class="perm-matrix-footer">
-          <button
-            type="button"
-            class="grant-all-btn"
-            [disabled]="loadingPermissions() || saving()"
-            (click)="grantOrRevokeAllPermissions()"
-          >
-            {{ allMatrixGranted() ? '× Revoke All' : '✓ Grant All' }}
-          </button>
-
-          <div class="perm-footer-right">
-            <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closePermissionModal()">
-              Close
-            </button>
-            <button type="button" class="primary-pill-btn" [disabled]="loadingPermissions() || saving()" (click)="saveUserPermissions()">
-              {{ saving() ? 'Saving...' : '✓ Save Permissions' }}
-            </button>
+            <div class="perm-meter-track">
+              <div class="perm-meter-fill" [style.width.%]="permissionAccessStats().percent"></div>
+            </div>
+            <span class="perm-meter-sub">
+              {{ permissionAccessStats().granted }} / {{ permissionAccessStats().total }} grants
+            </span>
           </div>
-        </div>
-      </div>
-    </div>
-  }
 
-  <!-- Add / Edit User Modal -->
-  @if (isModalOpen()) {
-    <div class="overlay-backdrop centered" (click)="closeModal()" role="presentation">
-      <div
-        class="modal-card user-form-modal"
-        role="dialog"
-        aria-modal="true"
-        [attr.aria-label]="editingUserId() !== null ? 'Edit User' : 'Add New User'"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="modal-header-clean">
-          <h2>{{ editingUserId() !== null ? 'Edit User Profile' : 'Add New User' }}</h2>
-          <button
-            type="button"
-            class="modal-close-clean"
-            (click)="closeModal()"
-            aria-label="Close modal"
-          >
+          <button type="button" class="modal-close-btn" (click)="closePermissionModal()"
+            aria-label="Close menu permissions modal">
             ×
           </button>
         </div>
-
-        <form class="modal-form" (ngSubmit)="saveUser()" novalidate>
-          <div class="form-grid">
-            <label class="form-field">
-              <span>Full Name *</span>
-              <input
-                type="text"
-                name="fullName"
-                placeholder="e.g. Priya Nair"
-                [(ngModel)]="formModel.fullName"
-                required
-              />
-            </label>
-
-            <label class="form-field">
-              <span>Username *</span>
-              <input
-                type="text"
-                name="username"
-                placeholder="e.g. priya.nair"
-                [(ngModel)]="formModel.username"
-                required
-              />
-            </label>
-
-            <label class="form-field">
-              <span>Email Address *</span>
-              <input
-                type="email"
-                name="email"
-                placeholder="name@solarisdemo.com"
-                [(ngModel)]="formModel.email"
-                [class.input-invalid]="isEmailInvalid()"
-                required
-              />
-              @if (isEmailInvalid()) {
-                <span class="field-error">
-                  {{ formModel.email.trim() ? 'Please enter a valid email address (e.g. name@domain.com).' : 'Email address is required.' }}
-                </span>
-              }
-            </label>
-
-            <label class="form-field">
-              <span>Phone Number</span>
-              <input
-                type="text"
-                name="phone"
-                placeholder="+91 98450 00000"
-                [(ngModel)]="formModel.phone"
-              />
-            </label>
-
-            <label class="form-field">
-              <span>Password *</span>
-              <div class="password-input-wrap">
-                <input
-                  [type]="showPassword() ? 'text' : 'password'"
-                  name="password"
-                  placeholder="Enter password"
-                  [(ngModel)]="formModel.password"
-                  [class.input-invalid]="isPasswordMissing()"
-                  autocomplete="new-password"
-                  required
-                />
-                <button
-                  type="button"
-                  class="password-eye-btn"
-                  (click)="toggleShowPassword()"
-                  [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-                  [title]="showPassword() ? 'Hide password' : 'Show password'"
-                >
-                  @if (showPassword()) {
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" />
-                    </svg>
-                  } @else {
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-                    </svg>
-                  }
-                </button>
-              </div>
-              @if (isPasswordMissing()) {
-                <span class="field-error">Password is required.</span>
-              }
-            </label>
-
-            <label class="form-field">
-              <span>Confirm Password *</span>
-              <div class="password-input-wrap">
-                <input
-                  [type]="showConfirmPassword() ? 'text' : 'password'"
-                  name="confirmPassword"
-                  placeholder="Confirm password"
-                  [(ngModel)]="formModel.confirmPassword"
-                  [class.input-invalid]="isConfirmPasswordMismatch()"
-                  autocomplete="new-password"
-                  required
-                />
-                <button
-                  type="button"
-                  class="password-eye-btn"
-                  (click)="toggleShowConfirmPassword()"
-                  [attr.aria-label]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'"
-                  [title]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'"
-                >
-                  @if (showConfirmPassword()) {
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78 3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z" />
-                    </svg>
-                  } @else {
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-                    </svg>
-                  }
-                </button>
-              </div>
-              @if (isConfirmPasswordMismatch()) {
-                <span class="field-error">Password and Confirm Password must match.</span>
-              }
-            </label>
-
-            <label class="form-field">
-              <span>Company Name</span>
-              <input
-                type="text"
-                name="companyName"
-                list="company-options"
-                placeholder="Enter or select company"
-                [(ngModel)]="formModel.companyName"
-              />
-              <datalist id="company-options">
-                @for (comp of companies(); track comp) {
-                  <option [value]="comp"></option>
-                }
-              </datalist>
-            </label>
-
-            <label class="form-field">
-              <span>User Type</span>
-              <select name="userTypeId" [(ngModel)]="formModel.userTypeId">
-                @for (uType of userTypes(); track uType.id) {
-                  <option [ngValue]="uType.id">{{ uType.name }}</option>
-                }
-              </select>
-            </label>
-
-            <label class="form-field">
-              <span>Department</span>
-              <input
-                type="text"
-                name="department"
-                list="department-options"
-                placeholder="Enter or select department"
-                [(ngModel)]="formModel.department"
-              />
-              <datalist id="department-options">
-                @for (dept of departments(); track dept) {
-                  <option [value]="dept"></option>
-                }
-              </datalist>
-            </label>
-
-            <label class="form-field">
-              <span>Branch</span>
-              <input
-                type="text"
-                name="branch"
-                list="branch-options"
-                placeholder="Enter or select branch"
-                [(ngModel)]="formModel.branch"
-              />
-              <datalist id="branch-options">
-                @for (branch of branches(); track branch) {
-                  <option [value]="branch"></option>
-                }
-              </datalist>
-            </label>
-
-            <label class="form-field">
-              <span>Role</span>
-              <select name="role" [(ngModel)]="formModel.role">
-                @for (role of roles; track role) {
-                  <option [value]="role">{{ role }}</option>
-                }
-              </select>
-            </label>
-
-            <div class="form-field full-span team-members-field">
-              <span>Team Members</span>
-              <div class="team-members-box" role="group" aria-label="Select team members">
-                @if (availableTeamMembers().length === 0) {
-                  <div class="team-members-empty">No other users available yet.</div>
-                } @else {
-                  @for (member of availableTeamMembers(); track member.id) {
-                    <label class="team-member-row">
-                      <input
-                        type="checkbox"
-                        class="team-member-checkbox"
-                        [checked]="isTeamMemberSelected(member.id)"
-                        (change)="toggleTeamMember(member.id)"
-                      />
-                      <span class="team-member-info">
-                        <strong>{{ member.fullName }}</strong>
-                        @if (member.branch && member.branch !== '—') {
-                          <span class="team-member-branch">({{ member.branch }})</span>
-                        }
-                      </span>
-                      <span class="team-member-role">{{ member.role }}</span>
-                    </label>
-                  }
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="modal-actions">
-            <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closeModal()">
-              Cancel
-            </button>
-            <button type="submit" class="primary-pill-btn" [disabled]="saving()">
-              {{ saving() ? 'Saving...' : (editingUserId() !== null ? 'Save Changes' : 'Create User') }}
-            </button>
-          </div>
-        </form>
       </div>
-    </div>
-  }
 
-  <!-- Delete Confirmation Modal -->
-  @if (userPendingDelete(); as target) {
-    <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
-      <div
-        class="confirm-card"
-        role="alertdialog"
-        aria-modal="true"
-        aria-label="Confirm user removal"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="confirm-icon">!</div>
-        <h2>Delete {{ target.fullName }}?</h2>
-        <p>
-          This will permanently remove <strong>{{ '@' + target.username }}</strong> from the user directory.
-        </p>
-        <div class="confirm-actions">
-          <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="cancelDelete()">
-            Cancel
+      <div class="perm-search-bar">
+        <div class="perm-search-input-wrap">
+          <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+          </svg>
+          <input type="text" placeholder="Search Solaris module or page..." [ngModel]="permissionSearchQuery()"
+            (ngModelChange)="permissionSearchQuery.set($event)" aria-label="Search menu modules" />
+          @if (permissionSearchQuery()) {
+          <button type="button" class="clear-search-btn" (click)="permissionSearchQuery.set('')"
+            aria-label="Clear module search">
+            ×
           </button>
-          <button type="button" class="danger-pill-btn" [disabled]="saving()" (click)="confirmDelete()">
-            {{ saving() ? 'Deleting...' : 'Delete User' }}
+          }
+        </div>
+
+        <div class="perm-presets" role="group" aria-label="Quick permission presets">
+          <button type="button" class="perm-preset-btn" (click)="applyPermissionPreset('readonly')">
+            Read Only
+          </button>
+          <button type="button" class="perm-preset-btn" (click)="applyPermissionPreset('editor')">
+            Editor
+          </button>
+          <button type="button" class="perm-preset-btn is-primary" (click)="applyPermissionPreset('full')">
+            Full Access
+          </button>
+          <button type="button" class="perm-preset-btn is-danger" (click)="applyPermissionPreset('clear')">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <div class="perm-matrix-scroll">
+        @if (loadingPermissions()) {
+        <div class="perm-loading-state">
+          <app-loader size="md" label="Loading menu permissions..."></app-loader>
+        </div>
+        } @else {
+        <table class="perm-matrix-table">
+          <thead>
+            <tr>
+              <th class="module-col">SOLARIS MENU / MODULE</th>
+              @for (action of permissionActions; track action.key) {
+              <th class="perm-col">
+                <div class="perm-col-header">
+                  <span>{{ action.label }}</span>
+                  <input type="checkbox" class="matrix-checkbox" [checked]="isColumnAllChecked(action.key)"
+                    [indeterminate]="isColumnIndeterminate(action.key)" (change)="toggleColumnAll(action.key)"
+                    [attr.aria-label]="'Toggle all ' + action.label + ' permissions'" />
+                </div>
+              </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @if (filteredMenuModules().length === 0) {
+            <tr>
+              <td colspan="5" class="perm-empty-row">
+                No modules match "{{ permissionSearchQuery() }}".
+              </td>
+            </tr>
+            } @else {
+            @for (mod of filteredMenuModules(); track mod.key) {
+            <tr>
+              <td class="module-col">
+                <button type="button" class="module-label-btn" (click)="toggleModuleRowAll(mod.key)"
+                  [title]="isModuleRowAllChecked(mod.key) ? 'Uncheck all in ' + mod.label : 'Check all in ' + mod.label">
+                  <span class="module-grid-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z" />
+                    </svg>
+                  </span>
+                  <div class="module-text">
+                    <strong>{{ mod.label }}</strong>
+                    <span>{{ mod.category }}</span>
+                  </div>
+                </button>
+              </td>
+
+              @for (action of permissionActions; track action.key) {
+              <td class="perm-col">
+                <button type="button" class="perm-pill-toggle" [class.active]="hasMatrixPermission(mod.key, action.key)"
+                  [class.is-delete]="action.key === 'delete'"
+                  [attr.aria-pressed]="hasMatrixPermission(mod.key, action.key)"
+                  [attr.aria-label]="mod.label + ' ' + action.label"
+                  (click)="toggleMatrixPermission(mod.key, action.key)">
+                  <span class="perm-pill-dot" aria-hidden="true"></span>
+                  <span>{{ hasMatrixPermission(mod.key, action.key) ? 'On' : 'Off' }}</span>
+                </button>
+              </td>
+              }
+            </tr>
+            }
+            }
+          </tbody>
+        </table>
+        }
+      </div>
+
+      <div class="perm-matrix-footer">
+        <button type="button" class="grant-all-btn" [disabled]="loadingPermissions() || saving()"
+          (click)="grantOrRevokeAllPermissions()">
+          {{ allMatrixGranted() ? '× Revoke All' : '✓ Grant All' }}
+        </button>
+
+        <div class="perm-footer-right">
+          <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closePermissionModal()">
+            Close
+          </button>
+          <button type="button" class="primary-pill-btn" [disabled]="loadingPermissions() || saving()"
+            (click)="saveUserPermissions()">
+            {{ saving() ? 'Saving...' : '✓ Save Permissions' }}
           </button>
         </div>
       </div>
     </div>
+  </div>
   }
+
+  <app-user-modal [open]="isModalOpen()" [editingUserId]="editingUserId()" [initialForm]="modalFormInitial()"
+    [saving]="saving()" [availableTeamMembers]="availableTeamMembers()"
+    (closeModal)="closeModal()" (saveUser)="saveUser($event)"></app-user-modal>
+
+  <!-- Delete Confirmation Modal -->
+  @if (userPendingDelete(); as target) {
+  <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
+    <div class="confirm-card" role="alertdialog" aria-modal="true" aria-label="Confirm user removal"
+      (click)="$event.stopPropagation()">
+      <div class="confirm-icon">!</div>
+      <h2>Delete {{ target.fullName }}?</h2>
+      <p>
+        This will permanently remove <strong>{{ '@' + target.username }}</strong> from the user directory.
+      </p>
+      <div class="confirm-actions">
+        <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="cancelDelete()">
+          Cancel
+        </button>
+        <button type="button" class="danger-pill-btn" [disabled]="saving()" (click)="confirmDelete()">
+          {{ saving() ? 'Deleting...' : 'Delete User' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  }
+
+  <app-working-status-modal [user]="workStatusModalUser()" [saving]="savingWorkStatus()"
+    (closeModal)="closeWorkStatusModal()" (saveStatus)="saveUserWorkStatus($event)"></app-working-status-modal>
 </div>

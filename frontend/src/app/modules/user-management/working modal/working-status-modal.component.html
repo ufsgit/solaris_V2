@@ -1,0 +1,64 @@
+@if (user) {
+  <div class="overlay-backdrop centered" (click)="onBackdropClick()" role="presentation">
+    <div
+      class="modal-card work-status-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Working Status"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-header-clean">
+        <div class="ws-modal-title-wrap">
+          <h2>Working Status</h2>
+          <p class="ws-modal-subtitle">
+            {{ user.fullName }}
+            @if (user.workStatusName && user.workStatusName !== '—') {
+              · Current: <strong>{{ user.workStatusName }}</strong>
+            }
+          </p>
+        </div>
+        <button
+          type="button"
+          class="modal-close-clean"
+          [disabled]="saving"
+          (click)="onBackdropClick()"
+          aria-label="Close working status modal"
+        >
+          ×
+        </button>
+      </div>
+
+      <div class="ws-modal-body">
+        <div class="form-field ws-select-field">
+          <span>Status</span>
+          <app-dropdown
+            type="work_status"
+            placeholder="Select working status"
+            [disabled]="saving"
+            [selectedItems]="selectedItems"
+            (selectionChange)="onStatusSelectionChange($event)"
+          ></app-dropdown>
+        </div>
+      </div>
+
+      <div class="ws-modal-footer">
+        <button
+          type="button"
+          class="secondary-pill-btn"
+          [disabled]="saving"
+          (click)="onBackdropClick()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="primary-pill-btn"
+          [disabled]="saving || !selectedStatusId || selectedStatusId === user.workStatusId"
+          (click)="onSave()"
+        >
+          {{ saving ? 'Updating...' : 'Update Status' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

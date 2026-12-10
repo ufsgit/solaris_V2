@@ -1,4 +1,4 @@
-export type IntegrationChannel = 'facebook' | 'whatsapp';
+export type IntegrationChannel = 'facebook';
 
 export type IntegrationStatus = 'connected' | 'disconnected' | 'error';
 
@@ -34,31 +34,6 @@ export interface FacebookIntegrationConfig {
   fieldMappings: IntegrationFieldMapping[];
 }
 
-export interface WhatsAppTemplateTrigger {
-  id: string;
-  eventKey: 'lead_created' | 'followup_reminder' | 'status_changed';
-  label: string;
-  description: string;
-  enabled: boolean;
-  templateName: string;
-  languageCode: string;
-}
-
-export interface WhatsAppIntegrationConfig {
-  wabaId: string;
-  phoneNumberId: string;
-  displayPhoneNumber: string;
-  accessToken: string;
-  webhookUrl: string;
-  verifyToken: string;
-  webhookVerified: boolean;
-  autoCreateLeadOnInbound: boolean;
-  defaultDepartmentId: number | null;
-  defaultEnquiryForId: number | null;
-  defaultStatusId: number | null;
-  templateTriggers: WhatsAppTemplateTrigger[];
-}
-
 export interface IntegrationCardSummary {
   channel: IntegrationChannel;
   name: string;
@@ -84,10 +59,6 @@ export interface IntegrationState {
   facebook: {
     summary: IntegrationCardSummary;
     config: FacebookIntegrationConfig;
-  };
-  whatsapp: {
-    summary: IntegrationCardSummary;
-    config: WhatsAppIntegrationConfig;
   };
   activityLogs: IntegrationActivityLog[];
 }

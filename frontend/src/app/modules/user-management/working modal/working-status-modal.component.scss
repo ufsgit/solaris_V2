@@ -1,0 +1,32 @@
+.work-status-modal {
+  max-width: 460px;
+  overflow: visible;
+}
+
+.ws-modal-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ws-modal-subtitle {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.ws-modal-body {
+  padding: 22px 26px;
+}
+
+.ws-select-field {
+  width: 100%;
+}
+
+.ws-modal-footer {
+  padding: 16px 26px 22px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--color-border, #e2e8f0);
+}

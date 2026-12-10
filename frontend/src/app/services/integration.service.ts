@@ -6,7 +6,6 @@ import {
   IntegrationChannel,
   IntegrationRoutingLookups,
   IntegrationState,
-  WhatsAppIntegrationConfig,
 } from '../models/integration.model';
 import { AuthService } from './auth.service';
 import { DepartmentService } from './department.service';
@@ -82,76 +81,12 @@ function createDefaultState(): IntegrationState {
         ],
       },
     },
-    whatsapp: {
-      summary: {
-        channel: 'whatsapp',
-        name: 'WhatsApp Business',
-        subtitle: 'Meta WhatsApp Cloud API',
-        description:
-          'Capture inbound WhatsApp enquiries as leads and trigger automated template messages on lead updates.',
-        status: 'disconnected',
-        isActive: false,
-        lastSyncedAt: null,
-        leadsCaptured: 0,
-        errorMessage: null,
-      },
-      config: {
-        wabaId: '',
-        phoneNumberId: '',
-        displayPhoneNumber: '',
-        accessToken: '',
-        webhookUrl: 'https://api.solaris.app/webhooks/whatsapp/inbound',
-        verifyToken: 'solaris_wa_verify_2026',
-        webhookVerified: false,
-        autoCreateLeadOnInbound: true,
-        defaultDepartmentId: null,
-        defaultEnquiryForId: null,
-        defaultStatusId: null,
-        templateTriggers: [
-          {
-            id: 'wa_trg_1',
-            eventKey: 'lead_created',
-            label: 'Welcome message on new lead',
-            description: 'Send an instant greeting when a lead is created.',
-            enabled: true,
-            templateName: 'solaris_welcome_lead',
-            languageCode: 'en_US',
-          },
-          {
-            id: 'wa_trg_2',
-            eventKey: 'followup_reminder',
-            label: 'Follow-up reminder alert',
-            description: 'Notify customer ahead of scheduled site visit or call.',
-            enabled: false,
-            templateName: 'solaris_followup_reminder',
-            languageCode: 'en_US',
-          },
-          {
-            id: 'wa_trg_3',
-            eventKey: 'status_changed',
-            label: 'Pipeline status update',
-            description: 'Send update when a lead reaches Proposal or Won stage.',
-            enabled: false,
-            templateName: 'solaris_status_update',
-            languageCode: 'en_US',
-          },
-        ],
-      },
-    },
     activityLogs: [
       {
         id: 'log_init_1',
         channel: 'facebook',
         title: 'Facebook Lead Ads ready to connect',
         detail: 'Configure your Meta App ID, Page Token, and Instant Form routing.',
-        timestamp: 'Ready',
-        status: 'info',
-      },
-      {
-        id: 'log_init_2',
-        channel: 'whatsapp',
-        title: 'WhatsApp Cloud API awaiting credentials',
-        detail: 'Add your Phone Number ID and verify webhook to receive messages.',
         timestamp: 'Ready',
         status: 'info',
       },
@@ -181,18 +116,15 @@ export class IntegrationService {
       }
       const parsed = JSON.parse(raw) as Partial<IntegrationState>;
       const fallback = createDefaultState();
+      const logs = Array.isArray(parsed.activityLogs)
+        ? parsed.activityLogs.filter((log) => log?.channel === 'facebook')
+        : fallback.activityLogs;
       return {
         facebook: {
           summary: { ...fallback.facebook.summary, ...parsed.facebook?.summary },
           config: { ...fallback.facebook.config, ...parsed.facebook?.config },
         },
-        whatsapp: {
-          summary: { ...fallback.whatsapp.summary, ...parsed.whatsapp?.summary },
-          config: { ...fallback.whatsapp.config, ...parsed.whatsapp?.config },
-        },
-        activityLogs: Array.isArray(parsed.activityLogs)
-          ? parsed.activityLogs
-          : fallback.activityLogs,
+        activityLogs: logs.length ? logs : fallback.activityLogs,
       };
     } catch {
       return createDefaultState();
@@ -256,7 +188,7 @@ export class IntegrationService {
         summary: {
           ...current.facebook.summary,
           status: isConnected ? 'connected' : 'disconnected',
-          isActive: isConnected ? true : false,
+          isActive: isConnected,
           lastSyncedAt: isConnected ? nowLabel : current.facebook.summary.lastSyncedAt,
           errorMessage: null,
         },
@@ -271,48 +203,6 @@ export class IntegrationService {
           isConnected
             ? `${config.leadForms.filter((f) => f.enabled).length} lead form(s) active for auto-sync.`
             : 'Saved draft settings. Add App ID, Page, and Token to connect.',
-          isConnected ? 'success' : 'info'
-        ),
-        ...current.activityLogs,
-      ].slice(0, 12),
-    };
-
-    this.persist(next);
-  }
-
-  saveWhatsAppConfig(config: WhatsAppIntegrationConfig): void {
-    const current = this.state();
-    const nowLabel = this.formatTimestamp();
-    const isConnected = Boolean(
-      config.wabaId.trim() &&
-        config.phoneNumberId.trim() &&
-        config.accessToken.trim()
-    );
-
-    const next: IntegrationState = {
-      ...current,
-      whatsapp: {
-        summary: {
-          ...current.whatsapp.summary,
-          status: isConnected ? 'connected' : 'disconnected',
-          isActive: isConnected ? true : false,
-          lastSyncedAt: isConnected ? nowLabel : current.whatsapp.summary.lastSyncedAt,
-          errorMessage: null,
-        },
-        config: structuredClone({
-          ...config,
-          webhookVerified: isConnected ? config.webhookVerified : false,
-        }),
-      },
-      activityLogs: [
-        this.makeLog(
-          'whatsapp',
-          isConnected
-            ? `Connected WhatsApp (${config.displayPhoneNumber || config.phoneNumberId})`
-            : 'Updated WhatsApp Business configuration',
-          isConnected
-            ? `${config.templateTriggers.filter((t) => t.enabled).length} automated template trigger(s) enabled.`
-            : 'Saved draft settings. Add WABA ID, Phone ID, and Token to connect.',
           isConnected ? 'success' : 'info'
         ),
         ...current.activityLogs,

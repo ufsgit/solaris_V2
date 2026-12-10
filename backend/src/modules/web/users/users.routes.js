@@ -11,6 +11,7 @@ router.get('/:id', usersController.getUserById);
 router.post('/', usersController.createUser);
 router.put('/:id', usersController.updateUser);
 router.patch('/:id/status', usersController.updateUserStatus);
+router.patch('/:id/work-status', usersController.updateUserWorkStatus);
 router.put('/:id/permissions', usersController.updateUserPermissions);
 router.delete('/:id', usersController.deleteUser);
 

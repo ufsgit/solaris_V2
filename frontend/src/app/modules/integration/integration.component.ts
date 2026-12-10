@@ -6,7 +6,6 @@ import {
   IntegrationChannel,
   IntegrationFilter,
   IntegrationRoutingLookups,
-  WhatsAppIntegrationConfig,
 } from '../../models/integration.model';
 import { AlertService } from '../../services/alert.service';
 import { IntegrationService } from '../../services/integration.service';
@@ -15,7 +14,6 @@ import {
   IntegrationCardComponent,
   IntegrationMetaRow,
 } from './components/integration-card/integration-card.component';
-import { WhatsAppConfigModalComponent } from './components/whatsapp-config-modal/whatsapp-config-modal.component';
 
 @Component({
   selector: 'app-integration',
@@ -25,7 +23,6 @@ import { WhatsAppConfigModalComponent } from './components/whatsapp-config-modal
     AppNavbarComponent,
     IntegrationCardComponent,
     FacebookConfigModalComponent,
-    WhatsAppConfigModalComponent,
   ],
   templateUrl: './integration.component.html',
   styleUrl: './integration.component.scss',
@@ -44,25 +41,13 @@ export class IntegrationComponent implements OnInit {
     statuses: [],
   });
 
-  readonly connectedCount = computed(() => {
-    const s = this.state();
-    return (
-      (s.facebook.summary.status === 'connected' ? 1 : 0) +
-      (s.whatsapp.summary.status === 'connected' ? 1 : 0)
-    );
-  });
+  readonly connectedCount = computed(() =>
+    this.state().facebook.summary.status === 'connected' ? 1 : 0
+  );
 
   readonly showFacebook = computed(() => {
     const filter = this.activeFilter();
     const status = this.state().facebook.summary.status;
-    if (filter === 'connected') return status === 'connected';
-    if (filter === 'disconnected') return status !== 'connected';
-    return true;
-  });
-
-  readonly showWhatsApp = computed(() => {
-    const filter = this.activeFilter();
-    const status = this.state().whatsapp.summary.status;
     if (filter === 'connected') return status === 'connected';
     if (filter === 'disconnected') return status !== 'connected';
     return true;
@@ -79,23 +64,6 @@ export class IntegrationComponent implements OnInit {
         label: 'Auto-Sync',
         value: fb.config.autoSyncLeads ? 'Enabled' : 'Manual',
       },
-    ];
-  });
-
-  readonly whatsappMetaRows = computed<IntegrationMetaRow[]>(() => {
-    const wa = this.state().whatsapp;
-    const activeTriggers = wa.config.templateTriggers.filter((t) => t.enabled).length;
-    return [
-      {
-        label: 'Business Number',
-        value: wa.config.displayPhoneNumber || wa.config.phoneNumberId || 'Not linked',
-      },
-      {
-        label: 'Webhook Status',
-        value: wa.config.webhookVerified ? 'Verified' : 'Pending setup',
-      },
-      { label: 'Active Templates', value: `${activeTriggers} trigger(s)` },
-      { label: 'Last Synced', value: wa.summary.lastSyncedAt || 'Never' },
     ];
   });
 
@@ -118,12 +86,6 @@ export class IntegrationComponent implements OnInit {
     this.integrationService.saveFacebookConfig(config);
     this.activeModal.set(null);
     void this.alertService.success('Facebook Lead Ads configuration saved.');
-  }
-
-  saveWhatsApp(config: WhatsAppIntegrationConfig): void {
-    this.integrationService.saveWhatsAppConfig(config);
-    this.activeModal.set(null);
-    void this.alertService.success('WhatsApp Business configuration saved.');
   }
 
   toggleChannel(channel: IntegrationChannel): void {

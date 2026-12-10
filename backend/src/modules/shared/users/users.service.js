@@ -378,6 +378,9 @@ function mapUserListRow(row) {
     department: row.department_name || '—',
     branch: row.branch_name || '—',
     status,
+    workStatusId: row.work_status_id ?? null,
+    workStatusName: row.work_status_name || '—',
+    workStatusColor: row.work_status_color || '',
     lastActive:
       status === 'Pending'
         ? 'Invite sent'
@@ -439,12 +442,18 @@ async function fetchPermissionsMapForUsers(userIds) {
 
 async function listUsers() {
   const [rows] = await pool.query(
-    `SELECT user_id, user_name, username, email,
-            branch_name, department_name, role_name,
-            allow_app_login, is_active, created_at, updated_at
-     FROM users
-     WHERE is_deleted = 0
-     ORDER BY user_id DESC`
+    `SELECT u.user_id, u.user_name, u.username, u.email,
+            u.branch_name, u.department_name, u.role_name,
+            COALESCE(ws.work_status_id, u.work_status_id) AS work_status_id,
+            COALESCE(ws.name, u.work_status_name) AS work_status_name,
+            COALESCE(ws.color, u.work_status_color) AS work_status_color,
+            u.allow_app_login, u.is_active, u.created_at, u.updated_at
+     FROM users u
+     LEFT JOIN work_status ws
+       ON ws.work_status_id = u.work_status_id
+      AND ws.is_deleted = 0
+     WHERE u.is_deleted = 0
+     ORDER BY u.user_id DESC`
   );
 
   return rows.map((row) => mapUserListRow(row));
@@ -452,12 +461,18 @@ async function listUsers() {
 
 async function getUserById(userId) {
   const [rows] = await pool.query(
-    `SELECT user_id, user_name, username, password, email, phone,
-            company_name, branch_name, department_name,
-            user_type_id, user_type_name, role_name, team_members,
-            allow_app_login, is_active, created_at, updated_at
-     FROM users
-     WHERE user_id = ? AND is_deleted = 0
+    `SELECT u.user_id, u.user_name, u.username, u.password, u.email, u.phone,
+            u.company_name, u.branch_name, u.department_name,
+            u.user_type_id, u.user_type_name, u.role_name, u.team_members,
+            COALESCE(ws.work_status_id, u.work_status_id) AS work_status_id,
+            COALESCE(ws.name, u.work_status_name) AS work_status_name,
+            COALESCE(ws.color, u.work_status_color) AS work_status_color,
+            u.allow_app_login, u.is_active, u.created_at, u.updated_at
+     FROM users u
+     LEFT JOIN work_status ws
+       ON ws.work_status_id = u.work_status_id
+      AND ws.is_deleted = 0
+     WHERE u.user_id = ? AND u.is_deleted = 0
      LIMIT 1`,
     [userId]
   );
@@ -469,11 +484,17 @@ async function getUserById(userId) {
 
 async function getUserListRowById(userId) {
   const [rows] = await pool.query(
-    `SELECT user_id, user_name, username, email,
-            branch_name, department_name, role_name,
-            allow_app_login, is_active, created_at, updated_at
-     FROM users
-     WHERE user_id = ? AND is_deleted = 0
+    `SELECT u.user_id, u.user_name, u.username, u.email,
+            u.branch_name, u.department_name, u.role_name,
+            COALESCE(ws.work_status_id, u.work_status_id) AS work_status_id,
+            COALESCE(ws.name, u.work_status_name) AS work_status_name,
+            COALESCE(ws.color, u.work_status_color) AS work_status_color,
+            u.allow_app_login, u.is_active, u.created_at, u.updated_at
+     FROM users u
+     LEFT JOIN work_status ws
+       ON ws.work_status_id = u.work_status_id
+      AND ws.is_deleted = 0
+     WHERE u.user_id = ? AND u.is_deleted = 0
      LIMIT 1`,
     [userId]
   );
@@ -561,6 +582,39 @@ async function getLookups() {
   };
 }
 
+async function resolveWorkStatus(dbConn, workStatusId) {
+  if (workStatusId !== undefined && workStatusId !== null && workStatusId !== '') {
+    const parsedId = Number(workStatusId);
+    if (!Number.isInteger(parsedId) || parsedId <= 0) {
+      const err = new Error('Invalid working status ID.');
+      err.statusCode = 400;
+      throw err;
+    }
+    const [rows] = await dbConn.query(
+      `SELECT work_status_id, name, color
+       FROM work_status
+       WHERE work_status_id = ? AND is_deleted = 0 AND is_active = 1
+       LIMIT 1`,
+      [parsedId]
+    );
+    if (rows.length === 0) {
+      const err = new Error('Working status not found.');
+      err.statusCode = 404;
+      throw err;
+    }
+    return rows[0];
+  }
+
+  const [defaultRows] = await dbConn.query(
+    `SELECT work_status_id, name, color
+     FROM work_status
+     WHERE is_deleted = 0 AND is_active = 1
+     ORDER BY sort_order ASC, work_status_id ASC
+     LIMIT 1`
+  );
+  return defaultRows[0] || null;
+}
+
 async function createUser(payload) {
   const conn = await pool.getConnection();
   try {
@@ -592,14 +646,16 @@ async function createUser(payload) {
     );
     const { isActive, allowAppLogin } = statusToFlags(payload.status);
     const teamMembersValue = serializeTeamMembers(payload.teamMembers);
+    const workStatus = await resolveWorkStatus(conn, payload.workStatusId);
 
     const [insertResult] = await conn.query(
       `INSERT INTO users (
         user_name, username, password, email, phone,
         company_id, company_name, branch_id, branch_name,
         department_id, department_name, user_type_id, user_type_name,
-        role_id, role_name, allow_app_login, team_members, is_active, is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        role_id, role_name, work_status_id, work_status_name, work_status_color,
+        allow_app_login, team_members, is_active, is_deleted
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         payload.fullName.trim(),
         payload.username.trim(),
@@ -616,6 +672,9 @@ async function createUser(payload) {
         typeRow.user_type_name,
         roleRow.role_id,
         roleRow.role_name,
+        workStatus ? workStatus.work_status_id : null,
+        workStatus ? workStatus.name : null,
+        workStatus ? workStatus.color : null,
         allowAppLogin,
         teamMembersValue,
         isActive,
@@ -718,6 +777,12 @@ async function updateUser(userId, payload) {
       isActive,
     ];
 
+    if (payload.workStatusId !== undefined && payload.workStatusId !== null && payload.workStatusId !== '') {
+      const workStatus = await resolveWorkStatus(conn, payload.workStatusId);
+      fields.push('work_status_id = ?', 'work_status_name = ?', 'work_status_color = ?');
+      params.push(workStatus.work_status_id, workStatus.name, workStatus.color);
+    }
+
     if (payload.password && payload.password.trim()) {
       fields.push('password = ?');
       params.push(payload.password);
@@ -744,6 +809,22 @@ async function updateUserStatus(userId, status) {
   const [result] = await pool.query(
     'UPDATE users SET is_active = ?, allow_app_login = ? WHERE user_id = ? AND is_deleted = 0',
     [isActive, allowAppLogin, userId]
+  );
+  if (result.affectedRows === 0) {
+    return null;
+  }
+  return await getUserListRowById(userId);
+}
+
+async function updateUserWorkStatus(userId, workStatusId) {
+  const workStatus = await resolveWorkStatus(pool, workStatusId);
+  const [result] = await pool.query(
+    `UPDATE users
+     SET work_status_id = ?,
+         work_status_name = ?,
+         work_status_color = ?
+     WHERE user_id = ? AND is_deleted = 0`,
+    [workStatus.work_status_id, workStatus.name, workStatus.color, userId]
   );
   if (result.affectedRows === 0) {
     return null;
@@ -793,6 +874,7 @@ module.exports = {
   createUser,
   updateUser,
   updateUserStatus,
+  updateUserWorkStatus,
   updateUserPermissions,
   deleteUser,
 };

@@ -8,6 +8,7 @@ import {
   ManagedUser,
   MenuPermissionsMap,
   PermissionAction,
+  UserFormModel,
   UserRole,
   UserStatus,
   UserSummaryData,
@@ -18,29 +19,28 @@ import { AuthService } from '../../services/auth.service';
 import { UserManagementService } from '../../services/user-management.service';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
 import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
-import { DropdownComponent } from '../../shared/components/dropdown/dropdown.component';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../shared/components/dropdown/dropdown.component';
 import { LoaderComponent } from '../../shared/components/loader/loader.component';
-
-interface UserFormModel {
-  fullName: string;
-  username: string;
-  email: string;
-  phone: string;
-  password: string;
-  confirmPassword: string;
-  companyName: string;
-  userTypeId: number | null;
-  teamMembers: number[];
-  role: UserRole;
-  department: string;
-  branch: string;
-  status: UserStatus;
-}
+import { UserModalComponent } from './user modal/user-modal.component';
+import { WorkingStatusModalComponent } from './working modal/working-status-modal.component';
 
 @Component({
   selector: 'app-user-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent, DataTableComponent, DebouncedSearchComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    LoaderComponent,
+    AppNavbarComponent,
+    DataTableComponent,
+    DebouncedSearchComponent,
+    DropdownComponent,
+    UserModalComponent,
+    WorkingStatusModalComponent,
+  ],
   templateUrl: './user-management.component.html',
   styleUrl: './user-management.component.scss',
 })
@@ -70,6 +70,8 @@ export class UserManagementComponent implements OnInit {
   readonly selectedRole = signal<'All' | UserRole>('All');
   readonly selectedBranch = signal<string>('All');
   readonly selectedStatus = signal<'All' | UserStatus>('All');
+  readonly selectedBranchFilter = signal<SingleDropdownOption[]>([]);
+  readonly selectedStatusFilter = signal<SingleDropdownOption[]>([]);
   readonly sortField = signal<'fullName' | 'role' | 'status'>('fullName');
   readonly sortAsc = signal(true);
 
@@ -80,10 +82,7 @@ export class UserManagementComponent implements OnInit {
   // Add / Edit modal state
   readonly isModalOpen = signal(false);
   readonly editingUserId = signal<number | string | null>(null);
-  readonly formSubmitted = signal(false);
-  readonly showPassword = signal(false);
-  readonly showConfirmPassword = signal(false);
-  formModel: UserFormModel = this.createEmptyForm();
+  readonly modalFormInitial = signal<UserFormModel>(this.createEmptyForm());
 
   // Menu Permission Matrix modal state
   readonly permissionModalUser = signal<ManagedUser | null>(null);
@@ -96,6 +95,10 @@ export class UserManagementComponent implements OnInit {
 
   // Delete confirmation modal state
   readonly userPendingDelete = signal<ManagedUser | null>(null);
+
+  // Working status modal state
+  readonly workStatusModalUser = signal<ManagedUser | null>(null);
+  readonly savingWorkStatus = signal(false);
 
   readonly summary = signal<UserSummaryData>({
     totalUsers: 0,
@@ -277,13 +280,15 @@ export class UserManagementComponent implements OnInit {
     this.currentPage.set(1);
   }
 
-  onBranchChange(value: string): void {
-    this.selectedBranch.set(value);
+  onBranchDropdownChange(items: SingleDropdownOption[]): void {
+    this.selectedBranchFilter.set(items);
+    this.selectedBranch.set(items[0]?.label || 'All');
     this.currentPage.set(1);
   }
 
-  onStatusChange(value: 'All' | UserStatus): void {
-    this.selectedStatus.set(value);
+  onStatusDropdownChange(items: SingleDropdownOption[]): void {
+    this.selectedStatusFilter.set(items);
+    this.selectedStatus.set((items[0]?.label as UserStatus) || 'All');
     this.currentPage.set(1);
   }
 
@@ -292,6 +297,8 @@ export class UserManagementComponent implements OnInit {
     this.selectedRole.set('All');
     this.selectedBranch.set('All');
     this.selectedStatus.set('All');
+    this.selectedBranchFilter.set([]);
+    this.selectedStatusFilter.set([]);
     this.currentPage.set(1);
   }
 
@@ -307,19 +314,13 @@ export class UserManagementComponent implements OnInit {
   // Add / Edit Modal
   openAddModal(): void {
     this.editingUserId.set(null);
-    this.formSubmitted.set(false);
-    this.showPassword.set(false);
-    this.showConfirmPassword.set(false);
-    this.formModel = this.createEmptyForm();
+    this.modalFormInitial.set(this.createEmptyForm());
     this.isModalOpen.set(true);
   }
 
   openEditModal(user: ManagedUser): void {
     this.editingUserId.set(user.id);
-    this.formSubmitted.set(false);
-    this.showPassword.set(false);
-    this.showConfirmPassword.set(false);
-    this.formModel = {
+    const initialForm: UserFormModel = {
       fullName: user.fullName,
       username: user.username,
       email: user.email,
@@ -328,49 +329,51 @@ export class UserManagementComponent implements OnInit {
       confirmPassword: user.password ?? '',
       companyName: user.companyName || this.companies()[0] || '',
       userTypeId: user.userTypeId ?? this.userTypes()[0]?.id ?? null,
+      userTypeName:
+        user.userTypeName ||
+        this.userTypes().find((t) => t.id === user.userTypeId)?.name ||
+        this.userTypes()[0]?.name ||
+        '',
       teamMembers: [...(user.teamMembers ?? [])],
       role: user.role,
       department: user.department === '—' ? '' : user.department,
       branch: user.branch === '—' ? '' : user.branch,
       status: user.status,
+      workStatusId: user.workStatusId ?? null,
+      workStatusName:
+        user.workStatusName && user.workStatusName !== '—'
+          ? user.workStatusName
+          : '',
     };
+    this.modalFormInitial.set(initialForm);
     this.isModalOpen.set(true);
 
     this.userManagementService.getUserById(user.id).subscribe({
       next: (res) => {
         const detail = res?.data;
         if (detail && this.editingUserId() === user.id) {
-          this.formModel.phone =
-            !detail.phone || detail.phone === '—' ? '' : detail.phone;
-          this.formModel.password = detail.password ?? '';
-          this.formModel.confirmPassword = detail.password ?? '';
-          this.formModel.companyName =
-            detail.companyName || this.companies()[0] || '';
-          this.formModel.userTypeId =
-            detail.userTypeId ?? this.userTypes()[0]?.id ?? null;
-          this.formModel.teamMembers = [...(detail.teamMembers ?? [])];
+          this.modalFormInitial.set({
+            ...initialForm,
+            phone: !detail.phone || detail.phone === '—' ? '' : detail.phone,
+            password: detail.password ?? '',
+            confirmPassword: detail.password ?? '',
+            companyName: detail.companyName || this.companies()[0] || '',
+            userTypeId: detail.userTypeId ?? this.userTypes()[0]?.id ?? null,
+            userTypeName:
+              detail.userTypeName ||
+              this.userTypes().find((t) => t.id === detail.userTypeId)?.name ||
+              initialForm.userTypeName ||
+              '',
+            teamMembers: [...(detail.teamMembers ?? [])],
+            workStatusId: detail.workStatusId ?? user.workStatusId ?? null,
+            workStatusName:
+              detail.workStatusName && detail.workStatusName !== '—'
+                ? detail.workStatusName
+                : initialForm.workStatusName,
+          });
         }
       },
     });
-  }
-
-  isTeamMemberSelected(memberId: number | string): boolean {
-    const idNum = Number(memberId);
-    return this.formModel.teamMembers.includes(idNum);
-  }
-
-  toggleTeamMember(memberId: number | string): void {
-    const idNum = Number(memberId);
-    if (!Number.isInteger(idNum)) {
-      return;
-    }
-    if (this.formModel.teamMembers.includes(idNum)) {
-      this.formModel.teamMembers = this.formModel.teamMembers.filter(
-        (id) => id !== idNum
-      );
-    } else {
-      this.formModel.teamMembers = [...this.formModel.teamMembers, idNum];
-    }
   }
 
   closeModal(): void {
@@ -379,98 +382,34 @@ export class UserManagementComponent implements OnInit {
     }
     this.isModalOpen.set(false);
     this.editingUserId.set(null);
-    this.formSubmitted.set(false);
-    this.showPassword.set(false);
-    this.showConfirmPassword.set(false);
   }
 
-  private readonly emailRegex =
-    /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-
-  isEmailInvalid(): boolean {
-    const email = this.formModel.email.trim();
-    if (!email) {
-      return this.formSubmitted();
-    }
-    return !this.emailRegex.test(email);
-  }
-
-  isPasswordMissing(): boolean {
-    return this.formSubmitted() && !this.formModel.password;
-  }
-
-  isConfirmPasswordMismatch(): boolean {
-    const pwd = this.formModel.password;
-    const confirm = this.formModel.confirmPassword;
-    if (!confirm && !this.formSubmitted()) {
-      return false;
-    }
-    return pwd !== confirm;
-  }
-
-  toggleShowPassword(): void {
-    this.showPassword.update((v) => !v);
-  }
-
-  toggleShowConfirmPassword(): void {
-    this.showConfirmPassword.update((v) => !v);
-  }
-
-  saveUser(): void {
+  saveUser(formModel: UserFormModel): void {
     if (this.saving()) {
       return;
     }
 
-    this.formSubmitted.set(true);
-
-    const fullName = this.formModel.fullName.trim();
-    const username = this.formModel.username.trim();
-    const email = this.formModel.email.trim();
-    const password = this.formModel.password;
-    const confirmPassword = this.formModel.confirmPassword;
-
-    if (!fullName || !username || !email) {
-      void this.alertService.error('Full name, username, and email are required.');
-      return;
-    }
-
-    if (!this.emailRegex.test(email)) {
-      void this.alertService.error(
-        'Please enter a valid email address (e.g. name@domain.com).'
-      );
-      return;
-    }
-
     const editId = this.editingUserId();
-    if (!password || !confirmPassword) {
-      void this.alertService.error('Please enter and confirm the password.');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      void this.alertService.error('Password and Confirm Password must match.');
-      return;
-    }
-
     const selectedType = this.userTypes().find(
-      (t) => t.id === Number(this.formModel.userTypeId)
+      (t) => t.id === Number(formModel.userTypeId)
     );
 
     const payload = {
-      fullName,
-      username,
-      email,
-      phone: this.formModel.phone.trim(),
-      password,
-      confirmPassword,
-      companyName: this.formModel.companyName.trim(),
-      userTypeId: selectedType ? selectedType.id : this.formModel.userTypeId,
-      userTypeName: selectedType?.name,
-      teamMembers: [...this.formModel.teamMembers],
-      role: this.formModel.role,
-      department: this.formModel.department.trim(),
-      branch: this.formModel.branch.trim(),
-      status: this.formModel.status,
+      fullName: formModel.fullName.trim(),
+      username: formModel.username.trim(),
+      email: formModel.email.trim(),
+      phone: formModel.phone.trim(),
+      password: formModel.password,
+      confirmPassword: formModel.confirmPassword,
+      companyName: formModel.companyName.trim(),
+      userTypeId: selectedType ? selectedType.id : formModel.userTypeId,
+      userTypeName: selectedType?.name || formModel.userTypeName || undefined,
+      teamMembers: [...formModel.teamMembers],
+      role: (formModel.role || 'Operator') as UserRole,
+      department: formModel.department.trim(),
+      branch: formModel.branch.trim(),
+      status: formModel.status,
+      workStatusId: formModel.workStatusId ?? null,
       companyCode: this.authService.companyCode(),
     };
 
@@ -492,7 +431,7 @@ export class UserManagementComponent implements OnInit {
             this.isModalOpen.set(false);
             this.editingUserId.set(null);
             void this.alertService.success(
-              res?.message || `Updated profile for ${fullName}.`
+              res?.message || `Updated profile for ${payload.fullName}.`
             );
           },
           error: () => {
@@ -516,7 +455,7 @@ export class UserManagementComponent implements OnInit {
           this.isModalOpen.set(false);
           this.editingUserId.set(null);
           void this.alertService.success(
-            res?.message || `Added ${fullName} to Solaris workspace.`
+            res?.message || `Added ${payload.fullName} to Solaris workspace.`
           );
         },
         error: () => {
@@ -745,6 +684,45 @@ export class UserManagementComponent implements OnInit {
       });
   }
 
+  // Working Status Modal
+  openWorkStatusModal(user: ManagedUser): void {
+    this.workStatusModalUser.set(user);
+  }
+
+  closeWorkStatusModal(): void {
+    if (this.savingWorkStatus()) {
+      return;
+    }
+    this.workStatusModalUser.set(null);
+  }
+
+  saveUserWorkStatus(workStatusId: number): void {
+    const target = this.workStatusModalUser();
+    if (!target || this.savingWorkStatus()) {
+      return;
+    }
+    this.savingWorkStatus.set(true);
+    this.userManagementService
+      .updateUserWorkStatus(target.id, workStatusId)
+      .pipe(finalize(() => this.savingWorkStatus.set(false)))
+      .subscribe({
+        next: (res) => {
+          if (res?.data) {
+            this.users.update((list) =>
+              list.map((u) => (u.id === target.id ? res.data : u))
+            );
+          }
+          this.workStatusModalUser.set(null);
+          void this.alertService.success(
+            res?.message || `Working status updated for ${target.fullName}.`
+          );
+        },
+        error: () => {
+          // Handled by ApiService
+        },
+      });
+  }
+
   // Delete Confirmation Modal
   requestDelete(user: ManagedUser): void {
     this.userPendingDelete.set(user);
@@ -823,14 +801,16 @@ export class UserManagementComponent implements OnInit {
       phone: '',
       password: '',
       confirmPassword: '',
-      companyName:
-        this.authService.companyName() || this.companies()[0] || '',
-      userTypeId: this.userTypes()[0]?.id ?? null,
+      companyName: '',
+      userTypeId: null,
+      userTypeName: '',
       teamMembers: [],
-      role: 'Operator',
-      department: this.departments()[0] ?? '',
-      branch: this.branches()[0] ?? '',
+      role: '',
+      department: '',
+      branch: '',
       status: 'Active',
+      workStatusId: null,
+      workStatusName: '',
     };
   }
 }

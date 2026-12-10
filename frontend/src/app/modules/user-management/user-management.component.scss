@@ -163,3 +163,58 @@
 .perm-pill-toggle.active.is-delete .perm-pill-dot {
   background: var(--color-error);
 }
+
+.add-user-btn {
+  padding: 9px 18px;
+  font-size: 13.5px;
+  white-space: nowrap;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.work-status-trigger {
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  transition: transform 0.15s ease, filter 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+  }
+}
+
+.work-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ws-color, #64748b);
+  background: color-mix(in srgb, var(--ws-color, #64748b) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ws-color, #64748b) 32%, transparent);
+}
+
+.work-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--ws-color, #64748b);
+}
+
+.work-status-empty {
+  color: var(--color-text-muted, #64748b);
+  font-size: 0.85rem;
+}

@@ -203,6 +203,36 @@ async function updateUserStatus(req, res) {
   }
 }
 
+async function updateUserWorkStatus(req, res) {
+  const userId = Number(req.params.id);
+  const workStatusId = Number(req.body?.workStatusId);
+  if (!Number.isInteger(userId) || userId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid user ID.' });
+  }
+  if (!Number.isInteger(workStatusId) || workStatusId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid working status ID.' });
+  }
+
+  try {
+    const updated = await usersService.updateUserWorkStatus(userId, workStatusId);
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: `${updated.fullName} working status set to ${updated.workStatusName}.`,
+      data: updated,
+    });
+  } catch (error) {
+    const status = error.statusCode || 500;
+    console.error('Error updating working status:', error.message);
+    return res.status(status).json({
+      success: false,
+      message: status < 500 ? error.message : 'Failed to update working status.',
+    });
+  }
+}
+
 async function updateUserPermissions(req, res) {
   const userId = Number(req.params.id);
   if (!Number.isInteger(userId) || userId <= 0) {
@@ -260,6 +290,7 @@ module.exports = {
   createUser,
   updateUser,
   updateUserStatus,
+  updateUserWorkStatus,
   updateUserPermissions,
   deleteUser,
 };

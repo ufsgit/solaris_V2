@@ -37,6 +37,9 @@ export interface ManagedUser {
   department: string;
   branch: string;
   status: UserStatus;
+  workStatusId?: number | null;
+  workStatusName?: string;
+  workStatusColor?: string;
   lastActive: string;
   joinedDate?: string;
   menuPermissions?: MenuPermissionsMap;
@@ -48,6 +51,25 @@ export interface UserSummaryData {
   administrators: number;
   pendingInvites: number;
   roleCounts: Record<'All' | UserRole, number>;
+}
+
+export interface UserFormModel {
+  fullName: string;
+  username: string;
+  email: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
+  companyName: string;
+  userTypeId: number | null;
+  userTypeName?: string;
+  teamMembers: number[];
+  role: UserRole | '';
+  department: string;
+  branch: string;
+  status: UserStatus;
+  workStatusId?: number | null;
+  workStatusName?: string;
 }
 
 export const MENU_MODULES: MenuModuleDefinition[] = [

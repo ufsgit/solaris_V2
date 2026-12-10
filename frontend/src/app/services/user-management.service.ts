@@ -25,6 +25,7 @@ export interface SaveUserPayload {
   department: string;
   branch: string;
   status: UserStatus;
+  workStatusId?: number | null;
   companyCode?: string | null;
 }
 
@@ -96,6 +97,15 @@ export class UserManagementService {
   ): Observable<ApiResponse<ManagedUser>> {
     return this.api.patch<ApiResponse<ManagedUser>>(`/web/users/${userId}/status`, {
       status,
+    });
+  }
+
+  updateUserWorkStatus(
+    userId: number | string,
+    workStatusId: number
+  ): Observable<ApiResponse<ManagedUser>> {
+    return this.api.patch<ApiResponse<ManagedUser>>(`/web/users/${userId}/work-status`, {
+      workStatusId,
     });
   }
 
