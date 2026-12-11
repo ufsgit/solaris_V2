@@ -208,21 +208,24 @@ export class LeadImportComponent implements AfterViewInit, OnDestroy {
     };
     resize();
 
-    const fiberCount = 110;
+    const fiberCount = 160;
     const fibers = Array.from({ length: fiberCount }, (_, idx) => {
       const angle = (idx / fiberCount) * Math.PI * 2;
       return {
         angle,
-        baseRadius: 130 + (idx % 5) * 18,
+        baseRadius: 120 + (idx % 6) * 16,
         speed: 0.002 + (idx % 7) * 0.0004,
-        length: 48 + (idx % 4) * 16,
+        length: 44 + (idx % 4) * 14,
         phase: Math.random() * Math.PI * 2,
-        width: 1.2 + (idx % 3) * 0.6,
+        width: 1.1 + (idx % 3) * 0.55,
+        bundleX: ((idx % 16) - 7.5) * 10,
+        scatterAngle: Math.random() * Math.PI * 2,
+        scatterDist: 180 + Math.random() * 240,
       };
     });
 
+    const startTime = performance.now();
     let tick = 0;
-    let introProgress = 0;
     let ringX = canvas.width * 0.5;
     let ringY = canvas.height * 0.46;
 
@@ -231,11 +234,7 @@ export class LeadImportComponent implements AfterViewInit, OnDestroy {
         getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim() ||
         '#2563eb';
 
-      if (introProgress < 1) {
-        introProgress = Math.min(1, introProgress + 0.0045);
-      }
-      const introEase = 1 - Math.pow(1 - introProgress, 3);
-
+      const elapsed = (performance.now() - startTime) / 1000;
       const targetX = this.mouse.active ? this.mouse.x : canvas.width * 0.5;
       const targetY = this.mouse.active ? this.mouse.y : canvas.height * 0.46;
       ringX += (targetX - ringX) * 0.06;
@@ -247,30 +246,36 @@ export class LeadImportComponent implements AfterViewInit, OnDestroy {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       tick += 0.016;
 
-      // Soft central iris glow
-      const irisGlow = ctx.createRadialGradient(cx, cy, 40, cx, cy, 320);
-      irisGlow.addColorStop(0, `${primary}28`);
+      // Soft central iris glow (fades in as iris forms)
+      const irisOpacity = elapsed < 3.5 ? 0.25 : Math.min(1, (elapsed - 3.5) / 1.5);
+      const irisGlow = ctx.createRadialGradient(cx, cy, 45, cx, cy, 320);
+      irisGlow.addColorStop(0, `${primary}26`);
       irisGlow.addColorStop(0.55, `${primary}10`);
       irisGlow.addColorStop(1, 'transparent');
+      ctx.save();
+      ctx.globalAlpha = irisOpacity;
       ctx.fillStyle = irisGlow;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Subtle radial iris tick marks
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.strokeStyle = primary;
-      for (let t = 0; t < 48; t++) {
-        const a = (t / 48) * Math.PI * 2 + tick * 0.05;
-        const r1 = 225;
-        const r2 = t % 4 === 0 ? 245 : 235;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
-        ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
-        ctx.globalAlpha = t % 4 === 0 ? 0.25 : 0.12;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
       ctx.restore();
+
+      // Subtle radial iris tick marks (Stage 3)
+      if (elapsed > 3.2) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = primary;
+        for (let t = 0; t < 48; t++) {
+          const a = (t / 48) * Math.PI * 2 + tick * 0.05;
+          const r1 = 225;
+          const r2 = t % 4 === 0 ? 245 : 235;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+          ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+          ctx.globalAlpha = (t % 4 === 0 ? 0.25 : 0.12) * irisOpacity;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       // Mouse offset influence
       const mx = this.mouse.active ? (this.mouse.x - cx) * 0.08 : 0;
@@ -300,22 +305,57 @@ export class LeadImportComponent implements AfterViewInit, OnDestroy {
         }
       }
 
-      // Glowing fiber-optic strands swirling around the iris ring
+      const smoothstep = (edge0: number, edge1: number, x: number) => {
+        const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3 - 2 * t);
+      };
+
+      const toSpiral = smoothstep(1.4, 2.6, elapsed);
+      const toIris = smoothstep(3.2, 4.8, elapsed);
+
+      // 3-Stage Fiber-Optic Choreography with seamless smoothstep blending
       ctx.save();
       for (const f of fibers) {
-        f.angle += f.speed + (1 - introEase) * 0.035;
-        const wave = Math.sin(tick * 1.5 + f.phase) * 18;
-        const r = f.baseRadius + wave + (1 - introEase) * 190;
+        f.angle += f.speed;
+        const breathe = Math.sin(tick * 1.4 + f.phase) * 14;
+        const irisR = f.baseRadius + breathe;
+        const irisX1 = cx + mx * 0.45 + Math.cos(f.angle) * irisR;
+        const irisY1 = cy + my * 0.45 + Math.sin(f.angle) * irisR;
+        const irisX0 = cx + mx * 1.1 + Math.cos(f.angle - 0.32) * (irisR + f.length);
+        const irisY0 = cy + my * 1.1 + Math.sin(f.angle - 0.32) * (irisR + f.length);
 
-        const x1 = cx + mx * 0.45 + Math.cos(f.angle) * r;
-        const y1 = cy + my * 0.45 + Math.sin(f.angle) * r;
+        // Stage 1: Gliding inward organically from all corners & edges
+        const travel = Math.min(1, elapsed / 1.8);
+        const travelEase = 1 - Math.pow(1 - travel, 2.5);
+        const startR = Math.max(canvas.width, canvas.height) * (0.55 + (f.phase / 6.28) * 0.35);
+        const curR = startR * (1 - travelEase * 0.68);
+        const entryAngle = f.scatterAngle + travelEase * 0.45 + Math.sin(tick + f.phase) * 0.1;
+        const bX0 = cx + Math.cos(entryAngle - 0.15) * (curR + f.length * 1.8);
+        const bY0 = cy + Math.sin(entryAngle - 0.15) * (curR + f.length * 1.8);
+        const bX1 = cx + Math.cos(entryAngle) * curR;
+        const bY1 = cy + Math.sin(entryAngle) * curR;
 
-        const tailAngle = f.angle - 0.34;
-        const x0 = cx + mx * 1.1 + Math.cos(tailAngle) * (r + f.length);
-        const y0 = cy + my * 1.1 + Math.sin(tailAngle) * (r + f.length);
+        // Stage 2: Spiral & scatter
+        const swirlAngle = f.scatterAngle + elapsed * 0.9;
+        const sDist = 90 + Math.sin(elapsed * 1.2 + f.phase) * f.scatterDist * 0.65;
+        const sX1 = cx + Math.cos(swirlAngle) * sDist;
+        const sY1 = cy + Math.sin(swirlAngle) * sDist;
+        const sX0 = cx + Math.cos(swirlAngle - 0.4) * (sDist + f.length * 1.2);
+        const sY0 = cy + Math.sin(swirlAngle - 0.4) * (sDist + f.length * 1.2);
 
-        const cpx = cx + Math.cos(f.angle - 0.17) * (r + f.length * 0.65);
-        const cpy = cy + Math.sin(f.angle - 0.17) * (r + f.length * 0.65);
+        // Blend Stage 1 -> Stage 2 -> Stage 3 seamlessly
+        const mX1 = bX1 + (sX1 - bX1) * toSpiral;
+        const mY1 = bY1 + (sY1 - bY1) * toSpiral;
+        const mX0 = bX0 + (sX0 - bX0) * toSpiral;
+        const mY0 = bY0 + (sY0 - bY0) * toSpiral;
+
+        const x1 = mX1 + (irisX1 - mX1) * toIris;
+        const y1 = mY1 + (irisY1 - mY1) * toIris;
+        const x0 = mX0 + (irisX0 - mX0) * toIris;
+        const y0 = mY0 + (irisY0 - mY0) * toIris;
+
+        const cpx = (x0 + x1) * 0.5 + Math.cos(f.angle - 0.16) * 18;
+        const cpy = (y0 + y1) * 0.5 + Math.sin(f.angle - 0.16) * 18;
 
         const grad = ctx.createLinearGradient(x0, y0, x1, y1);
         grad.addColorStop(0, 'transparent');
@@ -331,7 +371,6 @@ export class LeadImportComponent implements AfterViewInit, OnDestroy {
         ctx.shadowBlur = 0;
         ctx.stroke();
 
-        // Luminous fiber tip with 3D glow
         ctx.beginPath();
         ctx.arc(x1, y1, f.width + 0.8, 0, Math.PI * 2);
         ctx.fillStyle = primary;
