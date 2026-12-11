@@ -10,6 +10,7 @@ const { notFoundHandler, errorHandler } = require('./middleware/error.middleware
 const sharedCompanyConfigRoutes = require('./modules/shared/companyconfig/companyconfig.routes');
 const sharedDropdownRoutes = require('./modules/shared/dropdown/dropdown.routes');
 const sharedLeadsRoutes = require('./modules/shared/leads/leads.routes');
+const sharedLeadImportRoutes = require('./modules/shared/lead-import/lead-import.routes');
 const sharedFollowupRoutes = require('./modules/shared/followup/followup.routes');
 
 // Web routes
@@ -155,6 +156,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/shared/companyconfig', sharedCompanyConfigRoutes);
 app.use('/api/shared/dropdown', sharedDropdownRoutes);
 app.use('/api/shared/leads', sharedLeadsRoutes);
+app.use('/api/shared/lead-import', sharedLeadImportRoutes);
 app.use('/api/shared/followup', sharedFollowupRoutes);
 
 // Web routes

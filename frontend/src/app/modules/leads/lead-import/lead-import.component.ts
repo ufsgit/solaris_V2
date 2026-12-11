@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
+import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { ApiService } from '../../../services/api.service';
 
 interface ImportSummary {
@@ -20,7 +21,7 @@ type ImportState = 'idle' | 'importing' | 'success' | 'error';
 @Component({
   selector: 'app-lead-import',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, AppNavbarComponent],
   templateUrl: './lead-import.component.html',
   styleUrl: './lead-import.component.scss',
 })
@@ -34,6 +35,112 @@ export class LeadImportComponent {
   readonly errorMessage = signal('');
   readonly resultSummary = signal<ImportSummary | null>(null);
   readonly activeStep = signal(0);
+  readonly showExample = signal(false);
+  readonly isClosingExample = signal(false);
+  readonly revealOrigin = signal({ x: '50%', y: '0%' });
+
+  readonly exampleColumns = [
+    'lead_name',
+    'country_code',
+    'phone',
+    'email',
+    'source_name',
+    'address',
+    'assigned_to_name',
+    'branch_name',
+    'department_name',
+    'status_name',
+    'status_type_name',
+    'priority_name',
+    'follow_up_date',
+    'next_follow_up_date',
+    'follow_up_time',
+    'remarks',
+  ];
+
+  readonly exampleRows = [
+    [
+      'Aarav Sharma',
+      '+91',
+      '9876543210',
+      'aarav@example.com',
+      'Website',
+      '12 MG Road',
+      'Admin',
+      'Main Branch',
+      'Sales',
+      'New',
+      'Open',
+      'High',
+      '2026-12-15',
+      '2026-12-15 10:30:00',
+      '10:30:00',
+      'Interested in CRM demo',
+    ],
+    [
+      'Priya Nair',
+      '+91',
+      '9876543211',
+      'priya@example.com',
+      'Referral',
+      '45 Marine Drive',
+      'Admin',
+      'Main Branch',
+      'Sales',
+      'Contacted',
+      'Open',
+      'Medium',
+      '2026-12-16',
+      '2026-12-16 11:00:00',
+      '11:00:00',
+      'Requested pricing brochure',
+    ],
+  ];
+
+  toggleExample(event?: MouseEvent): void {
+    if (event) {
+      this.revealOrigin.set({
+        x: `${event.clientX}px`,
+        y: `${event.clientY}px`,
+      });
+    }
+    if (this.showExample()) {
+      this.isClosingExample.set(true);
+      setTimeout(() => {
+        this.showExample.set(false);
+        this.isClosingExample.set(false);
+      }, 700);
+    } else {
+      this.isClosingExample.set(false);
+      this.showExample.set(true);
+      setTimeout(() => this.autoScrollExampleTable(), 850);
+    }
+  }
+
+  onTableWheel(event: WheelEvent): void {
+    const el = this.exampleTableWrap?.nativeElement;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+
+    event.preventDefault();
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    el.scrollLeft += delta;
+  }
+
+  private autoScrollExampleTable(): void {
+    const el = this.exampleTableWrap?.nativeElement;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 0) return;
+
+    el.scrollTo({ left: maxScroll, behavior: 'smooth' });
+    setTimeout(() => {
+      if (this.showExample() && !this.isClosingExample()) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      }
+    }, 1800);
+  }
+
+  @ViewChild('exampleTableWrap') exampleTableWrap?: ElementRef<HTMLDivElement>;
 
   private stepTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -110,7 +217,7 @@ export class LeadImportComponent {
     const formData = new FormData();
     formData.append('file', file);
 
-    this.api.post<ImportApiResponse>('/shared/leads/import', formData).subscribe({
+    this.api.post<ImportApiResponse>('/shared/lead-import', formData).subscribe({
       next: (res) => {
         this.stopStepTimer();
         this.activeStep.set(4);

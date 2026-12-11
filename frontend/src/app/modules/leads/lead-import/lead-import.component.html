@@ -1,25 +1,72 @@
+<app-navbar activeId="lead-import" />
+
 <div class="import-page">
   <div class="import-header">
     <div>
-      <div class="breadcrumb">
+      <!-- <div class="breadcrumb">
         <a routerLink="/leads">Leads</a>
         <span>/</span>
         <span>Excel Import</span>
-      </div>
+      </div> -->
       <h1>Import Leads &amp; Follow-ups</h1>
-      <p class="subtitle">
+      <!-- <p class="subtitle">
         Upload an Excel or CSV sheet to bulk-create leads and automatically schedule their initial follow-ups.
-      </p>
+      </p> -->
     </div>
     <div class="header-actions">
-      <button type="button" class="btn-secondary" (click)="downloadTemplate()">
-        Download Sample Template
+      <button type="button" class="btn-secondary" (click)="toggleExample($event)">
+        {{ showExample() ? 'Hide Example' : 'Example Format' }}
       </button>
       <button type="button" class="btn-ghost" (click)="goToLeads()">
         Back to Leads
       </button>
     </div>
   </div>
+
+  @if (showExample()) {
+    <div
+      class="example-card"
+      [class.closing]="isClosingExample()"
+      [style.--reveal-x]="revealOrigin().x"
+      [style.--reveal-y]="revealOrigin().y"
+    >
+      <div class="example-grain" aria-hidden="true"></div>
+      <div class="example-content">
+        <div class="example-header">
+          <div>
+            <h3>Example Excel Format</h3>
+            <p>Use these column headers in row 1 of your `.xlsx` or `.csv` file.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn-secondary" (click)="downloadTemplate()">
+              Download Sample Template
+            </button>
+            <button type="button" class="btn-ghost-sm" (click)="toggleExample($event)">Close</button>
+          </div>
+        </div>
+        <div class="example-table-wrap" #exampleTableWrap (wheel)="onTableWheel($event)">
+          <table class="example-table">
+            <thead>
+              <tr>
+                @for (col of exampleColumns; track col) {
+                  <th>{{ col }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of exampleRows; track $index) {
+                <tr>
+                  @for (cell of row; track $index) {
+                    <td>{{ cell }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
 
   <div class="import-card">
     @if (state() === 'idle') {
