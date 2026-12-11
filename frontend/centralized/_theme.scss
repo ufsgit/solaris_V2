@@ -176,10 +176,10 @@
 }
 
 [data-theme='dark'] {
-  --bg: #0b0f17;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --card: #111827;
+  --bg: #000000;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+  --card: #0a0a0a;
   --accent: #3b82f6;
 
   --color-primary: var(--accent);
@@ -189,31 +189,31 @@
   --color-primary-ring: rgba(59, 130, 246, 0.24);
   --color-primary-glow: rgba(59, 130, 246, 0.09);
 
-  --color-secondary-bg: #1e293b;
-  --color-secondary-hover: #334155;
+  --color-secondary-bg: #171717;
+  --color-secondary-hover: #262626;
   --color-secondary-text: var(--text);
 
-  --color-navbar-glass: rgba(17, 24, 39, 0.88);
+  --color-navbar-glass: rgba(0, 0, 0, 0.88);
   --color-avatar-bg: linear-gradient(135deg, #2563eb, #4f46e5);
 
-  --color-tab-text: #94a3b8;
-  --color-tab-hover-text: #f8fafc;
-  --color-tab-hover-bg: #1e293b;
+  --color-tab-text: #a3a3a3;
+  --color-tab-hover-text: #fafafa;
+  --color-tab-hover-bg: #171717;
 
   --color-bg: var(--bg);
   --color-surface: var(--card);
-  --color-surface-subtle: #161f30;
-  --color-surface-muted: #1e293b;
-  --color-table-header: #161f30;
-  --color-border: #1f2937;
-  --color-border-hover: #334155;
-  --color-input-border: #334155;
+  --color-surface-subtle: #121212;
+  --color-surface-muted: #1c1c1c;
+  --color-table-header: #121212;
+  --color-border: #222222;
+  --color-border-hover: #333333;
+  --color-input-border: #333333;
 
   --color-text: var(--text);
-  --color-text-secondary: #e2e8f0;
-  --color-text-subtle: #cbd5e1;
+  --color-text-secondary: #e5e5e5;
+  --color-text-subtle: #d4d4d4;
   --color-text-muted: var(--muted);
-  --color-text-faint: #64748b;
+  --color-text-faint: #737373;
 
   --color-success-soft: rgba(16, 185, 129, 0.16);
   --color-success-text: #34d399;
@@ -233,11 +233,11 @@
   --color-info-soft: rgba(59, 130, 246, 0.18);
   --color-info-text: #60a5fa;
 
-  --chart-grid: #1e293b;
+  --chart-grid: #1f1f1f;
 
-  --color-auth-card-bg: #111827;
-  --color-auth-input-bg: #1e293b;
-  --color-auth-input-focus-bg: #0f172a;
+  --color-auth-card-bg: #0a0a0a;
+  --color-auth-input-bg: #171717;
+  --color-auth-input-focus-bg: #0f0f0f;
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35), 0 10px 28px -10px rgba(0, 0, 0, 0.45);
   --shadow-card-hover: 0 4px 8px rgba(0, 0, 0, 0.4), 0 14px 32px -8px rgba(0, 0, 0, 0.55);
