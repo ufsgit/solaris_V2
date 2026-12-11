@@ -360,6 +360,7 @@ export class AppNavbarComponent {
         { id: 'integration', label: 'Integration', route: '/integration' },
         { id: 'custom-field-sections', label: 'Custom Field Sections', route: '/custom-field-sections' },
         { id: 'chatbot', label: 'Chatbot', route: '/chatbot' },
+        { id: 'lead-import', label: 'Import Leads', route: '/leads/import' },
       ],
     },
   ];

@@ -1571,3 +1571,219 @@ BEGIN
   SELECT v_follow_up_id AS follow_up_id;
 END$$
 DELIMITER ;
+
+
+-- ============================================================================
+-- Stored Procedure: import_leads_and_followups
+-- Bulk-imports leads and optional initial follow-ups from a JSON array payload.
+-- ============================================================================
+DROP PROCEDURE IF EXISTS `import_leads_and_followups`$$
+DELIMITER $$
+CREATE PROCEDURE `import_leads_and_followups`(
+  IN p_leads_json LONGTEXT,
+  IN p_created_by_user_id INT,
+  IN p_created_by_user_name VARCHAR(255),
+  IN p_company_id INT,
+  IN p_company_name VARCHAR(150)
+)
+BEGIN
+  DECLARE v_total INT DEFAULT 0;
+  DECLARE v_idx INT DEFAULT 0;
+  DECLARE v_inserted_leads INT DEFAULT 0;
+  DECLARE v_inserted_followups INT DEFAULT 0;
+
+  DECLARE v_lead_id INT DEFAULT NULL;
+  DECLARE v_lead_name VARCHAR(255);
+  DECLARE v_country_code VARCHAR(10);
+  DECLARE v_phone VARCHAR(20);
+  DECLARE v_email VARCHAR(255);
+  DECLARE v_source_name VARCHAR(100);
+  DECLARE v_source_id INT;
+  DECLARE v_address TEXT;
+  DECLARE v_assigned_to_name VARCHAR(255);
+  DECLARE v_assigned_to INT;
+  DECLARE v_branch_name VARCHAR(255);
+  DECLARE v_branch_id INT;
+  DECLARE v_department_name VARCHAR(255);
+  DECLARE v_department_id INT;
+  DECLARE v_status_name VARCHAR(100);
+  DECLARE v_status_id INT;
+  DECLARE v_is_follow TINYINT(1);
+  DECLARE v_color VARCHAR(20);
+  DECLARE v_status_type_name VARCHAR(100);
+  DECLARE v_status_type_id INT;
+  DECLARE v_priority_name VARCHAR(100);
+  DECLARE v_priority_id INT;
+  DECLARE v_follow_up_date DATE;
+  DECLARE v_next_follow_up_date DATETIME;
+  DECLARE v_follow_up_time TIME;
+  DECLARE v_remarks TEXT;
+
+  DECLARE EXIT HANDLER FOR SQLEXCEPTION
+  BEGIN
+    ROLLBACK;
+    RESIGNAL;
+  END;
+
+  SET v_total = COALESCE(JSON_LENGTH(p_leads_json), 0);
+
+  START TRANSACTION;
+
+  WHILE v_idx < v_total DO
+    SET v_lead_name = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].lead_name')))), '');
+    IF v_lead_name IS NOT NULL AND v_lead_name <> 'null' THEN
+      SET v_country_code = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].country_code')))), '');
+      SET v_phone = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].phone')))), '');
+      SET v_email = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].email')))), '');
+      SET v_source_name = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].source_name')))), '');
+      SET v_address = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].address')))), '');
+      SET v_assigned_to_name = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].assigned_to_name')))), '');
+      SET v_branch_name = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].branch_name')))), '');
+      SET v_department_name = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].department_name')))), '');
+      SET v_status_name = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].status_name')))), '');
+      SET v_status_type_name = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].status_type_name')))), '');
+      SET v_priority_name = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].priority_name')))), '');
+      SET v_remarks = NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].remarks')))), '');
+
+      SET v_follow_up_date = STR_TO_DATE(NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].follow_up_date')))), ''), '%Y-%m-%d');
+      SET v_next_follow_up_date = STR_TO_DATE(NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].next_follow_up_date')))), ''), '%Y-%m-%d %H:%i:%s');
+      IF v_next_follow_up_date IS NULL THEN
+        SET v_next_follow_up_date = STR_TO_DATE(NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].next_follow_up_date')))), ''), '%Y-%m-%d');
+      END IF;
+      SET v_follow_up_time = STR_TO_DATE(NULLIF(TRIM(JSON_UNQUOTE(JSON_EXTRACT(p_leads_json, CONCAT('$[', v_idx, '].follow_up_time')))), ''), '%H:%i:%s');
+
+      -- Resolve foreign keys by name
+      SET v_source_id = NULL;
+      IF v_source_name IS NOT NULL AND v_source_name <> 'null' THEN
+        SELECT source_id INTO v_source_id FROM lead_source WHERE LOWER(TRIM(source_name)) = LOWER(v_source_name) LIMIT 1;
+      END IF;
+
+      SET v_assigned_to = NULL;
+      IF v_assigned_to_name IS NOT NULL AND v_assigned_to_name <> 'null' THEN
+        SELECT user_id INTO v_assigned_to FROM users WHERE LOWER(TRIM(user_name)) = LOWER(v_assigned_to_name) OR LOWER(TRIM(username)) = LOWER(v_assigned_to_name) LIMIT 1;
+      END IF;
+
+      SET v_branch_id = NULL;
+      IF v_branch_name IS NOT NULL AND v_branch_name <> 'null' THEN
+        SELECT branch_id INTO v_branch_id FROM branches WHERE LOWER(TRIM(branch_name)) = LOWER(v_branch_name) LIMIT 1;
+      END IF;
+
+      SET v_department_id = NULL;
+      IF v_department_name IS NOT NULL AND v_department_name <> 'null' THEN
+        SELECT department_id INTO v_department_id FROM departments WHERE LOWER(TRIM(department_name)) = LOWER(v_department_name) LIMIT 1;
+      END IF;
+
+      SET v_status_id = NULL;
+      SET v_is_follow = 0;
+      SET v_color = '#000000';
+      IF v_status_name IS NOT NULL AND v_status_name <> 'null' THEN
+        SELECT status_id, COALESCE(is_follow, 0), COALESCE(color, '#000000')
+          INTO v_status_id, v_is_follow, v_color
+          FROM status WHERE LOWER(TRIM(status_name)) = LOWER(v_status_name) LIMIT 1;
+      END IF;
+
+      SET v_status_type_id = NULL;
+      IF v_status_type_name IS NOT NULL AND v_status_type_name <> 'null' THEN
+        SELECT status_type_id INTO v_status_type_id FROM status_types WHERE LOWER(TRIM(status_type_name)) = LOWER(v_status_type_name) LIMIT 1;
+      END IF;
+
+      SET v_priority_id = NULL;
+      IF v_priority_name IS NOT NULL AND v_priority_name <> 'null' THEN
+        SELECT priority_id INTO v_priority_id FROM priorities WHERE LOWER(TRIM(priority_name)) = LOWER(v_priority_name) LIMIT 1;
+      END IF;
+
+      INSERT INTO leads (
+        lead_name, country_code, phone, email,
+        source_id, source_name, address,
+        assigned_to, assigned_to_name,
+        company_id, company_name,
+        branch_id, branch_name,
+        department_id, department_name,
+        status_id, status_name, is_follow, color,
+        status_type_id, status_type_name,
+        priority_id, priority_name,
+        follow_up_count, follow_up_date, remarks,
+        created_by_user_id, created_by_user_name
+      ) VALUES (
+        v_lead_name,
+        IF(v_country_code = 'null', NULL, v_country_code),
+        IF(v_phone = 'null', NULL, v_phone),
+        IF(v_email = 'null', NULL, v_email),
+        v_source_id,
+        IF(v_source_name = 'null', NULL, v_source_name),
+        IF(v_address = 'null', NULL, v_address),
+        v_assigned_to,
+        IF(v_assigned_to_name = 'null', NULL, v_assigned_to_name),
+        p_company_id,
+        p_company_name,
+        v_branch_id,
+        IF(v_branch_name = 'null', NULL, v_branch_name),
+        v_department_id,
+        IF(v_department_name = 'null', NULL, v_department_name),
+        v_status_id,
+        IF(v_status_name = 'null', NULL, v_status_name),
+        v_is_follow,
+        v_color,
+        v_status_type_id,
+        IF(v_status_type_name = 'null', NULL, v_status_type_name),
+        v_priority_id,
+        IF(v_priority_name = 'null', NULL, v_priority_name),
+        IF(v_next_follow_up_date IS NOT NULL OR (v_remarks IS NOT NULL AND v_remarks <> 'null') OR v_is_follow = 1, 1, 0),
+        COALESCE(v_follow_up_date, DATE(v_next_follow_up_date)),
+        IF(v_remarks = 'null', NULL, v_remarks),
+        p_created_by_user_id,
+        p_created_by_user_name
+      );
+
+      SET v_lead_id = LAST_INSERT_ID();
+      SET v_inserted_leads = v_inserted_leads + 1;
+
+      -- Insert initial follow-up if follow-up data is present
+      IF v_next_follow_up_date IS NOT NULL OR (v_remarks IS NOT NULL AND v_remarks <> 'null') OR v_is_follow = 1 THEN
+        INSERT INTO lead_followups (
+          lead_id, lead_name, phone,
+          next_follow_up_date, follow_up_time,
+          by_user_id, by_user_name,
+          to_user_id, to_user_name,
+          status_id, status_name, is_follow, color,
+          status_type_id, status_type_name,
+          branch_id, branch_name,
+          department_id, department_name,
+          remarks
+        ) VALUES (
+          v_lead_id,
+          v_lead_name,
+          IF(v_phone = 'null', NULL, v_phone),
+          v_next_follow_up_date,
+          v_follow_up_time,
+          p_created_by_user_id,
+          p_created_by_user_name,
+          COALESCE(v_assigned_to, p_created_by_user_id),
+          COALESCE(IF(v_assigned_to_name = 'null', NULL, v_assigned_to_name), p_created_by_user_name),
+          v_status_id,
+          IF(v_status_name = 'null', NULL, v_status_name),
+          v_is_follow,
+          v_color,
+          v_status_type_id,
+          IF(v_status_type_name = 'null', NULL, v_status_type_name),
+          v_branch_id,
+          IF(v_branch_name = 'null', NULL, v_branch_name),
+          v_department_id,
+          IF(v_department_name = 'null', NULL, v_department_name),
+          IF(v_remarks = 'null', NULL, v_remarks)
+        );
+        SET v_inserted_followups = v_inserted_followups + 1;
+      END IF;
+    END IF;
+
+    SET v_idx = v_idx + 1;
+  END WHILE;
+
+  COMMIT;
+
+  SELECT
+    v_total AS total_rows,
+    v_inserted_leads AS inserted_leads,
+    v_inserted_followups AS inserted_followups;
+END$$
+DELIMITER ;

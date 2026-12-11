@@ -1,0 +1,156 @@
+<div class="import-page">
+  <div class="import-header">
+    <div>
+      <div class="breadcrumb">
+        <a routerLink="/leads">Leads</a>
+        <span>/</span>
+        <span>Excel Import</span>
+      </div>
+      <h1>Import Leads &amp; Follow-ups</h1>
+      <p class="subtitle">
+        Upload an Excel or CSV sheet to bulk-create leads and automatically schedule their initial follow-ups.
+      </p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn-secondary" (click)="downloadTemplate()">
+        Download Sample Template
+      </button>
+      <button type="button" class="btn-ghost" (click)="goToLeads()">
+        Back to Leads
+      </button>
+    </div>
+  </div>
+
+  <div class="import-card">
+    @if (state() === 'idle') {
+      <div
+        class="dropzone"
+        [class.dragging]="isDragging()"
+        [class.has-file]="selectedFile() !== null"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <input
+          #fileInput
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          hidden
+          (change)="onFileSelected($event)"
+        />
+
+        @if (!selectedFile()) {
+          <div class="dropzone-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <h3>Drag &amp; drop your Excel file here</h3>
+          <p>Supports <strong>.xlsx</strong>, <strong>.xls</strong>, and <strong>.csv</strong> up to 10 MB</p>
+          <button type="button" class="btn-primary" (click)="fileInput.click()">
+            Browse File
+          </button>
+        } @else {
+          <div class="file-preview">
+            <div class="file-badge">XLSX</div>
+            <div class="file-meta">
+              <div class="file-name">{{ selectedFile()!.name }}</div>
+              <div class="file-size">{{ formatFileSize(selectedFile()!.size) }}</div>
+            </div>
+            <button type="button" class="btn-ghost-sm" (click)="clearFile()">Remove</button>
+          </div>
+          <div class="import-cta">
+            <button type="button" class="btn-primary btn-lg" (click)="startImport()">
+              Start Import
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    @if (state() === 'importing') {
+      <div class="importing-stage">
+        <div class="orbital-loader">
+          <div class="ring ring-outer"></div>
+          <div class="ring ring-inner"></div>
+          <div class="core-dot"></div>
+        </div>
+        <h3>Importing your leads...</h3>
+        <p class="subtitle">Please wait while we validate and save your records.</p>
+
+        <div class="progress-track">
+          <div class="progress-fill" [style.width.%]="activeStep() * 25"></div>
+        </div>
+
+        <div class="step-list">
+          <div class="step-item" [class.active]="activeStep() >= 1" [class.done]="activeStep() > 1">
+            <span class="step-dot"></span>
+            <span>Uploading spreadsheet</span>
+          </div>
+          <div class="step-item" [class.active]="activeStep() >= 2" [class.done]="activeStep() > 2">
+            <span class="step-dot"></span>
+            <span>Parsing &amp; normalizing rows</span>
+          </div>
+          <div class="step-item" [class.active]="activeStep() >= 3" [class.done]="activeStep() > 3">
+            <span class="step-dot"></span>
+            <span>Executing import_leads_and_followups</span>
+          </div>
+          <div class="step-item" [class.active]="activeStep() >= 4">
+            <span class="step-dot"></span>
+            <span>Linking lead follow-ups</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (state() === 'success' && resultSummary()) {
+      <div class="result-stage success-stage">
+        <div class="check-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path class="check-path" d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h3>Import Completed Successfully</h3>
+        <p class="subtitle">Your leads and follow-ups are now live in the CRM.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Total Rows</span>
+            <span class="stat-value">{{ resultSummary()!.total_rows }}</span>
+          </div>
+          <div class="stat-box stat-primary">
+            <span class="stat-label">Leads Imported</span>
+            <span class="stat-value">{{ resultSummary()!.inserted_leads }}</span>
+          </div>
+          <div class="stat-box stat-accent">
+            <span class="stat-label">Follow-ups Created</span>
+            <span class="stat-value">{{ resultSummary()!.inserted_followups }}</span>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" class="btn-secondary" (click)="clearFile()">
+            Import Another File
+          </button>
+          <button type="button" class="btn-primary" (click)="goToLeads()">
+            View All Leads
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (state() === 'error') {
+      <div class="result-stage error-stage">
+        <div class="error-circle">!</div>
+        <h3>Import Failed</h3>
+        <p class="error-text">{{ errorMessage() }}</p>
+        <div class="result-actions">
+          <button type="button" class="btn-primary" (click)="clearFile()">
+            Try Again
+          </button>
+        </div>
+      </div>
+    }
+  </div>
+</div>

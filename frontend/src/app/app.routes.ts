@@ -92,6 +92,11 @@ export const routes: Routes = [
       import('./modules/leads/add-lead/add-lead.component').then((m) => m.AddLeadComponent),
   },
   {
+    path: 'leads/import',
+    loadComponent: () =>
+      import('./modules/leads/lead-import/lead-import.component').then((m) => m.LeadImportComponent),
+  },
+  {
     path: 'leads/edit/:id',
     loadComponent: () =>
       import('./modules/leads/add-lead/add-lead.component').then((m) => m.AddLeadComponent),
