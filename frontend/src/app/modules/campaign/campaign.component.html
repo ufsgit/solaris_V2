@@ -40,8 +40,20 @@
         </div>
 
         <ng-template #actions let-row>
-          <button type="button" (click)="openEditModal(row)">Edit</button>
-          <button type="button" (click)="deleteCampaign(row)">Delete</button>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="deleteCampaign(row)"
+          ></app-action-button>
         </ng-template>
       </app-data-table>
     </section>

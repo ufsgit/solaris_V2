@@ -410,8 +410,20 @@
                   @if (!fy.isActive) { <span class="fy-badge inactive">Inactive</span> }
                 </td>
                 <td class="fy-actions">
-                  <button type="button" class="link-btn" (click)="editFy(fy)">Edit</button>
-                  <button type="button" class="link-btn danger" (click)="deleteFy(fy)">Delete</button>
+                  <app-action-button
+                    variant="secondary"
+                    size="sm"
+                    label="Edit"
+                    [fullWidth]="false"
+                    (pressed)="editFy(fy)"
+                  ></app-action-button>
+                  <app-action-button
+                    variant="danger"
+                    size="sm"
+                    label="Delete"
+                    [fullWidth]="false"
+                    (pressed)="deleteFy(fy)"
+                  ></app-action-button>
                 </td>
               </tr>
               }

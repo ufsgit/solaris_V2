@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import {
   DataTableComponent,
   TableColumn,
@@ -27,6 +28,7 @@ export interface ProcessFlowItem {
   imports: [
     CommonModule,
     FormsModule,
+    ActionButtonComponent,
     AppNavbarComponent,
     DataTableComponent,
     DropdownComponent,
