@@ -1,0 +1,78 @@
+<div class="modal-backdrop" (click)="close()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="title-wrap">
+        <span class="warn-badge">!</span>
+        <div>
+          <h3>Import Warnings &amp; Skipped Rows</h3>
+          <p>Review duplicate phone numbers and missing CRM master values below.</p>
+        </div>
+      </div>
+      <button type="button" class="close-btn" (click)="close()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      @if (duplicates.length > 0) {
+        <section class="alert-section">
+          <div class="section-head">
+            <h4>Already Exists in CRM ({{ duplicates.length }})</h4>
+            <button type="button" class="copy-btn" (click)="copyAllDuplicates()">
+              {{ copiedKey() === 'all-dups' ? 'Copied!' : 'Copy All' }}
+            </button>
+          </div>
+          <div class="issue-list">
+            @for (item of duplicates; track $index) {
+              <div class="issue-row">
+                <div class="issue-info">
+                  <span class="row-pill">Row {{ item.rowNumber }}</span>
+                  <strong>{{ item.leadName }}</strong>
+                  <span class="muted-val">{{ item.phone }}</span>
+                </div>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  (click)="copyText('Row ' + item.rowNumber + ': ' + item.leadName + ' (' + item.phone + ')', 'dup-' + $index)"
+                >
+                  {{ copiedKey() === 'dup-' + $index ? 'Copied!' : 'Copy' }}
+                </button>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (missingMasters.length > 0) {
+        <section class="alert-section">
+          <div class="section-head">
+            <h4>Not Found in CRM Masters ({{ missingMasters.length }})</h4>
+            <button type="button" class="copy-btn" (click)="copyAllMissing()">
+              {{ copiedKey() === 'all-missing' ? 'Copied!' : 'Copy All' }}
+            </button>
+          </div>
+          <div class="issue-list">
+            @for (item of missingMasters; track $index) {
+              <div class="issue-row">
+                <div class="issue-info">
+                  <span class="row-pill">Row {{ item.rowNumber }}</span>
+                  <span class="field-pill">{{ item.field }}</span>
+                  <strong>{{ item.value }}</strong>
+                </div>
+                <button
+                  type="button"
+                  class="copy-btn"
+                  (click)="copyText('Row ' + item.rowNumber + ': ' + item.field + ' = ' + item.value, 'miss-' + $index)"
+                >
+                  {{ copiedKey() === 'miss-' + $index ? 'Copied!' : 'Copy' }}
+                </button>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn-primary" (click)="close()">Got It</button>
+    </div>
+  </div>
+</div>

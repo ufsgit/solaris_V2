@@ -52,7 +52,7 @@ function formatTimeOnly(val) {
   return null;
 }
 
-function normalizeExcelRow(raw = {}) {
+function normalizeExcelRow(raw = {}, index = 0) {
   const getRaw = (...keys) => {
     for (const k of keys) {
       const foundKey = Object.keys(raw).find(
@@ -73,6 +73,7 @@ function normalizeExcelRow(raw = {}) {
   };
 
   return {
+    _rowNumber: index + 2,
     lead_name: get('lead_name', 'name', 'customer_name', 'full_name'),
     country_code: get('country_code', 'code'),
     phone: get('phone', 'phone_number', 'mobile', 'contact'),
@@ -102,9 +103,9 @@ async function importLeads(req, res) {
         return res.status(400).json({ success: false, message: 'Excel file has no sheets.' });
       }
       const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet], { defval: '' });
-      rows = rawRows.map(normalizeExcelRow).filter((r) => r.lead_name);
+      rows = rawRows.map((r, i) => normalizeExcelRow(r, i)).filter((r) => r.lead_name);
     } else if (Array.isArray(req.body?.rows)) {
-      rows = req.body.rows.map(normalizeExcelRow).filter((r) => r.lead_name);
+      rows = req.body.rows.map((r, i) => normalizeExcelRow(r, i)).filter((r) => r.lead_name);
     } else {
       return res.status(400).json({ success: false, message: 'Please upload an Excel/CSV file.' });
     }

@@ -1,5 +1,14 @@
 <app-navbar activeId="lead-import" />
 
+<div
+  class="import-shell"
+  (mousemove)="onShellMouseMove($event)"
+  (mouseleave)="onShellMouseLeave()"
+>
+  <canvas #bgCanvas class="bg-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-orb orb-left" aria-hidden="true"></div>
+  <div class="ambient-orb orb-right" aria-hidden="true"></div>
+
 <div class="import-page">
   <div class="import-header">
     <div>
@@ -8,7 +17,7 @@
         <span>/</span>
         <span>Excel Import</span>
       </div> -->
-      <h1>Import Leads &amp; Follow-ups</h1>
+      <h1 >Import Leads  </h1>
       <!-- <p class="subtitle">
         Upload an Excel or CSV sheet to bulk-create leads and automatically schedule their initial follow-ups.
       </p> -->
@@ -201,3 +210,12 @@
     }
   </div>
 </div>
+</div>
+
+@if (showAlertModal()) {
+  <app-lead-import-alert-modal
+    [duplicates]="alertDuplicates()"
+    [missingMasters]="alertMissingMasters()"
+    (closed)="showAlertModal.set(false)"
+  />
+}

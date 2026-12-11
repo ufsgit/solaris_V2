@@ -1,13 +1,21 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject, signal } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { ApiService } from '../../../services/api.service';
+import {
+  DuplicateLeadItem,
+  LeadImportAlertModalComponent,
+  MissingMasterItem,
+} from '../lead-import-alert-modal/lead-import-alert-modal.component';
 
 interface ImportSummary {
   total_rows: number;
   inserted_leads: number;
   inserted_followups: number;
+  skipped_duplicates?: number;
+  duplicates?: DuplicateLeadItem[];
+  missingMasters?: MissingMasterItem[];
 }
 
 interface ImportApiResponse {
@@ -21,11 +29,11 @@ type ImportState = 'idle' | 'importing' | 'success' | 'error';
 @Component({
   selector: 'app-lead-import',
   standalone: true,
-  imports: [CommonModule, RouterModule, AppNavbarComponent],
+  imports: [CommonModule, RouterModule, AppNavbarComponent, LeadImportAlertModalComponent],
   templateUrl: './lead-import.component.html',
   styleUrl: './lead-import.component.scss',
 })
-export class LeadImportComponent {
+export class LeadImportComponent implements AfterViewInit, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
 
@@ -37,6 +45,10 @@ export class LeadImportComponent {
   readonly activeStep = signal(0);
   readonly showExample = signal(false);
   readonly isClosingExample = signal(false);
+  readonly showAlertModal = signal(false);
+  readonly alertDuplicates = signal<DuplicateLeadItem[]>([]);
+  readonly alertMissingMasters = signal<MissingMasterItem[]>([]);
+  readonly mousePos = signal({ x: '50%', y: '35%' });
   readonly revealOrigin = signal({ x: '50%', y: '0%' });
 
   readonly exampleColumns = [
@@ -141,8 +153,201 @@ export class LeadImportComponent {
   }
 
   @ViewChild('exampleTableWrap') exampleTableWrap?: ElementRef<HTMLDivElement>;
+  @ViewChild('bgCanvas') bgCanvas?: ElementRef<HTMLCanvasElement>;
 
   private stepTimer: ReturnType<typeof setInterval> | null = null;
+  private mouse = { x: -9999, y: -9999, active: false, lastMove: 0, blasted: false };
+  private rafId: number | null = null;
+  private shockwaves: Array<{ x: number; y: number; radius: number; alpha: number }> = [];
+  private particles: Array<{
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    size: number;
+    baseAlpha: number;
+  }> = [];
+
+  ngAfterViewInit(): void {
+    this.initCanvasParticles();
+  }
+
+  ngOnDestroy(): void {
+    this.stopStepTimer();
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+    }
+  }
+
+  onShellMouseMove(event: MouseEvent): void {
+    const canvas = this.bgCanvas?.nativeElement;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    this.mouse.x = event.clientX - rect.left;
+    this.mouse.y = event.clientY - rect.top;
+    this.mouse.active = true;
+    this.mouse.lastMove = performance.now();
+    this.mouse.blasted = false;
+  }
+
+  onShellMouseLeave(): void {
+    this.mouse.active = false;
+  }
+
+  private initCanvasParticles(): void {
+    const canvas = this.bgCanvas?.nativeElement;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      canvas.width = parent.clientWidth;
+      canvas.height = parent.clientHeight;
+    };
+    resize();
+
+    const fiberCount = 110;
+    const fibers = Array.from({ length: fiberCount }, (_, idx) => {
+      const angle = (idx / fiberCount) * Math.PI * 2;
+      return {
+        angle,
+        baseRadius: 130 + (idx % 5) * 18,
+        speed: 0.004 + (idx % 7) * 0.0008,
+        length: 48 + (idx % 4) * 16,
+        phase: Math.random() * Math.PI * 2,
+        width: 1.2 + (idx % 3) * 0.6,
+      };
+    });
+
+    let tick = 0;
+    let introProgress = 0;
+    let ringX = canvas.width * 0.5;
+    let ringY = canvas.height * 0.46;
+
+    const render = () => {
+      const primary =
+        getComputedStyle(document.documentElement).getPropertyValue('--color-primary').trim() ||
+        '#2563eb';
+
+      if (introProgress < 1) {
+        introProgress = Math.min(1, introProgress + 0.008);
+      }
+      const introEase = 1 - Math.pow(1 - introProgress, 3);
+
+      const targetX = this.mouse.active ? this.mouse.x : canvas.width * 0.5;
+      const targetY = this.mouse.active ? this.mouse.y : canvas.height * 0.46;
+      ringX += (targetX - ringX) * 0.06;
+      ringY += (targetY - ringY) * 0.06;
+
+      const cx = ringX;
+      const cy = ringY;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      tick += 0.016;
+
+      // Soft central iris glow
+      const irisGlow = ctx.createRadialGradient(cx, cy, 40, cx, cy, 320);
+      irisGlow.addColorStop(0, `${primary}28`);
+      irisGlow.addColorStop(0.55, `${primary}10`);
+      irisGlow.addColorStop(1, 'transparent');
+      ctx.fillStyle = irisGlow;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle radial iris tick marks
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = primary;
+      for (let t = 0; t < 48; t++) {
+        const a = (t / 48) * Math.PI * 2 + tick * 0.05;
+        const r1 = 225;
+        const r2 = t % 4 === 0 ? 245 : 235;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        ctx.globalAlpha = t % 4 === 0 ? 0.25 : 0.12;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Mouse offset influence
+      const mx = this.mouse.active ? (this.mouse.x - cx) * 0.08 : 0;
+      const my = this.mouse.active ? (this.mouse.y - cy) * 0.08 : 0;
+
+      // 3-second idle pulse
+      if (this.mouse.active) {
+        const now = performance.now();
+        if (!this.mouse.blasted && now - this.mouse.lastMove >= 3000) {
+          this.mouse.blasted = true;
+          this.shockwaves.push({ x: this.mouse.x, y: this.mouse.y, radius: 10, alpha: 0.7 });
+        }
+      }
+
+      for (let s = this.shockwaves.length - 1; s >= 0; s--) {
+        const sw = this.shockwaves[s];
+        sw.radius += 3.5;
+        sw.alpha *= 0.965;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = primary;
+        ctx.globalAlpha = sw.alpha;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (sw.alpha < 0.02) {
+          this.shockwaves.splice(s, 1);
+        }
+      }
+
+      // Glowing fiber-optic strands swirling around the iris ring
+      ctx.save();
+      for (const f of fibers) {
+        f.angle += f.speed + (1 - introEase) * 0.035;
+        const wave = Math.sin(tick * 1.5 + f.phase) * 18;
+        const r = f.baseRadius + wave + (1 - introEase) * 190;
+
+        const x1 = cx + mx * 0.45 + Math.cos(f.angle) * r;
+        const y1 = cy + my * 0.45 + Math.sin(f.angle) * r;
+
+        const tailAngle = f.angle - 0.34;
+        const x0 = cx + mx * 1.1 + Math.cos(tailAngle) * (r + f.length);
+        const y0 = cy + my * 1.1 + Math.sin(tailAngle) * (r + f.length);
+
+        const cpx = cx + Math.cos(f.angle - 0.17) * (r + f.length * 0.65);
+        const cpy = cy + Math.sin(f.angle - 0.17) * (r + f.length * 0.65);
+
+        const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+        grad.addColorStop(0, 'transparent');
+        grad.addColorStop(0.55, `${primary}66`);
+        grad.addColorStop(1, primary);
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cpx, cpy, x1, y1);
+        ctx.strokeStyle = grad;
+        ctx.globalAlpha = 0.78;
+        ctx.lineWidth = f.width;
+        ctx.shadowBlur = 0;
+        ctx.stroke();
+
+        // Luminous fiber tip with 3D glow
+        ctx.beginPath();
+        ctx.arc(x1, y1, f.width + 0.8, 0, Math.PI * 2);
+        ctx.fillStyle = primary;
+        ctx.shadowColor = primary;
+        ctx.shadowBlur = 12;
+        ctx.globalAlpha = 0.95;
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.globalAlpha = 1;
+      this.rafId = requestAnimationFrame(render);
+    };
+
+    this.rafId = requestAnimationFrame(render);
+  }
 
   onDragOver(event: DragEvent): void {
     event.preventDefault();
@@ -224,6 +429,13 @@ export class LeadImportComponent {
         if (res?.success && res.data) {
           this.resultSummary.set(res.data);
           this.state.set('success');
+          const dups = res.data.duplicates || [];
+          const missing = res.data.missingMasters || [];
+          if (dups.length > 0 || missing.length > 0) {
+            this.alertDuplicates.set(dups);
+            this.alertMissingMasters.set(missing);
+            this.showAlertModal.set(true);
+          }
         } else {
           this.errorMessage.set(res?.message || 'Import failed.');
           this.state.set('error');
