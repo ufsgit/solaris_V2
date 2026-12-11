@@ -35,39 +35,27 @@ import {
 
             <div class="cmp-grid-2">
               <div class="cmp-field">
-                <span>Enquiry For</span>
+                <span>Source</span>
                 <app-dropdown
-                  type="enquiry_for"
-                  placeholder="Select Enquiry For"
-                  [selectedItems]="selectedEnquiryFor"
-                  (selectionChange)="onEnquiryForSelect($event)"
+                  type="source"
+                  placeholder="Select Source"
+                  [selectedItems]="selectedSource"
+                  (selectionChange)="onSourceSelect($event)"
                 />
               </div>
 
               <div class="cmp-field">
-                <span>Company</span>
+                <span>Branch</span>
                 <app-dropdown
-                  type="company"
-                  placeholder="Select Company"
-                  [selectedItems]="selectedCompany"
-                  (selectionChange)="onCompanySelect($event)"
+                  type="branch"
+                  placeholder="Select Branch"
+                  [selectedItems]="selectedBranch"
+                  (selectionChange)="onBranchSelect($event)"
                 />
               </div>
             </div>
 
             <div class="cmp-grid-2">
-              <div class="cmp-field">
-                <span>Branch</span>
-                <app-dropdown
-                  type="branch"
-                  [parentId]="companyId"
-                  [disabled]="!companyId"
-                  [placeholder]="companyId ? 'Select Branch' : 'Select Company first'"
-                  [selectedItems]="selectedBranch"
-                  (selectionChange)="onBranchSelect($event)"
-                />
-              </div>
-
               <div class="cmp-field">
                 <span>Department</span>
                 <app-dropdown
@@ -79,33 +67,34 @@ import {
                   (selectionChange)="onDepartmentSelect($event)"
                 />
               </div>
+
+              <div class="cmp-field">
+                <div class="cmp-label-row">
+                  <span>Assigned User (Optional)</span>
+                  @if (userId) {
+                    <button type="button" class="cmp-clear-link" (click)="clearUser()">
+                      Clear (Round Robin)
+                    </button>
+                  }
+                </div>
+                <app-dropdown
+                  type="user"
+                  [parentId]="departmentId"
+                  [disabled]="!departmentId"
+                  [placeholder]="departmentId ? 'Round Robin (Auto)' : 'Select Department first'"
+                  [selectedItems]="selectedUser"
+                  (selectionChange)="onUserSelect($event)"
+                />
+              </div>
             </div>
 
-            <div class="cmp-field">
-              <div class="cmp-label-row">
-                <span>Assigned User (Optional)</span>
-                @if (userId) {
-                  <button type="button" class="cmp-clear-link" (click)="clearUser()">
-                    Clear (Use Round Robin)
-                  </button>
-                }
-              </div>
-              <app-dropdown
-                type="user"
-                [parentId]="departmentId"
-                [disabled]="!departmentId"
-                [placeholder]="departmentId ? 'Unassigned — Round Robin (Auto)' : 'Select Department first'"
-                [selectedItems]="selectedUser"
-                (selectionChange)="onUserSelect($event)"
-              />
-              <small class="cmp-hint">
-                @if (userId) {
-                  Leads from this campaign will be assigned to {{ userName }}.
-                } @else {
-                  No user selected — leads will be distributed automatically via Round Robin.
-                }
-              </small>
-            </div>
+            <small class="cmp-hint">
+              @if (userId) {
+                Leads from this campaign will be assigned to {{ userName }}.
+              } @else {
+                No user selected — leads will be distributed automatically via Round Robin.
+              }
+            </small>
 
             <label class="cmp-check">
               <input type="checkbox" [(ngModel)]="isActive" name="isActive" />
@@ -249,10 +238,8 @@ export class CampaignModalComponent implements OnChanges {
   @Output() readonly save = new EventEmitter<SaveCampaignPayload>();
 
   campaignName = '';
-  enquiryForId: number | null = null;
-  enquiryForName = '';
-  companyId: number | null = null;
-  companyName = '';
+  sourceId: number | null = null;
+  sourceName = '';
   branchId: number | null = null;
   branchName = '';
   departmentId: number | null = null;
@@ -261,8 +248,7 @@ export class CampaignModalComponent implements OnChanges {
   userName = '';
   isActive = true;
 
-  selectedEnquiryFor: SingleDropdownOption[] = [];
-  selectedCompany: SingleDropdownOption[] = [];
+  selectedSource: SingleDropdownOption[] = [];
   selectedBranch: SingleDropdownOption[] = [];
   selectedDepartment: SingleDropdownOption[] = [];
   selectedUser: SingleDropdownOption[] = [];
@@ -272,10 +258,8 @@ export class CampaignModalComponent implements OnChanges {
 
     if (this.campaign) {
       this.campaignName = this.campaign.campaignName;
-      this.enquiryForId = this.campaign.enquiryForId;
-      this.enquiryForName = this.campaign.enquiryForName;
-      this.companyId = this.campaign.companyId;
-      this.companyName = this.campaign.companyName;
+      this.sourceId = this.campaign.sourceId;
+      this.sourceName = this.campaign.sourceName;
       this.branchId = this.campaign.branchId;
       this.branchName = this.campaign.branchName;
       this.departmentId = this.campaign.departmentId;
@@ -284,17 +268,14 @@ export class CampaignModalComponent implements OnChanges {
       this.userName = this.campaign.userName;
       this.isActive = this.campaign.isActive;
 
-      this.selectedEnquiryFor = this.toSelected(this.enquiryForId, this.enquiryForName);
-      this.selectedCompany = this.toSelected(this.companyId, this.companyName);
+      this.selectedSource = this.toSelected(this.sourceId, this.sourceName);
       this.selectedBranch = this.toSelected(this.branchId, this.branchName);
       this.selectedDepartment = this.toSelected(this.departmentId, this.departmentName);
       this.selectedUser = this.toSelected(this.userId, this.userName);
     } else {
       this.campaignName = '';
-      this.enquiryForId = null;
-      this.enquiryForName = '';
-      this.companyId = null;
-      this.companyName = '';
+      this.sourceId = null;
+      this.sourceName = '';
       this.branchId = null;
       this.branchName = '';
       this.departmentId = null;
@@ -303,8 +284,7 @@ export class CampaignModalComponent implements OnChanges {
       this.userName = '';
       this.isActive = true;
 
-      this.selectedEnquiryFor = [];
-      this.selectedCompany = [];
+      this.selectedSource = [];
       this.selectedBranch = [];
       this.selectedDepartment = [];
       this.selectedUser = [];
@@ -315,26 +295,11 @@ export class CampaignModalComponent implements OnChanges {
     return id && label ? [{ id, label }] : [];
   }
 
-  onEnquiryForSelect(items: SingleDropdownOption[]): void {
+  onSourceSelect(items: SingleDropdownOption[]): void {
     const first = items[0] || null;
-    this.enquiryForId = first ? first.id : null;
-    this.enquiryForName = first ? first.label : '';
-    this.selectedEnquiryFor = items;
-  }
-
-  onCompanySelect(items: SingleDropdownOption[]): void {
-    const first = items[0] || null;
-    this.companyId = first ? first.id : null;
-    this.companyName = first ? first.label : '';
-    this.selectedCompany = items;
-
-    this.branchId = null;
-    this.branchName = '';
-    this.selectedBranch = [];
-    this.departmentId = null;
-    this.departmentName = '';
-    this.selectedDepartment = [];
-    this.clearUser();
+    this.sourceId = first ? first.id : null;
+    this.sourceName = first ? first.label : '';
+    this.selectedSource = items;
   }
 
   onBranchSelect(items: SingleDropdownOption[]): void {
@@ -376,10 +341,8 @@ export class CampaignModalComponent implements OnChanges {
 
     this.save.emit({
       campaignName: name,
-      enquiryForId: this.enquiryForId,
-      enquiryForName: this.enquiryForName || null,
-      companyId: this.companyId,
-      companyName: this.companyName || null,
+      sourceId: this.sourceId,
+      sourceName: this.sourceName || null,
       branchId: this.branchId,
       branchName: this.branchName || null,
       departmentId: this.departmentId,

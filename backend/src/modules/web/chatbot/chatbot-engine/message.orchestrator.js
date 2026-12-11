@@ -13,48 +13,69 @@ const {
   runFlowStep,
 } = require('./flow.runner');
 
-async function findOrCreateContact(companyId, phone, defaultName, optInSource) {
+async function findOrCreateLead(companyId, phone, defaultName, optInSource) {
+  const safePhone = String(phone || '').slice(0, 20);
   const [existing] = await pool.query(
-    'SELECT * FROM contacts WHERE company_id = ? AND phone = ? LIMIT 1',
-    [companyId, phone]
+    'SELECT * FROM leads WHERE company_id = ? AND phone = ? AND is_deleted = 0 LIMIT 1',
+    [companyId, safePhone]
   );
   if (existing.length > 0) return existing[0];
 
-  const [insertRes] = await pool.query(
-    `INSERT INTO contacts (company_id, name, phone, opted_in, opt_in_source)
-     VALUES (?, ?, ?, 1, ?)
-     ON DUPLICATE KEY UPDATE contact_id = LAST_INSERT_ID(contact_id)`,
-    [companyId, defaultName, phone, optInSource || 'manual']
+  const [[companyRow]] = await pool.query(
+    'SELECT company_name FROM companies WHERE company_id = ? LIMIT 1',
+    [companyId]
+  );
+  const [[userRow]] = await pool.query(
+    `SELECT user_id, user_name FROM users
+     WHERE is_deleted = 0
+     ORDER BY (company_id = ?) DESC, user_id ASC
+     LIMIT 1`,
+    [companyId]
   );
 
-  const [created] = await pool.query('SELECT * FROM contacts WHERE contact_id = ? LIMIT 1', [
+  const [insertRes] = await pool.query(
+    `INSERT INTO leads (
+       lead_name, phone, company_id, company_name,
+       status_id, status_name, color,
+       created_by_user_id, created_by_user_name, is_deleted
+     ) VALUES (?, ?, ?, ?, 4, 'none', '#007bff', ?, ?, 0)`,
+    [
+      defaultName,
+      safePhone,
+      companyId,
+      companyRow?.company_name || null,
+      userRow?.user_id || 1,
+      userRow?.user_name || 'Admin',
+    ]
+  );
+
+  const [created] = await pool.query('SELECT * FROM leads WHERE lead_id = ? LIMIT 1', [
     insertRes.insertId,
   ]);
   return created[0] || null;
 }
 
 async function findOrReopenConversation({
-  companyId,
-  contactId,
+  leadId,
   channel,
   socialAccountId,
   widgetId,
 }) {
   const [active] = await pool.query(
     `SELECT * FROM conversations
-     WHERE company_id = ? AND contact_id = ? AND channel = ? AND status IN ('open', 'pending')
+     WHERE lead_id = ? AND channel = ? AND status IN ('open', 'pending')
      ORDER BY last_message_at DESC
      LIMIT 1`,
-    [companyId, contactId, channel]
+    [leadId, channel]
   );
   if (active.length > 0) return active[0];
 
   const [resolved] = await pool.query(
     `SELECT conversation_id FROM conversations
-     WHERE company_id = ? AND contact_id = ? AND channel = ? AND status = 'resolved'
+     WHERE lead_id = ? AND channel = ? AND status = 'resolved'
      ORDER BY last_message_at DESC
      LIMIT 1`,
-    [companyId, contactId, channel]
+    [leadId, channel]
   );
 
   let conversationId;
@@ -70,9 +91,9 @@ async function findOrReopenConversation({
     );
   } else {
     const [insertRes] = await pool.query(
-      `INSERT INTO conversations (company_id, contact_id, channel, status, social_account_id, widget_id)
-       VALUES (?, ?, ?, 'open', ?, ?)`,
-      [companyId, contactId, channel, socialAccountId, widgetId]
+      `INSERT INTO conversations (lead_id, channel, status, social_account_id, widget_id)
+       VALUES (?, ?, 'open', ?, ?)`,
+      [leadId, channel, socialAccountId, widgetId]
     );
     conversationId = insertRes.insertId;
   }
@@ -136,14 +157,14 @@ async function saveInboundMessage({
   });
 }
 
-async function getLatestSession(companyId, contactId, channel, conversationId) {
+async function getLatestSession(companyId, leadId, channel, conversationId) {
   const [rows] = await pool.query(
     `SELECT
-       s.session_id, s.chatbot_id, s.contact_id, s.conversation_id,
+       s.session_id, s.chatbot_id, s.lead_id, s.conversation_id,
        s.current_node_id, s.session_data, s.started_at, s.last_activity
      FROM chatbot_sessions s
      INNER JOIN chatbots b ON b.chatbot_id = s.chatbot_id
-     WHERE s.contact_id = ?
+     WHERE s.lead_id = ?
        AND b.company_id = ?
        AND b.channel = ?
        AND b.is_active = 1
@@ -151,7 +172,7 @@ async function getLatestSession(companyId, contactId, channel, conversationId) {
        AND (? IS NULL OR s.conversation_id IS NULL OR s.conversation_id = ?)
      ORDER BY s.last_activity DESC
      LIMIT 1`,
-    [contactId, companyId, channel, conversationId, conversationId]
+    [leadId, companyId, channel, conversationId, conversationId]
   );
   return rows[0] || null;
 }
@@ -170,9 +191,9 @@ async function getActiveBotsByChannel(companyId, channel) {
   return rows;
 }
 
-async function deleteSession(contactId, chatbotId = null, conversationId = null) {
-  const conditions = ['contact_id = ?'];
-  const params = [contactId];
+async function deleteSession(leadId, chatbotId = null, conversationId = null) {
+  const conditions = ['lead_id = ?'];
+  const params = [leadId];
   if (chatbotId !== null && chatbotId !== undefined) {
     conditions.push('chatbot_id = ?');
     params.push(chatbotId);
@@ -184,16 +205,16 @@ async function deleteSession(contactId, chatbotId = null, conversationId = null)
   await pool.query(`DELETE FROM chatbot_sessions WHERE ${conditions.join(' AND ')}`, params);
 }
 
-async function upsertSession(chatbotId, contactId, conversationId, currentNodeId, sessionData) {
+async function upsertSession(chatbotId, leadId, conversationId, currentNodeId, sessionData) {
   const serialized = JSON.stringify(sessionData || {});
   const [existing] = await pool.query(
     `SELECT session_id FROM chatbot_sessions
      WHERE chatbot_id = ?
-       AND contact_id = ?
+       AND lead_id = ?
        AND (? IS NULL OR conversation_id = ?)
      ORDER BY last_activity DESC
      LIMIT 1`,
-    [chatbotId, contactId, conversationId, conversationId]
+    [chatbotId, leadId, conversationId, conversationId]
   );
 
   if (existing.length > 0) {
@@ -205,14 +226,14 @@ async function upsertSession(chatbotId, contactId, conversationId, currentNodeId
     );
   } else {
     await pool.query(
-      `INSERT INTO chatbot_sessions (chatbot_id, contact_id, conversation_id, current_node_id, session_data)
+      `INSERT INTO chatbot_sessions (chatbot_id, lead_id, conversation_id, current_node_id, session_data)
        VALUES (?, ?, ?, ?, ?)`,
-      [chatbotId, contactId, conversationId, currentNodeId, serialized]
+      [chatbotId, leadId, conversationId, currentNodeId, serialized]
     );
   }
 }
 
-async function transferConversationToHuman(conversationId, contactId, chatbotId) {
+async function transferConversationToHuman(conversationId, leadId, chatbotId) {
   await withTransaction(async (conn) => {
     await conn.query(
       "UPDATE conversations SET status = 'open', assigned_to = NULL WHERE conversation_id = ?",
@@ -221,11 +242,11 @@ async function transferConversationToHuman(conversationId, contactId, chatbotId)
 
     if (chatbotId !== null && chatbotId !== undefined) {
       await conn.query(
-        'DELETE FROM chatbot_sessions WHERE contact_id = ? AND chatbot_id = ?',
-        [contactId, chatbotId]
+        'DELETE FROM chatbot_sessions WHERE lead_id = ? AND chatbot_id = ?',
+        [leadId, chatbotId]
       );
     } else {
-      await conn.query('DELETE FROM chatbot_sessions WHERE contact_id = ?', [contactId]);
+      await conn.query('DELETE FROM chatbot_sessions WHERE lead_id = ?', [leadId]);
     }
   });
 }
@@ -255,22 +276,21 @@ async function processIncomingMessage({
     resolvedText = await instagramAdapter.fetchMissingText(socialAccount, waMessageId);
   }
 
-  // Step 2a: Normalize phone / sender ID and find or create contact
+  // Step 2a: Normalize phone / sender ID and find or create lead
   const normalizedPhone = normalizeContactPhone(senderId, channel);
   const defaultName = senderName || buildDefaultContactName(channel, normalizedPhone);
   const optInSource = ['whatsapp', 'facebook', 'instagram', 'website'].includes(channel)
     ? channel
     : 'manual';
 
-  const contact = await findOrCreateContact(companyId, normalizedPhone, defaultName, optInSource);
-  if (!contact) {
-    throw new Error('Failed to find or create contact.');
+  const lead = await findOrCreateLead(companyId, normalizedPhone, defaultName, optInSource);
+  if (!lead) {
+    throw new Error('Failed to find or create lead.');
   }
 
   // Step 2b: Find open conversation, else reopen latest resolved, else create new
   const conversation = await findOrReopenConversation({
-    companyId,
-    contactId: contact.contact_id,
+    leadId: lead.lead_id,
     channel,
     socialAccountId: socialAccount?.social_account_id || null,
     widgetId: widget?.widget_id || null,
@@ -309,8 +329,8 @@ async function processIncomingMessage({
     mediaUrl,
     messageType: messageType || 'text',
     channel,
-    contactId: contact.contact_id,
-    contactName: contact.name,
+    contactId: lead.lead_id,
+    contactName: lead.lead_name,
     sentAt: new Date().toISOString(),
   });
 
@@ -329,7 +349,7 @@ async function processIncomingMessage({
       duplicate: false,
       handledBy: 'human',
       conversationId: conversation.conversation_id,
-      contactId: contact.contact_id,
+      contactId: lead.lead_id,
       reply: null,
       buttons: [],
     };
@@ -337,7 +357,7 @@ async function processIncomingMessage({
 
   // Step 5: Load latest chatbot session + all active bots for company & channel
   const [activeSession, rawBots] = await Promise.all([
-    getLatestSession(companyId, contact.contact_id, channel, conversation.conversation_id),
+    getLatestSession(companyId, lead.lead_id, channel, conversation.conversation_id),
     getActiveBotsByChannel(companyId, channel),
   ]);
 
@@ -361,7 +381,7 @@ async function processIncomingMessage({
       duplicate: false,
       handledBy: 'none',
       conversationId: conversation.conversation_id,
-      contactId: contact.contact_id,
+      contactId: lead.lead_id,
       reply: null,
       buttons: [],
     };
@@ -369,7 +389,7 @@ async function processIncomingMessage({
 
   if (resetSession) {
     await deleteSession(
-      contact.contact_id,
+      lead.lead_id,
       activeSession?.chatbot_id || null,
       conversation.conversation_id
     );
@@ -393,7 +413,7 @@ async function processIncomingMessage({
   if (stepResult.action === 'transfer') {
     await transferConversationToHuman(
       conversation.conversation_id,
-      contact.contact_id,
+      lead.lead_id,
       selectedBot.chatbot_id
     );
     emitConversationUpdated(companyId, {
@@ -405,14 +425,14 @@ async function processIncomingMessage({
     });
   } else if (stepResult.deleteSession || !stepResult.nextNodeId) {
     await deleteSession(
-      contact.contact_id,
+      lead.lead_id,
       selectedBot.chatbot_id,
       conversation.conversation_id
     );
   } else {
     await upsertSession(
       selectedBot.chatbot_id,
-      contact.contact_id,
+      lead.lead_id,
       conversation.conversation_id,
       stepResult.nextNodeId,
       stepResult.sessionData || {}
@@ -474,7 +494,7 @@ async function processIncomingMessage({
     handledBy: 'bot',
     chatbotId: selectedBot.chatbot_id,
     conversationId: conversation.conversation_id,
-    contactId: contact.contact_id,
+    contactId: lead.lead_id,
     reply: replyText,
     buttons: replyButtons,
     action: stepResult.action,

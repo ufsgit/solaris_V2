@@ -5,10 +5,8 @@ function mapCampaignRow(row) {
   return {
     campaignId: row.campaign_id,
     campaignName: row.campaign_name,
-    enquiryForId: row.enquiry_for_id ?? null,
-    enquiryForName: row.enquiry_for_name || '',
-    companyId: row.company_id ?? null,
-    companyName: row.company_name || '',
+    sourceId: row.source_id ?? null,
+    sourceName: row.source_name || '',
     branchId: row.branch_id ?? null,
     branchName: row.branch_name || '',
     departmentId: row.department_id ?? null,
@@ -54,13 +52,11 @@ async function getCampaigns({ search = '', isActive = null, page = 1, limit = 10
  */
 async function createCampaign(payload) {
   const [results] = await pool.query(
-    'CALL sp_campaign_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'CALL sp_campaign_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [
       String(payload.campaignName || '').trim(),
-      payload.enquiryForId ? Number(payload.enquiryForId) : null,
-      payload.enquiryForName ? String(payload.enquiryForName).trim() : null,
-      payload.companyId ? Number(payload.companyId) : null,
-      payload.companyName ? String(payload.companyName).trim() : null,
+      payload.sourceId ? Number(payload.sourceId) : null,
+      payload.sourceName ? String(payload.sourceName).trim() : null,
       payload.branchId ? Number(payload.branchId) : null,
       payload.branchName ? String(payload.branchName).trim() : null,
       payload.departmentId ? Number(payload.departmentId) : null,
@@ -79,14 +75,12 @@ async function createCampaign(payload) {
  */
 async function updateCampaign(campaignId, payload) {
   const [results] = await pool.query(
-    'CALL sp_campaign_update(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'CALL sp_campaign_update(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [
       Number(campaignId),
       String(payload.campaignName || '').trim(),
-      payload.enquiryForId ? Number(payload.enquiryForId) : null,
-      payload.enquiryForName ? String(payload.enquiryForName).trim() : null,
-      payload.companyId ? Number(payload.companyId) : null,
-      payload.companyName ? String(payload.companyName).trim() : null,
+      payload.sourceId ? Number(payload.sourceId) : null,
+      payload.sourceName ? String(payload.sourceName).trim() : null,
       payload.branchId ? Number(payload.branchId) : null,
       payload.branchName ? String(payload.branchName).trim() : null,
       payload.departmentId ? Number(payload.departmentId) : null,

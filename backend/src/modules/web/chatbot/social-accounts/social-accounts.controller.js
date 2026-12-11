@@ -4,6 +4,7 @@ const socialAccountsService = require('./social-accounts.service');
 const PLATFORMS = ['whatsapp', 'facebook', 'instagram'];
 
 const createAccountSchema = Joi.object({
+  campaignId: Joi.number().integer().positive().allow(null, '').optional(),
   platform: Joi.string().valid(...PLATFORMS).required(),
   accountName: Joi.string().trim().min(1).max(150).required(),
   phoneNumber: Joi.string().trim().max(30).allow('', null),

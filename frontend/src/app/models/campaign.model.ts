@@ -1,10 +1,8 @@
 export interface Campaign {
   campaignId: number;
   campaignName: string;
-  enquiryForId: number | null;
-  enquiryForName: string;
-  companyId: number | null;
-  companyName: string;
+  sourceId: number | null;
+  sourceName: string;
   branchId: number | null;
   branchName: string;
   departmentId: number | null;
@@ -17,10 +15,8 @@ export interface Campaign {
 
 export interface SaveCampaignPayload {
   campaignName: string;
-  enquiryForId?: number | null;
-  enquiryForName?: string | null;
-  companyId?: number | null;
-  companyName?: string | null;
+  sourceId?: number | null;
+  sourceName?: string | null;
   branchId?: number | null;
   branchName?: string | null;
   departmentId?: number | null;

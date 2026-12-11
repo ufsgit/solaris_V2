@@ -101,7 +101,7 @@ async function listConversations(user, filters = {}) {
   const offset = Math.max(0, Number(filters.offset) || 0);
   const isAdmin = isAdminRole(user.role);
 
-  const conditions = ['c.company_id = ?'];
+  const conditions = ['l.company_id = ?', 'l.is_deleted = 0'];
   const params = [user.companyId];
 
   if (!isAdmin) {
@@ -125,19 +125,19 @@ async function listConversations(user, filters = {}) {
   const search = typeof filters.search === 'string' ? filters.search.trim() : '';
   if (search) {
     const like = `%${search}%`;
-    conditions.push('(ct.name LIKE ? OR ct.phone LIKE ?)');
+    conditions.push('(l.lead_name LIKE ? OR l.phone LIKE ?)');
     params.push(like, like);
   }
 
   const [rows] = await pool.query(
     `SELECT
        c.conversation_id,
-       c.company_id,
-       c.contact_id,
-       ct.name AS contact_name,
-       ct.phone AS contact_phone,
-       ct.email AS contact_email,
-       ct.lead_id,
+       l.company_id,
+       c.lead_id AS contact_id,
+       l.lead_name AS contact_name,
+       l.phone AS contact_phone,
+       l.email AS contact_email,
+       l.lead_id,
        c.channel,
        c.status,
        c.assigned_to,
@@ -152,7 +152,7 @@ async function listConversations(user, filters = {}) {
          1, 0
        ) AS is_window_open
      FROM conversations c
-     INNER JOIN contacts ct ON ct.contact_id = c.contact_id
+     INNER JOIN leads l ON l.lead_id = c.lead_id
      LEFT JOIN users u ON u.user_id = c.assigned_to
      WHERE ${conditions.join(' AND ')}
      ORDER BY c.last_message_at DESC
@@ -177,14 +177,14 @@ async function getConversationMessages(user, conversationId, { limit = 100, offs
          OR (c.last_inbound_at IS NOT NULL AND TIMESTAMPDIFF(HOUR, c.last_inbound_at, NOW()) < 24),
          1, 0
        ) AS is_window_open,
-       ct.contact_id, ct.name AS contact_name, ct.phone AS contact_phone,
-       ct.email AS contact_email, ct.tags AS contact_tags,
-       ct.opted_in, ct.opt_in_source, ct.lead_id
+       l.lead_id AS contact_id, l.lead_name AS contact_name, l.phone AS contact_phone,
+       l.email AS contact_email, l.lead_id
      FROM conversations c
-     INNER JOIN contacts ct ON ct.contact_id = c.contact_id
+     INNER JOIN leads l ON l.lead_id = c.lead_id
      LEFT JOIN users u ON u.user_id = c.assigned_to
      WHERE c.conversation_id = ?
-       AND c.company_id = ?
+       AND l.company_id = ?
+       AND l.is_deleted = 0
      LIMIT 1`,
     [conversationId, user.companyId]
   );
@@ -200,9 +200,10 @@ async function getConversationMessages(user, conversationId, { limit = 100, offs
        m.wa_message_id, m.metadata, m.sent_at
      FROM messages m
      INNER JOIN conversations c ON c.conversation_id = m.conversation_id
+     INNER JOIN leads l ON l.lead_id = c.lead_id
      LEFT JOIN users u ON u.user_id = m.sent_by
      WHERE m.conversation_id = ?
-       AND c.company_id = ?
+       AND l.company_id = ?
      ORDER BY m.sent_at ASC, m.message_id ASC
      LIMIT ? OFFSET ?`,
     [conversationId, user.companyId, safeLimit, safeOffset]
@@ -225,9 +226,9 @@ async function getConversationMessages(user, conversationId, { limit = 100, offs
       name: headerRow.contact_name,
       phone: headerRow.contact_phone,
       email: headerRow.contact_email,
-      tags: parseJsonField(headerRow.contact_tags, []),
-      optedIn: Boolean(headerRow.opted_in),
-      optInSource: headerRow.opt_in_source,
+      tags: [],
+      optedIn: true,
+      optInSource: headerRow.channel,
       leadId: headerRow.lead_id ?? null,
     },
     messages: messageRows.map((m) => ({
@@ -283,7 +284,11 @@ async function sendAgentReply(user, conversationId, payload = {}) {
   let socialAccount = null;
   if (conv.channel !== 'website') {
     const [convRows] = await pool.query(
-      'SELECT social_account_id FROM conversations WHERE conversation_id = ? AND company_id = ? LIMIT 1',
+      `SELECT c.social_account_id
+       FROM conversations c
+       INNER JOIN leads l ON l.lead_id = c.lead_id
+       WHERE c.conversation_id = ? AND l.company_id = ?
+       LIMIT 1`,
       [conversationId, user.companyId]
     );
     const socialAccountId = convRows[0]?.social_account_id || null;
@@ -347,7 +352,10 @@ async function updateConversation(user, conversationId, payload = {}) {
 
   if (payload.markRead === true) {
     await pool.query(
-      'UPDATE conversations SET unread_count = 0 WHERE conversation_id = ? AND company_id = ?',
+      `UPDATE conversations c
+       INNER JOIN leads l ON l.lead_id = c.lead_id
+       SET c.unread_count = 0
+       WHERE c.conversation_id = ? AND l.company_id = ?`,
       [conversationId, user.companyId]
     );
   }
@@ -372,16 +380,19 @@ async function updateConversation(user, conversationId, payload = {}) {
     const updateParams = [];
 
     if (hasStatus) {
-      updateFields.push('status = ?');
+      updateFields.push('c.status = ?');
       updateParams.push(payload.status);
     }
     if (hasAssignedTo) {
-      updateFields.push('assigned_to = ?');
+      updateFields.push('c.assigned_to = ?');
       updateParams.push(payload.assignedTo === null ? null : Number(payload.assignedTo));
     }
 
     await pool.query(
-      `UPDATE conversations SET ${updateFields.join(', ')} WHERE conversation_id = ? AND company_id = ?`,
+      `UPDATE conversations c
+       INNER JOIN leads l ON l.lead_id = c.lead_id
+       SET ${updateFields.join(', ')}
+       WHERE c.conversation_id = ? AND l.company_id = ?`,
       [...updateParams, conversationId, user.companyId]
     );
   }
@@ -413,15 +424,14 @@ async function updateConversationContact(user, conversationId, payload = {}) {
   const trimmedName = typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim() : null;
 
   await pool.query(
-    `UPDATE contacts
+    `UPDATE leads
      SET
-       name = IFNULL(?, name),
-       email = ?,
-       tags = IFNULL(?, tags),
-       opted_in = IFNULL(?, opted_in)
-     WHERE contact_id = ?
-       AND company_id = ?`,
-    [trimmedName, payload.email ?? null, tags, optedIn, contactId, user.companyId]
+       lead_name = IFNULL(?, lead_name),
+       email = ?
+     WHERE lead_id = ?
+       AND company_id = ?
+       AND is_deleted = 0`,
+    [trimmedName, payload.email ?? null, contactId, user.companyId]
   );
 
   const refreshed = await getConversationMessages(user, conversationId, { limit: 1, offset: 0 });
@@ -429,63 +439,21 @@ async function updateConversationContact(user, conversationId, payload = {}) {
 }
 
 /**
- * Links a conversation's contact to an existing Solaris V2 CRM lead or creates one from the contact.
+ * Links a conversation to an existing Solaris V2 CRM lead (conversations already use lead_id).
  */
-async function convertContactToLead(user, conversationId, { leadId = null, enquiryForId = null } = {}) {
+async function convertContactToLead(user, conversationId, { leadId = null } = {}) {
   const detail = await getConversationMessages(user, conversationId, { limit: 1, offset: 0 });
-  const contact = detail.contact;
+  const resolvedLeadId = leadId ? Number(leadId) : detail.contact.leadId || detail.contact.contactId;
 
-  let resolvedLeadId = leadId ? Number(leadId) : null;
-
-  if (!resolvedLeadId) {
-    const [userRows] = await pool.query(
-      `SELECT user_id, user_name, company_id, company_name, branch_id, branch_name, department_id, department_name
-       FROM users
-       WHERE user_id = ? AND company_id = ?
-       LIMIT 1`,
-      [user.userId, user.companyId]
+  if (leadId) {
+    await pool.query(
+      'UPDATE conversations SET lead_id = ? WHERE conversation_id = ?',
+      [resolvedLeadId, conversationId]
     );
-    const u = userRows[0];
-    if (!u) {
-      const err = new Error('Unable to resolve current user details for lead creation.');
-      err.statusCode = 400;
-      throw err;
-    }
-
-    const [insertRes] = await pool.query(
-      `INSERT INTO leads (
-         lead_name, phone, email, assigned_to, assigned_to_name,
-         company_id, company_name, branch_id, branch_name,
-         department_id, department_name, enquiry_for_id,
-         created_by_user_id, created_by_user_name
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        contact.name || contact.phone,
-        String(contact.phone || '').slice(0, 20),
-        contact.email || null,
-        u.user_id,
-        u.user_name,
-        u.company_id,
-        u.company_name,
-        u.branch_id,
-        u.branch_name,
-        u.department_id,
-        u.department_name,
-        enquiryForId ? Number(enquiryForId) : null,
-        u.user_id,
-        u.user_name,
-      ]
-    );
-    resolvedLeadId = insertRes.insertId;
   }
 
-  await pool.query(
-    'UPDATE contacts SET lead_id = ? WHERE contact_id = ? AND company_id = ?',
-    [resolvedLeadId, contact.contactId, user.companyId]
-  );
-
   return {
-    contactId: contact.contactId,
+    contactId: resolvedLeadId,
     leadId: resolvedLeadId,
   };
 }

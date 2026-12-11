@@ -4,7 +4,7 @@ const { encryptToken, decryptToken } = require('../../../../utils/crypto.util');
 function mapAccountRow(row) {
   return {
     socialAccountId: row.social_account_id,
-    companyId: row.company_id,
+    campaignId: row.campaign_id ?? null,
     platform: row.platform,
     accountName: row.account_name,
     phoneNumber: row.phone_number,
@@ -19,9 +19,9 @@ function mapAccountRow(row) {
   };
 }
 
-async function listSocialAccounts(companyId, platform = null) {
-  const conditions = ['company_id = ?', 'is_deleted = 0'];
-  const params = [companyId];
+async function listSocialAccounts(_companyId, platform = null) {
+  const conditions = ['is_deleted = 0'];
+  const params = [];
 
   if (platform) {
     conditions.push('platform = ?');
@@ -30,7 +30,7 @@ async function listSocialAccounts(companyId, platform = null) {
 
   const [rows] = await pool.query(
     `SELECT
-       social_account_id, company_id, platform, account_name, phone_number,
+       social_account_id, campaign_id, platform, account_name, phone_number,
        phone_id, account_id, verify_token, waba_id, app_id,
        is_active, created_at, updated_at
      FROM social_accounts
@@ -46,16 +46,17 @@ async function saveSocialAccount(companyId, socialAccountId, payload) {
   const encrypted = payload.token ? encryptToken(payload.token) : null;
   const isActive = payload.isActive === undefined ? 1 : payload.isActive ? 1 : 0;
   const accountName = String(payload.accountName || '').trim();
+  const campaignId = payload.campaignId ? Number(payload.campaignId) : null;
   let savedId = socialAccountId ? Number(socialAccountId) : null;
 
   if (!savedId) {
     const [result] = await pool.query(
       `INSERT INTO social_accounts (
-         company_id, platform, account_name, phone_number, phone_id,
+         campaign_id, platform, account_name, phone_number, phone_id,
          account_id, token, verify_token, waba_id, app_id, is_active
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        companyId,
+        campaignId,
         payload.platform,
         accountName,
         payload.phoneNumber || null,
@@ -73,6 +74,7 @@ async function saveSocialAccount(companyId, socialAccountId, payload) {
     const [result] = await pool.query(
       `UPDATE social_accounts
        SET
+         campaign_id = IFNULL(?, campaign_id),
          platform = ?,
          account_name = ?,
          phone_number = ?,
@@ -84,9 +86,9 @@ async function saveSocialAccount(companyId, socialAccountId, payload) {
          app_id = ?,
          is_active = ?
        WHERE social_account_id = ?
-         AND company_id = ?
          AND is_deleted = 0`,
       [
+        campaignId,
         payload.platform,
         accountName,
         payload.phoneNumber || null,
@@ -100,7 +102,6 @@ async function saveSocialAccount(companyId, socialAccountId, payload) {
         payload.appId || null,
         isActive,
         savedId,
-        companyId,
       ]
     );
 
@@ -119,12 +120,12 @@ async function saveSocialAccount(companyId, socialAccountId, payload) {
   );
 }
 
-async function deleteSocialAccount(companyId, socialAccountId) {
+async function deleteSocialAccount(_companyId, socialAccountId) {
   const [result] = await pool.query(
     `UPDATE social_accounts
      SET is_deleted = 1, is_active = 0
-     WHERE social_account_id = ? AND company_id = ?`,
-    [socialAccountId, companyId]
+     WHERE social_account_id = ?`,
+    [socialAccountId]
   );
   if (result.affectedRows === 0) {
     const err = new Error('Social account not found.');
@@ -142,7 +143,7 @@ async function resolveWebhookAccount(platform, lookupId) {
   const lookupCol = platform === 'whatsapp' ? 'phone_id' : 'account_id';
   const [rows] = await pool.query(
     `SELECT
-       social_account_id, company_id, platform, account_name,
+       social_account_id, campaign_id, platform, account_name,
        phone_number, phone_id, account_id, token, verify_token, waba_id, app_id
      FROM social_accounts
      WHERE platform = ?
@@ -181,13 +182,13 @@ async function verifyWebhookChallengeToken(platform, verifyToken) {
 /**
  * Loads an active social account (with decrypted token) for sending outbound agent replies.
  */
-async function getAccountForOutbound(companyId, platform, socialAccountId = null) {
+async function getAccountForOutbound(_companyId, platform, socialAccountId = null) {
   if (socialAccountId) {
     const [rows] = await pool.query(
       `SELECT * FROM social_accounts
-       WHERE social_account_id = ? AND company_id = ? AND is_active = 1 AND is_deleted = 0
+       WHERE social_account_id = ? AND is_active = 1 AND is_deleted = 0
        LIMIT 1`,
-      [socialAccountId, companyId]
+      [socialAccountId]
     );
     if (rows.length > 0) {
       return { ...rows[0], token: decryptToken(rows[0].token) };
@@ -196,10 +197,10 @@ async function getAccountForOutbound(companyId, platform, socialAccountId = null
 
   const [fallbackRows] = await pool.query(
     `SELECT * FROM social_accounts
-     WHERE company_id = ? AND platform = ? AND is_active = 1 AND is_deleted = 0
+     WHERE platform = ? AND is_active = 1 AND is_deleted = 0
      ORDER BY social_account_id ASC
      LIMIT 1`,
-    [companyId, platform]
+    [platform]
   );
   if (fallbackRows.length === 0) return null;
   return { ...fallbackRows[0], token: decryptToken(fallbackRows[0].token) };

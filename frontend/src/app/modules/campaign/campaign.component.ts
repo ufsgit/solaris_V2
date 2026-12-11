@@ -42,8 +42,7 @@ export class CampaignComponent implements OnInit {
 
   readonly columns: TableColumn[] = [
     { key: 'campaignName', label: 'Campaign Name' },
-    { key: 'enquiryForDisplay', label: 'Enquiry For' },
-    { key: 'companyDisplay', label: 'Company' },
+    { key: 'sourceDisplay', label: 'Source' },
     { key: 'branchDisplay', label: 'Branch' },
     { key: 'departmentDisplay', label: 'Department' },
     { key: 'assignedUserDisplay', label: 'Assigned User' },
@@ -53,8 +52,7 @@ export class CampaignComponent implements OnInit {
   readonly tableRows = computed(() =>
     this.campaigns().map((c) => ({
       ...c,
-      enquiryForDisplay: c.enquiryForName || '-',
-      companyDisplay: c.companyName || '-',
+      sourceDisplay: c.sourceName || '-',
       branchDisplay: c.branchName || '-',
       departmentDisplay: c.departmentName || '-',
       assignedUserDisplay: c.userId && c.userName ? c.userName : 'Round Robin (Auto)',

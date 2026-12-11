@@ -95,7 +95,7 @@ function createReceiveHandler(platform) {
           }
 
           await processIncomingMessage({
-            companyId: socialAccount.company_id,
+            companyId: socialAccount.company_id || 1,
             channel: platform,
             socialAccount,
             senderId: msg.senderId,
