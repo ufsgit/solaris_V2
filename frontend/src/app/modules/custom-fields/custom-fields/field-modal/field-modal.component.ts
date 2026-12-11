@@ -25,6 +25,16 @@ import {
           </div>
 
           <form class="cf-modal-body" (ngSubmit)="onSubmit()">
+            <div class="cf-field">
+              <span>Section Label</span>
+              <app-dropdown
+                type="custom_field_section"
+                placeholder="-- Select Section --"
+                [selectedItems]="selectedSectionItems"
+                (selectionChange)="onSectionSelect($event)"
+              />
+            </div>
+
             <label class="cf-field">
               <span>Field Label</span>
               <input
@@ -286,6 +296,7 @@ export class FieldModalComponent implements OnChanges {
   @Output() readonly close = new EventEmitter<void>();
   @Output() readonly save = new EventEmitter<SaveFieldPayload>();
 
+  selectedSectionItems: SingleDropdownOption[] = [];
   fieldLabel = '';
   fieldType: CustomFieldType | string = 'text';
   selectedFieldTypeItems: SingleDropdownOption[] = [];
@@ -305,6 +316,20 @@ export class FieldModalComponent implements OnChanges {
 
   get isChoiceType(): boolean {
     return this.hasMultiOptions;
+  }
+
+  onSectionSelect(items: SingleDropdownOption[]): void {
+    this.selectedSectionItems = items;
+    this.sectionId = items[0]?.id ?? 0;
+  }
+
+  private syncSelectedSection(): void {
+    const targetId = this.field?.sectionId ?? this.sectionId;
+    if (!targetId) {
+      this.selectedSectionItems = [];
+      return;
+    }
+    this.selectedSectionItems = [{ id: targetId, label: String(targetId) }];
   }
 
   onFieldTypeSelect(items: SingleDropdownOption[]): void {
@@ -328,7 +353,8 @@ export class FieldModalComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (!changes['open'] && !changes['field']) return;
+    if (!changes['open'] && !changes['field'] && !changes['sectionId']) return;
+    this.syncSelectedSection();
 
     this.newOptionText = '';
     if (this.field) {

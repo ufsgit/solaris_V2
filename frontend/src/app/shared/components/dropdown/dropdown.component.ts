@@ -392,8 +392,15 @@ export class DropdownComponent implements OnInit, OnChanges {
       .subscribe({
         next: (res) => {
           const incoming = res?.data ?? [];
-          this.options.set(append ? [...this.options(), ...incoming] : incoming);
+          const nextOptions = append ? [...this.options(), ...incoming] : incoming;
+          this.options.set(nextOptions);
           this.totalPages.set(res?.pagination?.totalPages ?? 1);
+          if (this.selectedItems.length > 0) {
+            this.selectedItems = this.selectedItems.map((item) => {
+              const match = nextOptions.find((o) => o.id === item.id);
+              return match ?? item;
+            });
+          }
         },
       });
   }
