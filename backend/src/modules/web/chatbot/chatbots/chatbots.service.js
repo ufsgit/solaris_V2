@@ -5,6 +5,7 @@ const {
   validateFlowGraph,
 } = require('../../../../utils/flow-validator.util');
 const { runFlowStep } = require('../chatbot-engine/flow.runner');
+const { syncFlowQuestions } = require('../../../shared/chatbot-questions/chatbot-questions.service');
 
 function mapChatbotRow(row) {
   if (!row) return null;
@@ -125,6 +126,7 @@ async function createChatbot(companyId, userId, payload) {
     return result.insertId;
   });
 
+  await syncFlowQuestions(flowCheck.flow);
   const created = await getChatbotById(companyId, chatbotId);
   return { chatbot: created, warnings: flowCheck.warnings };
 }
@@ -201,6 +203,9 @@ async function updateChatbot(companyId, chatbotId, payload) {
     }
   });
 
+  if (validatedFlow) {
+    await syncFlowQuestions(validatedFlow);
+  }
   const updated = await getChatbotById(companyId, chatbotId);
   return { chatbot: updated, warnings };
 }

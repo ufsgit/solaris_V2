@@ -1,0 +1,65 @@
+<div class="cmp-page">
+  <app-navbar activeId="campaign" />
+
+  <main class="cmp-shell">
+    <header class="cmp-header">
+      <h1>Campaigns</h1>
+      <button type="button" class="btn-primary" (click)="openAddModal()">+ Add Campaign</button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="cmp-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="cmp-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No campaigns found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="cmp-form">
+          <app-debounced-search
+            placeholder="Search campaign name..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <select [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <ng-template #actions let-row>
+          <button type="button" (click)="openEditModal(row)">Edit</button>
+          <button type="button" (click)="deleteCampaign(row)">Delete</button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-campaign-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [campaign]="editingCampaign()"
+    (close)="closeModal()"
+    (save)="saveCampaign($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingCampaign()"
+    [loading]="saving()"
+    title="Delete Campaign"
+    [message]="'Are you sure you want to delete ' + (deletingCampaign()?.campaignName || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="confirmDelete()"
+  />
+</div>

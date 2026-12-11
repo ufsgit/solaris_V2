@@ -60,6 +60,20 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'campaign',
+    loadComponent: () =>
+      import('./modules/campaign/campaign.component').then(
+        (m) => m.CampaignComponent
+      ),
+  },
+  {
+    path: 'campaign-custom-fields',
+    loadComponent: () =>
+      import('./modules/campaign-custom-fields/campaign-custom-fields.component').then(
+        (m) => m.CampaignCustomFieldsComponent
+      ),
+  },
+  {
     path: 'integration',
     loadComponent: () =>
       import('./modules/integration/integration.component').then(

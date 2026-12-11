@@ -305,14 +305,12 @@
                             </small>
                           }
                         </div>
-                        <div style="min-width: 130px">
-                          <app-chatbot-select
-                            menuAlign="right"
-                            [options]="getStepTargetOptions('Next step...')"
-                            [value]="btn.next"
-                            (valueChange)="btn.next = $event; touchNodes()"
-                          />
-                        </div>
+                        <app-chatbot-select
+                          menuAlign="right"
+                          [options]="getStepTargetOptions('Next step...')"
+                          [value]="btn.next"
+                          (valueChange)="btn.next = $event; touchNodes()"
+                        />
                         <button
                           type="button"
                           class="cb-icon-sq danger"
@@ -352,14 +350,12 @@
                             placeholder="Match text (e.g. yes)"
                           />
                         </div>
-                        <div style="min-width: 130px">
-                          <app-chatbot-select
-                            menuAlign="right"
-                            [options]="getStepTargetOptions('Go to step...')"
-                            [value]="rule.next"
-                            (valueChange)="rule.next = $event; touchNodes()"
-                          />
-                        </div>
+                        <app-chatbot-select
+                          menuAlign="right"
+                          [options]="getStepTargetOptions('Go to step...')"
+                          [value]="rule.next"
+                          (valueChange)="rule.next = $event; touchNodes()"
+                        />
                         <button
                           type="button"
                           class="cb-icon-sq danger"

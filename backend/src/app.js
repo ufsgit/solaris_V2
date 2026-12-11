@@ -26,6 +26,8 @@ const webDepartmentsRoutes = require('./modules/web/departments/departments.rout
 const webBranchesRoutes = require('./modules/web/branches/branches.routes');
 const webDropdownRoutes = require('./modules/web/dropdown/dropdown.routes');
 const webSourceRoutes = require('./modules/web/source/source.routes');
+const webCampaignRoutes = require('./modules/web/campaign/campaign.routes');
+const webCampaignCustomFieldsRoutes = require('./modules/web/campaign-custom-fields/campaign-custom-fields.routes');
 
 // Web Chatbot routes (inside modules/web/chatbot)
 const webChatbotsRoutes = require('./modules/web/chatbot/chatbots/chatbots.routes');
@@ -34,6 +36,7 @@ const webWidgetsRoutes = require('./modules/web/chatbot/widgets/widgets.routes')
 const webWebhooksRoutes = require('./modules/web/chatbot/webhooks/webhooks.routes');
 const webInboxRoutes = require('./modules/web/chatbot/inbox/inbox.routes');
 const webAnalyticsRoutes = require('./modules/web/chatbot/analytics/analytics.routes');
+const webChatbotQuestionsRoutes = require('./modules/web/chatbot/questions/questions.routes');
 
 // Mobile routes
 const mobileAuthRoutes = require('./modules/mobile/auth/auth.routes');
@@ -168,6 +171,8 @@ app.use('/api/web/status', webStatusRoutes);
 app.use('/api/web/custom-fields', webCustomSectionsRoutes);
 app.use('/api/web/custom-fields', webCustomFieldsRoutes);
 app.use('/api/web/source', webSourceRoutes);
+app.use('/api/web/campaign', webCampaignRoutes);
+app.use('/api/web/campaign-custom-fields', webCampaignCustomFieldsRoutes);
 
 // Web Chatbot routes
 app.use('/api/web/chatbots', webChatbotsRoutes);
@@ -175,6 +180,7 @@ app.use('/api/web/social-accounts', webSocialAccountsRoutes);
 app.use('/api/web/widget', webWidgetsRoutes);
 app.use('/api/web/conversations', webInboxRoutes);
 app.use('/api/web/analytics', webAnalyticsRoutes);
+app.use('/api/web/chatbot-questions', webChatbotQuestionsRoutes);
 app.use('/api/web/webhooks', webWebhooksRoutes);
 
 // Public webhook & widget embed aliases (for Meta callbacks & external widget <script> tags)
