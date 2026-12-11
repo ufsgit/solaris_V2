@@ -298,6 +298,7 @@ export class DropdownComponent implements OnInit, OnChanges {
   @Input() placeholder = '-- Select --';
   @Input() limit = 20;
   @Input() disabled = false;
+  @Input() clearable = false;
   @Input() selectedItems: SingleDropdownOption[] = [];
 
   @Output() readonly selectionChange = new EventEmitter<SingleDropdownOption[]>();
