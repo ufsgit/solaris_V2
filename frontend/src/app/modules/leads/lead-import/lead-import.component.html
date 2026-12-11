@@ -23,12 +23,18 @@
       </p> -->
     </div>
     <div class="header-actions">
-      <button type="button" class="btn-secondary" (click)="toggleExample($event)">
-        {{ showExample() ? 'Hide Example' : 'Example Format' }}
-      </button>
-      <button type="button" class="btn-ghost" (click)="goToLeads()">
-        Back to Leads
-      </button>
+      <app-action-button
+        [label]="showExample() ? 'Hide Example' : 'Example Format'"
+        variant="secondary"
+        [fullWidth]="false"
+        (pressed)="toggleExample($event)"
+      ></app-action-button>
+      <app-action-button
+        label="Back to Leads"
+        variant="outline"
+        [fullWidth]="false"
+        (pressed)="goToLeads()"
+      ></app-action-button>
     </div>
   </div>
 
@@ -47,10 +53,19 @@
             <p>Use these column headers in row 1 of your `.xlsx` or `.csv` file.</p>
           </div>
           <div class="header-actions">
-            <button type="button" class="btn-secondary" (click)="downloadTemplate()">
-              Download Sample Template
-            </button>
-            <button type="button" class="btn-ghost-sm" (click)="toggleExample($event)">Close</button>
+            <app-action-button
+              label="Download Sample Template"
+              variant="secondary"
+              [fullWidth]="false"
+              (pressed)="downloadTemplate()"
+            ></app-action-button>
+            <app-action-button
+              label="Close"
+              variant="outline"
+              size="sm"
+              [fullWidth]="false"
+              (pressed)="toggleExample($event)"
+            ></app-action-button>
           </div>
         </div>
         <div class="example-table-wrap" #exampleTableWrap (wheel)="onTableWheel($event)">
@@ -104,9 +119,12 @@
           </div>
           <h3>Drag &amp; drop your Excel file here</h3>
           <p>Supports <strong>.xlsx</strong>, <strong>.xls</strong>, and <strong>.csv</strong> up to 10 MB</p>
-          <button type="button" class="btn-primary" (click)="fileInput.click()">
-            Browse File
-          </button>
+          <app-action-button
+            label="Browse File"
+            variant="primary"
+            [fullWidth]="false"
+            (pressed)="fileInput.click()"
+          ></app-action-button>
         } @else {
           <div class="file-preview">
             <div class="file-badge">XLSX</div>
@@ -114,12 +132,22 @@
               <div class="file-name">{{ selectedFile()!.name }}</div>
               <div class="file-size">{{ formatFileSize(selectedFile()!.size) }}</div>
             </div>
-            <button type="button" class="btn-ghost-sm" (click)="clearFile()">Remove</button>
+            <app-action-button
+              label="Remove"
+              variant="outline"
+              size="sm"
+              [fullWidth]="false"
+              (pressed)="clearFile()"
+            ></app-action-button>
           </div>
           <div class="import-cta">
-            <button type="button" class="btn-primary btn-lg" (click)="startImport()">
-              Start Import
-            </button>
+            <app-action-button
+              label="Start Import"
+              variant="primary"
+              size="lg"
+              [fullWidth]="false"
+              (pressed)="startImport()"
+            ></app-action-button>
           </div>
         }
       </div>
@@ -186,12 +214,18 @@
         </div>
 
         <div class="result-actions">
-          <button type="button" class="btn-secondary" (click)="clearFile()">
-            Import Another File
-          </button>
-          <button type="button" class="btn-primary" (click)="goToLeads()">
-            View All Leads
-          </button>
+          <app-action-button
+            label="Import Another File"
+            variant="secondary"
+            [fullWidth]="false"
+            (pressed)="clearFile()"
+          ></app-action-button>
+          <app-action-button
+            label="View All Leads"
+            variant="primary"
+            [fullWidth]="false"
+            (pressed)="goToLeads()"
+          ></app-action-button>
         </div>
       </div>
     }
@@ -202,9 +236,12 @@
         <h3>Import Failed</h3>
         <p class="error-text">{{ errorMessage() }}</p>
         <div class="result-actions">
-          <button type="button" class="btn-primary" (click)="clearFile()">
-            Try Again
-          </button>
+          <app-action-button
+            label="Try Again"
+            variant="primary"
+            [fullWidth]="false"
+            (pressed)="clearFile()"
+          ></app-action-button>
         </div>
       </div>
     }

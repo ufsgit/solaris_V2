@@ -7,6 +7,7 @@ import {
   AppNavbarComponent,
 } from '../../../../centralized/app-navbar.component';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
 import {
   DropdownComponent,
@@ -87,7 +88,7 @@ function emptyFy(): CompanyFinancialYear {
 @Component({
   selector: 'app-company-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DataTableComponent, DebouncedSearchComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, ActionButtonComponent, DataTableComponent, DebouncedSearchComponent, DropdownComponent],
   templateUrl: './company-management.component.html',
   styleUrl: './company-management.component.scss',
 })

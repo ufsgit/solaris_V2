@@ -13,6 +13,8 @@ import {
   SingleDropdownOption,
 } from '../../../shared/components/dropdown/dropdown.component';
 import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
+import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { FollowUpModalComponent } from '../follow-up-modal/follow-up-modal.component';
 import { Lead, LeadPriority } from '../lead.model';
 import { LeadService } from '../lead.service';
@@ -31,6 +33,8 @@ import { ApiService } from '../../../services/api.service';
     CalendarViewComponent,
     ConfirmModalComponent,
     DropdownComponent,
+    DataTableComponent,
+    ActionButtonComponent,
   ],
   template: `
     <div class="um-shell leads-shell">
@@ -122,13 +126,13 @@ import { ApiService } from '../../../services/api.service';
               />
 
               @if (searchQuery() || selectedStatus() || selectedPriority()) {
-                <button
-                  type="button"
-                  class="leads-reset-btn"
-                  (click)="clearFilters()"
-                >
-                  Reset
-                </button>
+                <app-action-button
+                  label="Reset"
+                  variant="secondary"
+                  size="sm"
+                  [fullWidth]="false"
+                  (pressed)="clearFilters()"
+                ></app-action-button>
               }
             </div>
           </header>
@@ -144,6 +148,7 @@ import { ApiService } from '../../../services/api.service';
           } @else {
             <!-- Leads Data Table -->
           <div class="table-wrap">
+            <app-data-table [showPagination]="false">
             <table class="users-table">
               <thead>
                 <tr>
@@ -173,9 +178,12 @@ import { ApiService } from '../../../services/api.service';
                       <div class="empty-state">
                         <h3>No leads found</h3>
                         <p>Try adjusting your search/filters or click below to add a new lead.</p>
-                        <button type="button" class="primary-pill-btn" (click)="navigateToAddLead()">
-                          Add New Lead
-                        </button>
+                        <app-action-button
+                          label="Add New Lead"
+                          variant="primary"
+                          [fullWidth]="false"
+                          (pressed)="navigateToAddLead()"
+                        ></app-action-button>
                       </div>
                     </td>
                   </tr>
@@ -329,6 +337,7 @@ import { ApiService } from '../../../services/api.service';
                 }
               </tbody>
             </table>
+            </app-data-table>
           </div>
 
           <!-- Pagination Footer -->

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 
 export interface DuplicateLeadItem {
   rowNumber: number;
@@ -16,7 +17,7 @@ export interface MissingMasterItem {
 @Component({
   selector: 'app-lead-import-alert-modal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonComponent],
   templateUrl: './lead-import-alert-modal.component.html',
   styleUrl: './lead-import-alert-modal.component.scss',
 })

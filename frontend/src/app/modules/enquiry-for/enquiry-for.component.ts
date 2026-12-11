@@ -5,6 +5,7 @@ import {
   DataTableComponent,
   TableColumn,
 } from '../../shared/components/data-table/data-table.component';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../services/alert.service';
 import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.service';
@@ -12,7 +13,7 @@ import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.servic
 @Component({
   selector: 'app-enquiry-for',
   standalone: true,
-  imports: [FormsModule, AppNavbarComponent, DataTableComponent],
+  imports: [FormsModule, AppNavbarComponent, DataTableComponent, ActionButtonComponent],
   templateUrl: './enquiry-for.component.html',
   styleUrl: './enquiry-for.component.scss',
 })

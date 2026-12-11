@@ -20,13 +20,39 @@ import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
   styles: [
     `
       .debounced-search-input {
-        padding: 8px 11px;
-        border: 1px solid var(--border-subtle, #dbe2ea);
-        border-radius: 9px;
-        background: var(--surface-card, #ffffff);
-        color: inherit;
-        font-size: 0.88rem;
-        min-width: 220px;
+        height: 34px;
+        min-height: 34px;
+        padding: 4px 14px;
+        border: 1px solid rgba(203, 213, 225, 0.85);
+        border-radius: 999px;
+        background: rgba(226, 232, 240, 0.55);
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.8),
+          0 4px 16px rgba(15, 23, 42, 0.06);
+        color: var(--color-text, inherit);
+        font-size: 0.8125rem;
+        min-width: 200px;
+        outline: none;
+        transition:
+          border-color 0.18s ease,
+          box-shadow 0.18s ease,
+          background-color 0.18s ease;
+      }
+      .debounced-search-input::placeholder {
+        color: var(--color-text-muted, #64748b);
+      }
+      .debounced-search-input:hover {
+        border-color: var(--color-border-strong, #cbd5e1);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      }
+      .debounced-search-input:focus {
+        border-color: var(--accent, #2563eb);
+        background: var(--color-surface, #ffffff);
+        box-shadow:
+          0 0 0 3px rgba(37, 99, 235, 0.14),
+          0 6px 18px rgba(37, 99, 235, 0.1);
       }
     `,
   ],

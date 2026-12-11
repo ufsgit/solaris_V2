@@ -2,11 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CustomFieldSection, SaveSectionPayload } from '../../../../models/custom-fields.model';
+import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-section-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonComponent],
   template: `
     @if (open) {
       <div class="cf-modal-backdrop" (click)="close.emit()">
@@ -44,10 +45,19 @@ import { CustomFieldSection, SaveSectionPayload } from '../../../../models/custo
             </label>
 
             <div class="cf-modal-actions">
-              <button type="button" (click)="close.emit()">Cancel</button>
-              <button type="submit" class="btn-primary" [disabled]="saving">
-                {{ section ? 'Update' : 'Save' }}
-              </button>
+              <app-action-button
+                variant="secondary"
+                [fullWidth]="false"
+                label="Cancel"
+                (pressed)="close.emit()"
+              ></app-action-button>
+              <app-action-button
+                type="submit"
+                variant="primary"
+                [fullWidth]="false"
+                [disabled]="saving"
+                [label]="section ? 'Update' : 'Save'"
+              ></app-action-button>
             </div>
           </form>
         </div>

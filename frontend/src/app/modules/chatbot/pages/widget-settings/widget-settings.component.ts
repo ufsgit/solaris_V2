@@ -6,13 +6,14 @@ import { finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
 import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
+import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { Chatbot, WebsiteWidget } from '../../services/chatbot.models';
 
 @Component({
   selector: 'app-widget-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ChatbotSelectComponent],
+  imports: [CommonModule, FormsModule, RouterLink, ChatbotSelectComponent, ActionButtonComponent],
   templateUrl: './widget-settings.component.html',
   styleUrl: './widget-settings.component.scss',
 })

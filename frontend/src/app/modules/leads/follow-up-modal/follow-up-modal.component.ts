@@ -21,11 +21,12 @@ import {
 } from '../../../shared/components/dropdown/dropdown.component';
 import { Lead } from '../lead.model';
 import { LeadService } from '../lead.service';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-follow-up-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePickerComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, DatePickerComponent, DropdownComponent, ActionButtonComponent],
   templateUrl: './follow-up-modal.component.html',
   styleUrl: './follow-up-modal.component.scss',
 })

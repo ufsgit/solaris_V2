@@ -4,7 +4,7 @@
   <main class="cmp-shell">
     <header class="cmp-header">
       <h1>Campaigns</h1>
-      <button type="button" class="btn-primary" (click)="openAddModal()">+ Add Campaign</button>
+      <app-action-button label="+ Add Campaign" variant="primary" [fullWidth]="false" (pressed)="openAddModal()"></app-action-button>
     </header>
 
     @if (errorMessage()) {
@@ -31,11 +31,12 @@
             [value]="search()"
             (searchChange)="onSearchChange($event)"
           />
-          <select [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
         </div>
 
         <ng-template #actions let-row>

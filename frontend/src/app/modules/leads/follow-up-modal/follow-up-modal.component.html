@@ -103,31 +103,30 @@
         </div>
 
         <footer class="modal-footer">
-          <button
-            type="button"
-            class="footer-btn btn-profile"
+          <app-action-button
+            variant="outline"
+            [fullWidth]="false"
             [disabled]="saving()"
-            (click)="onViewProfile()"
-          >
-            VIEW PROFILE
-          </button>
+            label="VIEW PROFILE"
+            (pressed)="onViewProfile()"
+          ></app-action-button>
 
-          <button
+          <app-action-button
             type="submit"
-            class="footer-btn btn-save"
-            [disabled]="saving()"
-          >
-            {{ saving() ? 'SAVING...' : 'SAVE' }}
-          </button>
+            variant="primary"
+            [fullWidth]="false"
+            [loading]="saving()"
+            loadingText="SAVING..."
+            label="SAVE"
+          ></app-action-button>
 
-          <button
-            type="button"
-            class="footer-btn btn-close"
+          <app-action-button
+            variant="secondary"
+            [fullWidth]="false"
             [disabled]="saving()"
-            (click)="onClose()"
-          >
-            CLOSE
-          </button>
+            label="CLOSE"
+            (pressed)="onClose()"
+          ></app-action-button>
         </footer>
       </form>
     </div>

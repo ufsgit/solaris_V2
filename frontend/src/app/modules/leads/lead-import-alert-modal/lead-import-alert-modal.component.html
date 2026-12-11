@@ -72,7 +72,12 @@
     </div>
 
     <div class="modal-footer">
-      <button type="button" class="btn-primary" (click)="close()">Got It</button>
+      <app-action-button
+        variant="primary"
+        [fullWidth]="false"
+        label="Got It"
+        (pressed)="close()"
+      ></app-action-button>
     </div>
   </div>
 </div>

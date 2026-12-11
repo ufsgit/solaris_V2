@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -23,6 +24,7 @@ import { AddDepartmentModalComponent } from '../add-department-modal/add-departm
     FormsModule,
     AppNavbarComponent,
     AddDepartmentModalComponent,
+    ActionButtonComponent,
     DataTableComponent,
     DebouncedSearchComponent,
   ],

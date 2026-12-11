@@ -2,11 +2,16 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Campaign } from '../../../models/campaign.model';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../../shared/components/dropdown/dropdown.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-campaign-mapping-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DropdownComponent, ActionButtonComponent],
   template: `
     @if (open) {
       <div class="ccf-modal-backdrop" (click)="close.emit()">
@@ -19,35 +24,38 @@ import { Campaign } from '../../../models/campaign.model';
           <form class="ccf-modal-body" (ngSubmit)="onSubmit()">
             <label class="ccf-field">
               <span>Campaign</span>
-              <select [(ngModel)]="selectedCampaignId" name="selectedCampaignId" required>
-                <option [ngValue]="null">-- Select Campaign --</option>
-                @for (c of allCampaigns; track c.campaignId) {
-                  <option [ngValue]="c.campaignId">{{ c.campaignName }}</option>
-                }
-              </select>
+              <app-dropdown
+                [staticOptions]="campaignOptions"
+                placeholder="-- Select Campaign --"
+                [selectedItems]="selectedCampaignItems"
+                (selectionChange)="onCampaignChange($event)"
+              />
             </label>
 
             <label class="ccf-field">
               <span>Custom Field</span>
-              <select [(ngModel)]="selectedFieldId" name="selectedFieldId" required>
-                <option [ngValue]="null">-- Select Custom Field --</option>
-                @for (f of allFields; track f.fieldId) {
-                  <option [ngValue]="f.fieldId">
-                    {{ f.fieldLabel }} ({{ f.fieldName }})
-                  </option>
-                }
-              </select>
+              <app-dropdown
+                [staticOptions]="fieldOptions"
+                placeholder="-- Select Custom Field --"
+                [selectedItems]="selectedFieldItems"
+                (selectionChange)="onFieldChange($event)"
+              />
             </label>
 
             <div class="ccf-modal-actions">
-              <button type="button" (click)="close.emit()">Cancel</button>
-              <button
+              <app-action-button
+                variant="secondary"
+                [fullWidth]="false"
+                label="Cancel"
+                (pressed)="close.emit()"
+              ></app-action-button>
+              <app-action-button
                 type="submit"
-                class="btn-primary"
+                variant="primary"
+                [fullWidth]="false"
                 [disabled]="saving || !selectedCampaignId || !selectedFieldId"
-              >
-                Assign
-              </button>
+                label="Assign"
+              ></app-action-button>
             </div>
           </form>
         </div>
@@ -151,6 +159,37 @@ export class CampaignMappingModalComponent implements OnChanges {
 
   selectedCampaignId: number | null = null;
   selectedFieldId: number | null = null;
+
+  get campaignOptions(): SingleDropdownOption[] {
+    return this.allCampaigns.map((c) => ({ id: c.campaignId, label: c.campaignName }));
+  }
+
+  get fieldOptions(): SingleDropdownOption[] {
+    return this.allFields.map((f) => ({
+      id: f.fieldId,
+      label: `${f.fieldLabel} (${f.fieldName})`,
+    }));
+  }
+
+  get selectedCampaignItems(): SingleDropdownOption[] {
+    return this.selectedCampaignId
+      ? this.campaignOptions.filter((o) => o.id === this.selectedCampaignId)
+      : [];
+  }
+
+  get selectedFieldItems(): SingleDropdownOption[] {
+    return this.selectedFieldId
+      ? this.fieldOptions.filter((o) => o.id === this.selectedFieldId)
+      : [];
+  }
+
+  onCampaignChange(items: SingleDropdownOption[]): void {
+    this.selectedCampaignId = items.length ? Number(items[0].id) : null;
+  }
+
+  onFieldChange(items: SingleDropdownOption[]): void {
+    this.selectedFieldId = items.length ? Number(items[0].id) : null;
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open'] && this.open) {

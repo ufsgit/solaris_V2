@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { AlertService } from '../../../services/alert.service';
 import { Lead } from '../lead.model';
 import { LeadService } from '../lead.service';
@@ -19,6 +20,7 @@ export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
   imports: [
     CommonModule,
     AppNavbarComponent,
+    ActionButtonComponent,
     LeadProfileTabComponent,
     LeadTimelineTabComponent,
     LeadDocumentsTabComponent,
@@ -47,29 +49,26 @@ export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
             </div>
 
             <div class="header-actions">
-              <button type="button" class="btn-edit" (click)="onEdit(current.id)">
+              <app-action-button label="Edit" variant="secondary" size="sm" [fullWidth]="false" (pressed)="onEdit(current.id)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M12 20h9" />
                   <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                 </svg>
-                <span>Edit</span>
-              </button>
-              <button type="button" class="btn-delete" (click)="openDeleteConfirm()">
+              </app-action-button>
+              <app-action-button label="Delete" variant="danger" size="sm" [fullWidth]="false" (pressed)="openDeleteConfirm()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M3 6h18" />
                   <path d="M8 6V4h8v2" />
                   <path d="M19 6l-1 14H6L5 6" />
                 </svg>
-                <span>Delete</span>
-              </button>
-              <button type="button" class="btn-cancel" (click)="onCancel()">
+              </app-action-button>
+              <app-action-button label="Cancel" variant="outline" size="sm" [fullWidth]="false" (pressed)="onCancel()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <circle cx="12" cy="12" r="9" />
                   <path d="m15 9-6 6" />
                   <path d="m9 9 6 6" />
                 </svg>
-                <span>Cancel</span>
-              </button>
+              </app-action-button>
             </div>
           </div>
 
@@ -159,22 +158,22 @@ export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
               <h3 id="delete-title">Delete Lead</h3>
               <p>Are you sure you want to delete <strong>{{ current.leadName }}</strong>?</p>
               <div class="confirm-actions">
-                <button
-                  type="button"
-                  class="btn-cancel"
+                <app-action-button
+                  label="Cancel"
+                  variant="secondary"
+                  [fullWidth]="false"
                   [disabled]="deleting()"
-                  (click)="closeDeleteConfirm()"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  class="btn-delete-solid"
+                  (pressed)="closeDeleteConfirm()"
+                ></app-action-button>
+                <app-action-button
+                  label="Delete"
+                  loadingText="Deleting..."
+                  [loading]="deleting()"
+                  variant="danger"
+                  [fullWidth]="false"
                   [disabled]="deleting()"
-                  (click)="confirmDelete(current)"
-                >
-                  {{ deleting() ? 'Deleting...' : 'Delete' }}
-                </button>
+                  (pressed)="confirmDelete(current)"
+                ></app-action-button>
               </div>
             </div>
           </div>

@@ -20,11 +20,12 @@ import {
   DropdownComponent,
   SingleDropdownOption,
 } from '../../../shared/components/dropdown/dropdown.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-user-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, ActionButtonComponent],
   templateUrl: './user-modal.component.html',
   styleUrl: './user-modal.component.scss',
 })

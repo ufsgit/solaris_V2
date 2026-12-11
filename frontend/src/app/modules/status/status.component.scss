@@ -197,3 +197,58 @@
     padding-top: 8px;
   }
 }
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.directory-card {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.users-table th {
+  padding: 0.55rem 0.85rem !important;
+  font-size: 0.7rem !important;
+}
+
+.users-table td {
+  padding: 0.55rem 0.85rem !important;
+  font-size: 0.8125rem !important;
+}
+
+.um-shell {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.um-content {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 12px !important;
+}
+
+.table-wrap {
+  overflow: visible;
+}
+
+:host ::ng-deep .table-wrap .table-scroll {
+  max-height: calc(100vh - 235px);
+  overflow-y: auto;
+}

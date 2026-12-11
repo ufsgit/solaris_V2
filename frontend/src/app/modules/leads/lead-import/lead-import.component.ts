@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject, signal } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { ApiService } from '../../../services/api.service';
 import {
   DuplicateLeadItem,
@@ -29,7 +30,7 @@ type ImportState = 'idle' | 'importing' | 'success' | 'error';
 @Component({
   selector: 'app-lead-import',
   standalone: true,
-  imports: [CommonModule, RouterModule, AppNavbarComponent, LeadImportAlertModalComponent],
+  imports: [CommonModule, RouterModule, AppNavbarComponent, LeadImportAlertModalComponent, ActionButtonComponent],
   templateUrl: './lead-import.component.html',
   styleUrl: './lead-import.component.scss',
 })

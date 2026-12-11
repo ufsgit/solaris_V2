@@ -14,6 +14,7 @@ import { Subscription, finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
 import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
+import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { ChatbotSocketService } from '../../services/chatbot-socket.service';
 import {
@@ -30,7 +31,7 @@ import {
 @Component({
   selector: 'app-agent-inbox',
   standalone: true,
-  imports: [CommonModule, FormsModule, ChatbotSelectComponent],
+  imports: [CommonModule, FormsModule, ChatbotSelectComponent, ActionButtonComponent],
   templateUrl: './agent-inbox.component.html',
   styleUrl: './agent-inbox.component.scss',
 })

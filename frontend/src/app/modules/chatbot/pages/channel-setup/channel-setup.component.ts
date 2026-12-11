@@ -5,13 +5,14 @@ import { finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
 import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
+import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { SocialAccount, SocialPlatform } from '../../services/chatbot.models';
 
 @Component({
   selector: 'app-channel-setup',
   standalone: true,
-  imports: [CommonModule, FormsModule, ChatbotSelectComponent],
+  imports: [CommonModule, FormsModule, ChatbotSelectComponent, ActionButtonComponent],
   templateUrl: './channel-setup.component.html',
   styleUrl: './channel-setup.component.scss',
 })

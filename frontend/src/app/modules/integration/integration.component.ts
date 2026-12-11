@@ -10,6 +10,7 @@ import {
 import { AlertService } from '../../services/alert.service';
 import { IntegrationService } from '../../services/integration.service';
 import { FacebookConfigModalComponent } from './components/facebook-config-modal/facebook-config-modal.component';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import {
   IntegrationCardComponent,
   IntegrationMetaRow,
@@ -23,6 +24,7 @@ import {
     AppNavbarComponent,
     IntegrationCardComponent,
     FacebookConfigModalComponent,
+    ActionButtonComponent,
   ],
   templateUrl: './integration.component.html',
   styleUrl: './integration.component.scss',

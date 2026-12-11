@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { IntegrationCardSummary } from '../../../../models/integration.model';
+import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 
 export interface IntegrationMetaRow {
   label: string;
@@ -10,7 +11,7 @@ export interface IntegrationMetaRow {
 @Component({
   selector: 'app-integration-card',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonComponent],
   templateUrl: './integration-card.component.html',
   styleUrl: './integration-card.component.scss',
 })

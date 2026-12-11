@@ -147,18 +147,20 @@ export interface TableColumn {
   styles: [
     `
       .table-wrapper {
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
+        background: color-mix(in srgb, var(--color-surface) 62%, transparent);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid color-mix(in srgb, var(--color-border) 75%, rgba(255, 255, 255, 0.6));
         border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-card);
+        box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
         overflow: hidden;
         transition: box-shadow 0.24s ease, border-color 0.24s ease;
       }
 
       .table-toolbar {
         padding: 14px 18px;
-        border-bottom: 1px solid var(--color-border);
-        background: var(--color-surface);
+        border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+        background: transparent;
       }
 
       .table-toolbar:empty {
@@ -168,33 +170,36 @@ export interface TableColumn {
       .table-container {
         position: relative;
         min-height: 160px;
-        background: var(--color-surface);
+        background: transparent;
       }
 
       .table-scroll {
         width: 100%;
+        padding: 4px 14px 10px;
         overflow-x: auto;
         scrollbar-width: thin;
         scrollbar-color: var(--color-border-hover) transparent;
       }
 
-      .data-table {
+      .table-scroll table {
         width: 100%;
         border-collapse: separate;
-        border-spacing: 0;
+        border-spacing: 0 8px;
         font-size: 0.875rem;
         color: var(--color-text);
         font-variant-numeric: tabular-nums;
       }
 
-      thead th {
+      .table-scroll thead th {
         position: sticky;
         top: 0;
         z-index: 10;
-        padding: 0.825rem 1.15rem;
+        padding: 0.75rem 1.15rem 0.5rem;
         text-align: left;
-        background: var(--color-table-header);
-        border-bottom: 1px solid var(--color-border);
+        background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: none;
         font-size: 0.72rem;
         font-weight: 600;
         letter-spacing: 0.06em;
@@ -203,26 +208,66 @@ export interface TableColumn {
         white-space: nowrap;
       }
 
-      thead th.actions-header {
+      .table-scroll thead th.actions-header {
         text-align: right;
       }
 
-      tbody td {
+      .table-scroll tbody tr:not(.empty-row) {
+        background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        transition:
+          transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.2s ease,
+          background 0.2s ease;
+      }
+
+      .table-scroll tbody td {
         padding: 0.9rem 1.15rem;
         text-align: left;
-        border-bottom: 1px solid var(--color-border);
+        background: transparent;
+        border-top: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
+        border-bottom: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
         color: var(--color-text-secondary);
         vertical-align: middle;
-        transition: background-color 0.18s ease, color 0.18s ease;
+        transition: color 0.18s ease, border-color 0.18s ease;
       }
 
-      tbody tr.data-row:last-child td {
-        border-bottom: none;
+      .table-scroll tbody tr:not(.empty-row) td:first-child {
+        border-left: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
+        border-top-left-radius: 12px;
+        border-bottom-left-radius: 12px;
       }
 
-      tbody tr.data-row:hover td {
-        background: var(--color-surface-subtle);
-        color: var(--color-text);
+      .table-scroll tbody tr:not(.empty-row) td:last-child {
+        border-right: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
+        border-top-right-radius: 12px;
+        border-bottom-right-radius: 12px;
+      }
+
+      .table-scroll tbody tr:not(.empty-row):hover {
+        background: linear-gradient(135deg, #1a6dff 0%, #0047ff 100%) !important;
+        box-shadow: 0 10px 26px rgba(13, 110, 253, 0.35), 0 2px 8px rgba(0, 71, 255, 0.2) !important;
+        transform: translateY(-1px) scale(1.004);
+        position: relative;
+        z-index: 2;
+      }
+
+      .table-scroll tbody tr:not(.empty-row):hover td {
+        background: transparent !important;
+        border-color: transparent !important;
+        color: #ffffff !important;
+      }
+
+      .table-scroll tbody tr:not(.empty-row):hover td :is(span, div, p, a, strong, small):not(.avatar):not([class*="pill"]):not([class*="badge"]):not([class*="btn"]):not(button *):not([class*="btn"] *):not([class*="pill"] *):not([class*="badge"] *) {
+        color: #ffffff !important;
+      }
+
+      .table-scroll tbody tr:not(.empty-row):hover td :is([class*="pill"], [class*="badge"]) {
+        background: rgba(255, 255, 255, 0.92) !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
       }
 
       .actions-cell {

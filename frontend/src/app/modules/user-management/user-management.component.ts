@@ -18,6 +18,7 @@ import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 import { UserManagementService } from '../../services/user-management.service';
 import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
 import {
   DropdownComponent,
@@ -33,6 +34,7 @@ import { WorkingStatusModalComponent } from './working modal/working-status-moda
   imports: [
     CommonModule,
     FormsModule,
+    ActionButtonComponent,
     LoaderComponent,
     AppNavbarComponent,
     DataTableComponent,

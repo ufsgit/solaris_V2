@@ -60,17 +60,21 @@
         }
 
         <div class="modal-footer">
-          <button
-            type="button"
-            class="secondary-pill-btn"
-            (click)="onClose()"
+          <app-action-button
+            variant="secondary"
+            [fullWidth]="false"
+            label="Cancel"
             [disabled]="saving"
-          >
-            Cancel
-          </button>
-          <button type="submit" class="primary-pill-btn" [disabled]="saving">
-            {{ saving ? 'Saving...' : 'Save Department' }}
-          </button>
+            (pressed)="onClose()"
+          ></app-action-button>
+          <app-action-button
+            type="submit"
+            variant="primary"
+            [fullWidth]="false"
+            [loading]="saving"
+            loadingText="Saving..."
+            label="Save Department"
+          ></app-action-button>
         </div>
       </form>
     </div>

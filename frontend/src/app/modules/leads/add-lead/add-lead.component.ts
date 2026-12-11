@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../services/api.service';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import {
   DropdownOption,
@@ -17,7 +18,7 @@ import { LeadService } from '../lead.service';
 @Component({
   selector: 'app-add-lead',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownSelectComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownSelectComponent, DropdownComponent, ActionButtonComponent],
   template: `
     <app-navbar activeId="leads" />
     <div class="lead-editor-page">
@@ -420,26 +421,28 @@ import { LeadService } from '../lead.service';
         </div>
 
         <footer class="bottom-bar">
-          <button
-            type="button"
-            class="btn-cancel"
+          <app-action-button
+            label="Cancel"
+            variant="secondary"
+            [fullWidth]="false"
             [disabled]="saving()"
-            (click)="onCancel()"
-          >
-            Cancel
-          </button>
+            (pressed)="onCancel()"
+          ></app-action-button>
 
-          <button
+          <app-action-button
             type="submit"
-            class="btn-save"
+            [label]="isEditMode() ? 'Update Lead' : 'Save Lead'"
+            loadingText="Saving..."
+            [loading]="saving()"
+            variant="primary"
+            [fullWidth]="false"
             [disabled]="saving() || loadingLead()"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
               <path d="m9 12 2 2 4-4" />
             </svg>
-            <span>{{ saving() ? 'Saving...' : isEditMode() ? 'Update Lead' : 'Save Lead' }}</span>
-          </button>
+          </app-action-button>
         </footer>
       </form>
     </div>

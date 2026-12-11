@@ -258,17 +258,21 @@
         </div>
 
         <div class="modal-actions">
-          <button
-            type="button"
-            class="secondary-pill-btn"
+          <app-action-button
+            variant="secondary"
+            [fullWidth]="false"
             [disabled]="saving"
-            (click)="onClose()"
-          >
-            Cancel
-          </button>
-          <button type="submit" class="primary-pill-btn" [disabled]="saving">
-            {{ saving ? 'Saving...' : (editingUserId !== null ? 'Save Changes' : 'Create User') }}
-          </button>
+            label="Cancel"
+            (pressed)="onClose()"
+          ></app-action-button>
+          <app-action-button
+            type="submit"
+            variant="primary"
+            [fullWidth]="false"
+            [loading]="saving"
+            loadingText="Saving..."
+            [label]="editingUserId !== null ? 'Save Changes' : 'Create User'"
+          ></app-action-button>
         </div>
       </form>
     </div>

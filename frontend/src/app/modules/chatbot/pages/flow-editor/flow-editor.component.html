@@ -111,9 +111,9 @@
         </div>
         <h3>Build your conversation flow</h3>
         <p>Add step cards from the palette above to design greetings, interactive menus, input collection, smart routing, and human handoff.</p>
-        <button type="button" class="cb-btn cb-btn-primary" (click)="addStep('interactive')">
+        <app-action-button variant="primary" [fullWidth]="false" (pressed)="addStep('interactive')">
           + Add Welcome Menu Step
-        </button>
+        </app-action-button>
       </div>
     </div>
   } @else {
@@ -432,10 +432,10 @@
           Deleting it will clear those links. Continue?
         </p>
         <div class="cb-modal-foot">
-          <button type="button" class="cb-btn cb-btn-ghost" (click)="cancelDeleteStep()">Cancel</button>
-          <button type="button" class="cb-btn cb-btn-danger" (click)="confirmDeleteStep()">
+          <app-action-button variant="secondary" [fullWidth]="false" (pressed)="cancelDeleteStep()">Cancel</app-action-button>
+          <app-action-button variant="danger" [fullWidth]="false" (pressed)="confirmDeleteStep()">
             Delete &amp; Clear Links
-          </button>
+          </app-action-button>
         </div>
       </div>
     </div>

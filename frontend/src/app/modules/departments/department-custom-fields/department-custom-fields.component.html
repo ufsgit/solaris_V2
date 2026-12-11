@@ -26,13 +26,14 @@
             <div class="ef-box-header">
               <h2>{{ ef.name }}</h2>
               <div class="ef-picker-anchor">
-                <button
-                  type="button"
-                  class="select-fields-btn"
-                  (click)="toggleFieldPicker(ef.id)"
+                <app-action-button
+                  variant="outline"
+                  size="sm"
+                  [fullWidth]="false"
+                  (pressed)="toggleFieldPicker(ef.id)"
                 >
                   <span>+ Select Fields</span>
-                </button>
+                </app-action-button>
 
                 @if (activePickerEfId() === ef.id) {
                   <div class="field-picker-popover">
@@ -43,13 +44,14 @@
                         [ngModel]="fieldSearchQuery()"
                         (ngModelChange)="fieldSearchQuery.set($event)"
                       />
-                      <button
-                        type="button"
-                        class="picker-done-btn"
-                        (click)="closeFieldPicker()"
+                      <app-action-button
+                        variant="primary"
+                        size="sm"
+                        [fullWidth]="false"
+                        (pressed)="closeFieldPicker()"
                       >
                         Done
-                      </button>
+                      </app-action-button>
                     </div>
 
                     <div class="picker-list">
@@ -102,22 +104,23 @@
     }
 
     <footer class="cf-footer">
-      <button
-        type="button"
-        class="cf-btn-cancel"
-        (click)="onCancel()"
+      <app-action-button
+        variant="secondary"
+        [fullWidth]="false"
+        (pressed)="onCancel()"
         [disabled]="saving()"
       >
         Cancel
-      </button>
-      <button
-        type="button"
-        class="cf-btn-save"
-        (click)="saveChanges()"
+      </app-action-button>
+      <app-action-button
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="saveChanges()"
         [disabled]="saving() || loading()"
+        [loading]="saving()"
       >
         {{ saving() ? 'Saving...' : 'Save Changes' }}
-      </button>
+      </app-action-button>
     </footer>
   </div>
 </div>

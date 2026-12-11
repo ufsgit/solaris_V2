@@ -193,9 +193,13 @@
               placeholder="Add lead form name (e.g. Summer Solar Promo)"
               [(ngModel)]="newFormName"
             />
-            <button type="button" class="int-inline-btn primary" (click)="addLeadForm()">
-              + Add Form
-            </button>
+            <app-action-button
+              variant="primary"
+              size="sm"
+              [fullWidth]="false"
+              label="+ Add Form"
+              (pressed)="addLeadForm()"
+            ></app-action-button>
           </div>
 
           <div class="int-list-stack">
@@ -270,9 +274,13 @@
               <h3>Field Mapping</h3>
               <span>Map Facebook Instant Form keys to Solaris Lead fields</span>
             </div>
-            <button type="button" class="int-inline-btn" (click)="addFieldMapping()">
-              + Add Field
-            </button>
+            <app-action-button
+              variant="outline"
+              size="sm"
+              [fullWidth]="false"
+              label="+ Add Field"
+              (pressed)="addFieldMapping()"
+            ></app-action-button>
           </div>
 
           <div class="int-mapping-list">
@@ -308,12 +316,18 @@
       }
 
       <footer class="int-modal-footer">
-        <button type="button" class="secondary-pill-btn" (click)="close.emit()">
-          Cancel
-        </button>
-        <button type="submit" class="primary-pill-btn">
-          Save Facebook Setup
-        </button>
+        <app-action-button
+          variant="secondary"
+          [fullWidth]="false"
+          label="Cancel"
+          (pressed)="close.emit()"
+        ></app-action-button>
+        <app-action-button
+          type="submit"
+          variant="primary"
+          [fullWidth]="false"
+          label="Save Facebook Setup"
+        ></app-action-button>
       </footer>
     </form>
   </section>

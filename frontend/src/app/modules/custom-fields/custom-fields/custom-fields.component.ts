@@ -7,6 +7,7 @@ import { AppNavbarComponent } from '../../../../../centralized/app-navbar.compon
 import { CustomField, SaveFieldPayload } from '../../../models/custom-fields.model';
 import { CustomFieldsService } from '../../../services/custom-fields.service';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { DataTableComponent, TableColumn } from '../../../shared/components/data-table/data-table.component';
 import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
 import { FieldModalComponent } from './field-modal/field-modal.component';
@@ -22,6 +23,7 @@ import { FieldModalComponent } from './field-modal/field-modal.component';
     DebouncedSearchComponent,
     FieldModalComponent,
     ConfirmModalComponent,
+    ActionButtonComponent,
   ],
   templateUrl: './custom-fields.component.html',
   styleUrl: './custom-fields.component.scss',

@@ -15,13 +15,14 @@ import {
   IntegrationRoutingLookups,
 } from '../../../../models/integration.model';
 import { AlertService } from '../../../../services/alert.service';
+import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 
 type FacebookModalTab = 'connection' | 'forms' | 'mapping';
 
 @Component({
   selector: 'app-facebook-config-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonComponent],
   templateUrl: './facebook-config-modal.component.html',
   styleUrl: './facebook-config-modal.component.scss',
 })

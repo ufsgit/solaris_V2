@@ -55,13 +55,20 @@ import { TransitionService } from '../../../services/transition.service';
           linear-gradient(135deg, #021d78 0%, #0d4bf4 100%)
         );
         overflow: hidden;
-        animation: splashExpandFromOrigin var(--anim-splash-duration, 1.35s)
+        animation: splashExpandFromOrigin var(--anim-splash-duration, 0.55s)
           var(--anim-splash-ease, cubic-bezier(0.4, 0, 0.2, 1)) both;
+        transition:
+          opacity var(--anim-splash-exit-duration, 0.45s)
+            var(--anim-splash-ease, cubic-bezier(0.4, 0, 0.2, 1)),
+          transform var(--anim-splash-exit-duration, 0.45s)
+            var(--anim-splash-ease, cubic-bezier(0.4, 0, 0.2, 1));
         pointer-events: all;
       }
 
       .login-splash-curtain.is-revealing {
         pointer-events: none;
+        opacity: 0;
+        transform: scale(1.03);
       }
 
       .splash-glow {
@@ -87,18 +94,18 @@ import { TransitionService } from '../../../services/transition.service';
         align-items: center;
         gap: 14px;
         text-align: center;
-        animation: splashLogoEnter var(--anim-splash-logo-duration, 0.95s)
+        animation: splashLogoEnter var(--anim-splash-logo-duration, 0.45s)
           var(--anim-card-ease, cubic-bezier(0.22, 1, 0.36, 1))
-          var(--anim-splash-logo-delay, 0.25s) both;
+          var(--anim-splash-logo-delay, 0.1s) both;
       }
 
       .login-splash-curtain.is-revealing .splash-center {
         transition:
-          transform var(--anim-splash-exit-duration, 1.4s)
+          transform var(--anim-splash-exit-duration, 0.35s)
             var(--anim-splash-ease, cubic-bezier(0.4, 0, 0.2, 1)),
-          opacity 1.1s ease;
-        transform: scale(0.94);
-        opacity: 0.72;
+          opacity 0.3s ease;
+        transform: scale(0.92);
+        opacity: 0;
       }
 
       .splash-logo-ring {

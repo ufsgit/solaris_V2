@@ -11,19 +11,6 @@
       </div>
 
       <div class="hero-actions">
-        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-          </svg>
-          <span>Add New Status</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Main Directory Card -->
-    <section class="directory-card">
-      <!-- Toolbar & Filters -->
-      <div class="toolbar-top">
         <div class="filter-controls">
           <div class="search-field">
             <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -62,10 +49,26 @@
             (selectionChange)="onStatusTypeDropdownChange($event)"
           />
         </div>
-      </div>
 
+        <app-action-button label="Add New Status" variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+        </app-action-button>
+      </div>
+    </section>
+
+    <!-- Main Directory Card -->
+    <section class="directory-card">
       <!-- Statuses Data Table -->
       <div class="table-wrap">
+        <app-data-table
+          [showPagination]="true"
+          [page]="page()"
+          [limit]="pageSize()"
+          [total]="total()"
+          (pageChange)="onPageChange($event)"
+        >
         <table class="users-table">
           <thead>
             <tr>
@@ -101,9 +104,7 @@
                     </div>
                     <h3>No statuses found</h3>
                     <p>Try adjusting your filters or click below to add a new status.</p>
-                    <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-                      Add New Status
-                    </button>
+                    <app-action-button label="Add New Status" variant="primary" [fullWidth]="false" (pressed)="openAddModal()"></app-action-button>
                   </div>
                 </td>
               </tr>
@@ -187,6 +188,7 @@
             }
           </tbody>
         </table>
+        </app-data-table>
       </div>
     </section>
   </main>
@@ -323,12 +325,8 @@
         }
 
         <div class="modal-footer">
-          <button type="button" class="secondary-pill-btn" (click)="closeModal()" [disabled]="saving()">
-            Cancel
-          </button>
-          <button type="submit" class="primary-pill-btn" [disabled]="saving()">
-            {{ saving() ? 'Saving...' : 'Save' }}
-          </button>
+          <app-action-button label="Cancel" variant="secondary" [fullWidth]="false" [disabled]="saving()" (pressed)="closeModal()"></app-action-button>
+          <app-action-button type="submit" label="Save" loadingText="Saving..." [loading]="saving()" variant="primary" [fullWidth]="false" [disabled]="saving()"></app-action-button>
         </div>
       </form>
     </div>
@@ -351,12 +349,8 @@
         </p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="secondary-pill-btn" (click)="cancelDelete()" [disabled]="saving()">
-          Cancel
-        </button>
-        <button type="button" class="danger-pill-btn" (click)="deleteConfirmed()" [disabled]="saving()">
-          {{ saving() ? 'Deleting...' : 'Delete' }}
-        </button>
+        <app-action-button label="Cancel" variant="secondary" [fullWidth]="false" [disabled]="saving()" (pressed)="cancelDelete()"></app-action-button>
+        <app-action-button label="Delete" loadingText="Deleting..." [loading]="saving()" variant="danger" [fullWidth]="false" [disabled]="saving()" (pressed)="deleteConfirmed()"></app-action-button>
       </div>
     </div>
   </div>

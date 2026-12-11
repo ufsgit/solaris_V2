@@ -10,13 +10,13 @@
           <span class="cm-count-pill">{{ totalCount() }} companies</span>
         </div>
 
-        <button
-          type="button"
-          class="btn-primary-pill"
-          (click)="startCreate()"
+        <app-action-button
+          variant="primary"
+          [fullWidth]="false"
+          (pressed)="startCreate()"
         >
           + Register Company
-        </button>
+        </app-action-button>
       </header>
 
     <!-- Companies List (Data Table) -->
@@ -199,13 +199,13 @@
 
           <div class="form-actions">
             @if (selectedId()) {
-            <button type="button" class="btn-danger-outline" [disabled]="saving()" (click)="deleteSelectedCompany()">
+            <app-action-button variant="danger" [fullWidth]="false" [disabled]="saving()" (pressed)="deleteSelectedCompany()">
               Delete Company
-            </button>
+            </app-action-button>
             }
-            <button type="submit" class="btn-primary" [disabled]="saving()">
+            <app-action-button type="submit" variant="primary" [fullWidth]="false" [disabled]="saving()" [loading]="saving()">
               {{ saving() ? 'Saving...' : isCreating() ? 'Register Company' : 'Save Profile' }}
-            </button>
+            </app-action-button>
           </div>
         </form>
         }
@@ -266,9 +266,9 @@
           </div>
 
           <div class="form-actions">
-            <button type="submit" class="btn-primary" [disabled]="saving()">
+            <app-action-button type="submit" variant="primary" [fullWidth]="false" [disabled]="saving()" [loading]="saving()">
               {{ saving() ? 'Saving...' : 'Save Settings' }}
-            </button>
+            </app-action-button>
           </div>
         </form>
         }
@@ -333,9 +333,9 @@
           </div>
 
           <div class="form-actions">
-            <button type="submit" class="btn-primary" [disabled]="saving()">
+            <app-action-button type="submit" variant="primary" [fullWidth]="false" [disabled]="saving()" [loading]="saving()">
               {{ saving() ? 'Saving...' : 'Save GST Configuration' }}
-            </button>
+            </app-action-button>
           </div>
         </form>
         }
@@ -379,11 +379,11 @@
 
           <div class="form-actions">
             @if (editingFyId()) {
-            <button type="button" class="nav-pill-btn" (click)="resetFyForm()">Cancel</button>
+            <app-action-button variant="secondary" [fullWidth]="false" (pressed)="resetFyForm()">Cancel</app-action-button>
             }
-            <button type="submit" class="btn-primary" [disabled]="saving()">
+            <app-action-button type="submit" variant="primary" [fullWidth]="false" [disabled]="saving()" [loading]="saving()">
               {{ editingFyId() ? 'Update Financial Year' : '+ Add Financial Year' }}
-            </button>
+            </app-action-button>
           </div>
         </form>
 

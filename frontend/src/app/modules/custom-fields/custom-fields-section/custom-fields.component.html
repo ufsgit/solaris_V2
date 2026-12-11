@@ -4,7 +4,7 @@
   <main class="cf-shell">
     <header class="cf-header">
       <h1>Custom Field Sections</h1>
-      <button type="button" class="btn-primary" (click)="openAddModal()">+ Add Section</button>
+      <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">+ Add Section</app-action-button>
     </header>
 
     @if (errorMessage()) {

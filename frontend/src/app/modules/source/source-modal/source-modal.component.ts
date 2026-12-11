@@ -2,11 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LeadSource, SaveSourcePayload } from '../../../models/source.model';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-source-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonComponent],
   template: `
     @if (open) {
       <div class="src-modal-backdrop" (click)="close.emit()">
@@ -45,10 +46,19 @@ import { LeadSource, SaveSourcePayload } from '../../../models/source.model';
             </label>
 
             <div class="src-modal-actions">
-              <button type="button" (click)="close.emit()">Cancel</button>
-              <button type="submit" class="btn-primary" [disabled]="saving">
-                {{ source ? 'Update' : 'Save' }}
-              </button>
+              <app-action-button
+                variant="secondary"
+                [fullWidth]="false"
+                label="Cancel"
+                (pressed)="close.emit()"
+              ></app-action-button>
+              <app-action-button
+                type="submit"
+                variant="primary"
+                [fullWidth]="false"
+                [disabled]="saving"
+                [label]="source ? 'Update' : 'Save'"
+              ></app-action-button>
             </div>
           </form>
         </div>

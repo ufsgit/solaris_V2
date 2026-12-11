@@ -42,12 +42,12 @@
           />
         </div>
 
-        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="16" height="16">
             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
           </svg>
           <span>Add New Branch</span>
-        </button>
+        </app-action-button>
       </div>
     </section>
 
@@ -107,15 +107,15 @@
                     @if (branches().length === 0) {
                       <h3>No branches found</h3>
                       <p>No branch records yet. Click below to add your first branch.</p>
-                      <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+                      <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
                         Add New Branch
-                      </button>
+                      </app-action-button>
                     } @else {
                       <h3>No matching branches found</h3>
                       <p>Try adjusting your search query or filters.</p>
-                      <button type="button" class="secondary-pill-btn" (click)="clearFilters()">
+                      <app-action-button variant="secondary" [fullWidth]="false" (pressed)="clearFilters()">
                         Reset Filters
-                      </button>
+                      </app-action-button>
                     }
                   </div>
                 </td>
@@ -413,12 +413,12 @@
           </div>
 
           <div class="modal-actions">
-            <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closeModal()">
+            <app-action-button variant="secondary" [fullWidth]="false" [disabled]="saving()" (pressed)="closeModal()">
               Cancel
-            </button>
-            <button type="submit" class="primary-pill-btn" [disabled]="saving()">
+            </app-action-button>
+            <app-action-button type="submit" variant="primary" [fullWidth]="false" [disabled]="saving()" [loading]="saving()">
               {{ saving() ? 'Saving...' : (editingBranchId() !== null ? 'Save Changes' : 'Create Branch') }}
-            </button>
+            </app-action-button>
           </div>
         </form>
       </div>
@@ -441,12 +441,12 @@
           This will remove <strong>{{ target.branchName }}</strong> ({{ target.companyName }}) from the branch directory.
         </p>
         <div class="confirm-actions">
-          <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="cancelDelete()">
+          <app-action-button variant="secondary" [fullWidth]="false" [disabled]="saving()" (pressed)="cancelDelete()">
             Cancel
-          </button>
-          <button type="button" class="danger-pill-btn" [disabled]="saving()" (click)="confirmDelete()">
+          </app-action-button>
+          <app-action-button variant="danger" [fullWidth]="false" [disabled]="saving()" [loading]="saving()" (pressed)="confirmDelete()">
             {{ saving() ? 'Deleting...' : 'Delete Branch' }}
-          </button>
+          </app-action-button>
         </div>
       </div>
     </div>

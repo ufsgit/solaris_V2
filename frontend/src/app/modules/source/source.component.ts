@@ -9,6 +9,11 @@ import { SourceModalComponent } from './source-modal/source-modal.component';
 import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
 import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../shared/components/dropdown/dropdown.component';
 
 @Component({
   selector: 'app-source',
@@ -21,12 +26,37 @@ import { DataTableComponent, TableColumn } from '../../shared/components/data-ta
     DebouncedSearchComponent,
     ConfirmModalComponent,
     DataTableComponent,
+    DropdownComponent,
+    ActionButtonComponent,
   ],
   templateUrl: './source.component.html',
   styleUrl: './source.component.scss',
 })
 export class SourceComponent implements OnInit {
   private readonly sourceService = inject(SourceService);
+
+  readonly statusOptions: SingleDropdownOption[] = [
+    { id: 0, label: 'All Status' },
+    { id: 1, label: 'Active' },
+    { id: 2, label: 'Inactive' },
+  ];
+
+  private readonly statusIdMap: Record<number, 'all' | 'active' | 'inactive'> = {
+    0: 'all',
+    1: 'active',
+    2: 'inactive',
+  };
+
+  get selectedStatusItems(): SingleDropdownOption[] {
+    const current = this.statusFilter();
+    const id = current === 'active' ? 1 : current === 'inactive' ? 2 : 0;
+    return this.statusOptions.filter((o) => o.id === id);
+  }
+
+  onStatusDropdownChange(items: SingleDropdownOption[]): void {
+    const id = items[0]?.id ?? 0;
+    this.onStatusChange(this.statusIdMap[id] ?? 'all');
+  }
 
   readonly sources = signal<LeadSource[]>([]);
   readonly loading = signal(false);

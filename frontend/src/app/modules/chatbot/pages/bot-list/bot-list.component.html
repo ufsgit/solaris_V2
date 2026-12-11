@@ -78,15 +78,15 @@
     </div>
 
     <div class="cb-toolbar-right">
-      <button type="button" class="cb-btn cb-btn-ghost" (click)="loadBots()" [disabled]="loading()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <app-action-button variant="outline" [fullWidth]="false" (pressed)="loadBots()" [disabled]="loading()" [loading]="loading()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 15A8 8 0 0 0 19.5 14M18.4 9A8 8 0 0 0 4.5 10" />
         </svg>
         Refresh
-      </button>
-      <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
+      </app-action-button>
+      <app-action-button variant="primary" [fullWidth]="false" (pressed)="openCreateModal()">
         + Add Chatbot
-      </button>
+      </app-action-button>
     </div>
   </div>
 
@@ -266,10 +266,10 @@
           </div>
 
           <div class="cb-modal-foot">
-            <button type="button" class="cb-btn cb-btn-ghost" (click)="closeFormModal()">Cancel</button>
-            <button type="submit" class="cb-btn cb-btn-primary" [disabled]="saving()">
+            <app-action-button variant="secondary" [fullWidth]="false" (pressed)="closeFormModal()">Cancel</app-action-button>
+            <app-action-button type="submit" variant="primary" [fullWidth]="false" [disabled]="saving()" [loading]="saving()">
               {{ saving() ? 'Saving...' : editingBotId() ? 'Save Changes' : 'Create Bot' }}
-            </button>
+            </app-action-button>
           </div>
         </form>
       </div>
@@ -421,10 +421,10 @@
           Are you sure you want to delete <strong>{{ target.name }}</strong>? Active sessions for this bot will be cleared.
         </p>
         <div class="cb-modal-foot">
-          <button type="button" class="cb-btn cb-btn-ghost" (click)="cancelDelete()">Cancel</button>
-          <button type="button" class="cb-btn cb-btn-danger" (click)="executeDelete()" [disabled]="deleting()">
+          <app-action-button variant="secondary" [fullWidth]="false" (pressed)="cancelDelete()">Cancel</app-action-button>
+          <app-action-button variant="danger" [fullWidth]="false" (pressed)="executeDelete()" [disabled]="deleting()" [loading]="deleting()">
             {{ deleting() ? 'Deleting...' : 'Delete' }}
-          </button>
+          </app-action-button>
         </div>
       </div>
     </div>

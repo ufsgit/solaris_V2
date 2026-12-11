@@ -5,6 +5,8 @@ import {
   DropdownOption,
   SingleDropdownOption,
 } from '../../shared/components/dropdown/dropdown.component';
+import { DataTableComponent } from '../../shared/components/data-table/data-table.component';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -31,7 +33,7 @@ interface StatusFormModel {
 @Component({
   selector: 'app-status',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent, DataTableComponent, ActionButtonComponent],
   templateUrl: './status.component.html',
   styleUrl: './status.component.scss',
 })
@@ -128,21 +130,49 @@ export class StatusComponent implements OnInit {
     });
   }
 
+  readonly page = signal(1);
+  readonly pageSize = signal(10);
+  readonly total = signal(0);
+
   loadStatuses(): void {
     this.loading.set(true);
+    const viewIn = this.selectedViewInId();
+    const statusType = this.selectedStatusTypeId();
     this.statusService
-      .getStatuses()
+      .getStatuses({
+        search: this.searchQuery(),
+        viewInId: viewIn === 'All' ? null : viewIn,
+        statusTypeId: statusType === 'All' ? null : statusType,
+        page: this.page(),
+        limit: this.pageSize(),
+      })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (res) => {
           if (res.success) {
-            this.statuses.set(res.data || []);
+            const payload = res.data as unknown;
+            if (Array.isArray(payload)) {
+              this.statuses.set(payload);
+              this.total.set(payload.length);
+            } else if (payload && typeof payload === 'object' && 'items' in payload) {
+              const paged = payload as { items: StatusItem[]; total?: number };
+              this.statuses.set(paged.items || []);
+              this.total.set(paged.total ?? paged.items?.length ?? 0);
+            } else {
+              this.statuses.set([]);
+              this.total.set(0);
+            }
           }
         },
         error: () => {
           this.alertService.error('Error', 'Failed to load statuses.');
         },
       });
+  }
+
+  onPageChange(nextPage: number): void {
+    this.page.set(nextPage);
+    this.loadStatuses();
   }
 
   openAddModal(): void {

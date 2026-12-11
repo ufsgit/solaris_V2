@@ -5,12 +5,19 @@
       <p class="cb-hint">Embed a floating chat launcher on any external site linked directly to a Website chatbot.</p>
     </div>
     <div class="cb-toolbar-right">
-      <button type="button" class="cb-btn cb-btn-ghost" (click)="loadAll()" [disabled]="loading()">
-        Refresh
-      </button>
-      <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
-        + Create Widget
-      </button>
+      <app-action-button
+        variant="secondary"
+        label="Refresh"
+        [disabled]="loading()"
+        [fullWidth]="false"
+        (pressed)="loadAll()"
+      ></app-action-button>
+      <app-action-button
+        variant="primary"
+        label="+ Create Widget"
+        [fullWidth]="false"
+        (pressed)="openCreateModal()"
+      ></app-action-button>
     </div>
   </div>
 
@@ -45,9 +52,12 @@
         <p>
           Create a branded chat widget to generate a single copyable <code>&lt;script&gt;</code> embed snippet for your website.
         </p>
-        <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
-          + Create First Widget
-        </button>
+        <app-action-button
+          variant="primary"
+          label="+ Create First Widget"
+          [fullWidth]="false"
+          (pressed)="openCreateModal()"
+        ></app-action-button>
       </div>
     </div>
   } @else {
@@ -93,12 +103,20 @@
             </div>
 
             <div class="cb-row-actions">
-              <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="openEditModal(w)">
-                Edit
-              </button>
-              <button type="button" class="cb-btn cb-btn-sm cb-btn-danger" (click)="deleteWidget(w)">
-                Delete
-              </button>
+              <app-action-button
+                variant="secondary"
+                size="sm"
+                label="Edit"
+                [fullWidth]="false"
+                (pressed)="openEditModal(w)"
+              ></app-action-button>
+              <app-action-button
+                variant="danger"
+                size="sm"
+                label="Delete"
+                [fullWidth]="false"
+                (pressed)="deleteWidget(w)"
+              ></app-action-button>
             </div>
           </article>
         }
@@ -185,10 +203,20 @@
             </label>
 
             <div class="cb-modal-foot">
-              <button type="button" class="cb-btn cb-btn-ghost" (click)="closeModal()">Cancel</button>
-              <button type="submit" class="cb-btn cb-btn-primary" [disabled]="saving()">
-                {{ saving() ? 'Saving...' : 'Save Widget' }}
-              </button>
+              <app-action-button
+                variant="secondary"
+                label="Cancel"
+                [fullWidth]="false"
+                (pressed)="closeModal()"
+              ></app-action-button>
+              <app-action-button
+                type="submit"
+                variant="primary"
+                label="Save Widget"
+                loadingText="Saving..."
+                [loading]="saving()"
+                [fullWidth]="false"
+              ></app-action-button>
             </div>
           </form>
 

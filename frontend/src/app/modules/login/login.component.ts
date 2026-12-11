@@ -7,12 +7,13 @@ import { BRANDING } from '../../../../centralized/branding.config';
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import { TransitionService } from '../../services/transition.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, ThemeToggleComponent],
+  imports: [CommonModule, FormsModule, ThemeToggleComponent, ActionButtonComponent],
   template: `
     <main class="auth-page">
       <div style="position: fixed; top: 18px; right: 22px; z-index: 50;">
@@ -54,9 +55,16 @@ import { TransitionService } from '../../services/transition.service';
               </svg>
             </div>
 
-            <button type="submit" #loginBtn class="submit-btn" [disabled]="loading()">
-              {{ loading() ? 'Logging in...' : 'Login' }}
-            </button>
+            <app-action-button
+              type="submit"
+              #loginBtn
+              label="Login"
+              loadingText="Logging in..."
+              [loading]="loading()"
+              variant="primary"
+              [fullWidth]="true"
+              [disabled]="loading()"
+            ></app-action-button>
 
             
             
@@ -84,9 +92,16 @@ import { TransitionService } from '../../services/transition.service';
               </svg>
             </div>
 
-            <button type="submit" #loginBtn class="submit-btn" [disabled]="loading()">
-              {{ loading() ? 'Verifying...' : 'Continue' }}
-            </button>
+            <app-action-button
+              type="submit"
+              #loginBtn
+              label="Continue"
+              loadingText="Verifying..."
+              [loading]="loading()"
+              variant="primary"
+              [fullWidth]="true"
+              [disabled]="loading()"
+            ></app-action-button>
           </form>
         </div>
 
@@ -449,7 +464,7 @@ export class LoginComponent implements OnInit {
     return source.slice(0, 2).toUpperCase();
   }
 
-  @ViewChild('loginBtn') private loginBtnRef?: ElementRef<HTMLButtonElement>;
+  @ViewChild('loginBtn', { read: ElementRef }) private loginBtnRef?: ElementRef<HTMLElement>;
 
   username = '';
   password = '';
@@ -532,7 +547,7 @@ export class LoginComponent implements OnInit {
       .subscribe({
         next: (res) => {
           void this.alertService.success(res?.message || 'Login successful.');
-          const rect = this.loginBtnRef?.nativeElement.getBoundingClientRect();
+          const rect = this.loginBtnRef?.nativeElement?.getBoundingClientRect();
           const origin = rect
             ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
             : undefined;

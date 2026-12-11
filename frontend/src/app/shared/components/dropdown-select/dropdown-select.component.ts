@@ -122,16 +122,23 @@ interface DropdownApiResponse {
         width: 100%;
       }
       .ds-trigger {
-        min-height: 40px;
-        padding: 6px 12px;
-        border: 1px solid var(--color-border, #dbe2ea);
-        border-radius: 10px;
-        background: var(--color-surface, #ffffff);
+        min-height: 34px;
+        padding: 4px 12px;
+        border: 1px solid rgba(203, 213, 225, 0.85);
+        border-radius: 999px;
+        background: rgba(226, 232, 240, 0.55);
+        backdrop-filter: blur(16px) saturate(180%);
+        -webkit-backdrop-filter: blur(16px) saturate(180%);
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.8),
+          0 4px 16px rgba(15, 23, 42, 0.06);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
         cursor: pointer;
+        font-size: 0.8125rem;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
       }
       .ds-chips {
         display: flex;

@@ -8,9 +8,12 @@
           WhatsApp, Facebook, and Instagram require a public <strong>HTTPS</strong> callback URL (use ngrok or Cloudflare Tunnel in local dev) configured in your Meta Developer App.
         </p>
       </div>
-      <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
-        + Connect Channel Account
-      </button>
+      <app-action-button
+        variant="primary"
+        label="+ Connect Channel Account"
+        [fullWidth]="false"
+        (pressed)="openCreateModal()"
+      ></app-action-button>
     </div>
 
     <div class="cb-webhook-grid">
@@ -39,9 +42,14 @@
         <h3>Connected Social Accounts</h3>
         <p class="cb-hint">All access tokens are encrypted at rest with AES-256-GCM.</p>
       </div>
-      <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="loadAccounts()" [disabled]="loading()">
-        Refresh
-      </button>
+      <app-action-button
+        variant="secondary"
+        size="sm"
+        label="Refresh"
+        [disabled]="loading()"
+        [fullWidth]="false"
+        (pressed)="loadAccounts()"
+      ></app-action-button>
     </div>
 
     @if (loading()) {
@@ -59,9 +67,12 @@
         </div>
         <h3>No Meta channels connected</h3>
         <p>Connect your WhatsApp Business Cloud API, Facebook Page, or Instagram account to receive and reply to live messages.</p>
-        <button type="button" class="cb-btn cb-btn-primary" (click)="openCreateModal()">
-          + Connect First Channel
-        </button>
+        <app-action-button
+          variant="primary"
+          label="+ Connect First Channel"
+          [fullWidth]="false"
+          (pressed)="openCreateModal()"
+        ></app-action-button>
       </div>
     } @else {
       <div class="cb-table-wrap">
@@ -114,12 +125,20 @@
                 </td>
                 <td class="text-right">
                   <div class="cb-row-actions">
-                    <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="openEditModal(acc)">
-                      Edit
-                    </button>
-                    <button type="button" class="cb-btn cb-btn-sm cb-btn-danger" (click)="deleteAccount(acc)">
-                      Delete
-                    </button>
+                    <app-action-button
+                      variant="secondary"
+                      size="sm"
+                      label="Edit"
+                      [fullWidth]="false"
+                      (pressed)="openEditModal(acc)"
+                    ></app-action-button>
+                    <app-action-button
+                      variant="danger"
+                      size="sm"
+                      label="Delete"
+                      [fullWidth]="false"
+                      (pressed)="deleteAccount(acc)"
+                    ></app-action-button>
                   </div>
                 </td>
               </tr>
@@ -241,10 +260,20 @@
           </label>
 
           <div class="cb-modal-foot">
-            <button type="button" class="cb-btn cb-btn-ghost" (click)="closeModal()">Cancel</button>
-            <button type="submit" class="cb-btn cb-btn-primary" [disabled]="saving()">
-              {{ saving() ? 'Saving...' : 'Save Account' }}
-            </button>
+            <app-action-button
+              variant="secondary"
+              label="Cancel"
+              [fullWidth]="false"
+              (pressed)="closeModal()"
+            ></app-action-button>
+            <app-action-button
+              type="submit"
+              variant="primary"
+              label="Save Account"
+              loadingText="Saving..."
+              [loading]="saving()"
+              [fullWidth]="false"
+            ></app-action-button>
           </div>
         </form>
       </div>

@@ -7,9 +7,14 @@ import { Campaign } from '../../models/campaign.model';
 import { AlertService } from '../../services/alert.service';
 import { ApiService } from '../../services/api.service';
 import { CampaignService } from '../../services/campaign.service';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
 import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../shared/components/dropdown/dropdown.component';
 import { CampaignMappingModalComponent } from './modal/campaign-mapping-modal.component';
 
 interface CampaignMappingRow {
@@ -29,10 +34,12 @@ interface CampaignMappingRow {
   imports: [
     CommonModule,
     FormsModule,
+    ActionButtonComponent,
     AppNavbarComponent,
     DataTableComponent,
     DebouncedSearchComponent,
     ConfirmModalComponent,
+    DropdownComponent,
     CampaignMappingModalComponent,
   ],
   template: `
@@ -41,9 +48,12 @@ interface CampaignMappingRow {
       <main class="ccf-shell">
         <header class="ccf-header">
           <h1>Campaign Custom Fields Mapping</h1>
-          <button type="button" class="btn-primary" (click)="openAddModal()">
-            + Assign Field
-          </button>
+          <app-action-button
+            variant="primary"
+            label="+ Assign Field"
+            [fullWidth]="false"
+            (pressed)="openAddModal()"
+          ></app-action-button>
         </header>
 
         @if (errorMessage()) {
@@ -59,15 +69,12 @@ interface CampaignMappingRow {
           >
             <div table-toolbar class="ccf-form">
               <div class="ccf-field">
-                <select
-                  [ngModel]="filterCampaignId()"
-                  (ngModelChange)="onFilterCampaign($event)"
-                >
-                  <option [ngValue]="null">Filter by Campaign...</option>
-                  @for (c of allCampaigns(); track c.campaignId) {
-                    <option [ngValue]="c.campaignId">{{ c.campaignName }}</option>
-                  }
-                </select>
+                <app-dropdown
+                  [staticOptions]="campaignFilterOptions"
+                  placeholder="Filter by Campaign..."
+                  [selectedItems]="selectedCampaignFilterItems"
+                  (selectionChange)="onCampaignFilterDropdownChange($event)"
+                />
               </div>
               <app-debounced-search
                 placeholder="Search section name..."
@@ -76,12 +83,24 @@ interface CampaignMappingRow {
                 (searchChange)="onSectionSearch($event)"
               />
               @if (filterCampaignId()) {
-                <button type="button" (click)="onFilterCampaign(null)">Clear Filter</button>
+                <app-action-button
+                  variant="secondary"
+                  size="sm"
+                  label="Clear Filter"
+                  [fullWidth]="false"
+                  (pressed)="onFilterCampaign(null)"
+                ></app-action-button>
               }
             </div>
 
             <ng-template #actions let-row>
-              <button type="button" (click)="deletingRow.set(row)">Delete</button>
+              <app-action-button
+                variant="danger"
+                size="sm"
+                label="Delete"
+                [fullWidth]="false"
+                (pressed)="deletingRow.set(row)"
+              ></app-action-button>
             </ng-template>
           </app-data-table>
         </section>
@@ -181,6 +200,18 @@ interface CampaignMappingRow {
   ],
 })
 export class CampaignCustomFieldsComponent implements OnInit {
+  get campaignFilterOptions(): SingleDropdownOption[] {
+    return this.allCampaigns().map((c) => ({ id: c.campaignId, label: c.campaignName }));
+  }
+
+  get selectedCampaignFilterItems(): SingleDropdownOption[] {
+    const id = this.filterCampaignId();
+    return id ? this.campaignFilterOptions.filter((o) => o.id === id) : [];
+  }
+
+  onCampaignFilterDropdownChange(items: SingleDropdownOption[]): void {
+    this.onFilterCampaign(items.length ? Number(items[0].id) : null);
+  }
   private readonly api = inject(ApiService);
   private readonly campaignService = inject(CampaignService);
   private readonly alert = inject(AlertService);

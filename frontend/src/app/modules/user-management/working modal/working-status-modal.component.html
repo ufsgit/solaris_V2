@@ -42,22 +42,22 @@
       </div>
 
       <div class="ws-modal-footer">
-        <button
-          type="button"
-          class="secondary-pill-btn"
+        <app-action-button
+          variant="secondary"
+          [fullWidth]="false"
           [disabled]="saving"
-          (click)="onBackdropClick()"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          class="primary-pill-btn"
-          [disabled]="saving || !selectedStatusId || selectedStatusId === user.workStatusId"
-          (click)="onSave()"
-        >
-          {{ saving ? 'Updating...' : 'Update Status' }}
-        </button>
+          label="Cancel"
+          (pressed)="onBackdropClick()"
+        ></app-action-button>
+        <app-action-button
+          variant="primary"
+          [fullWidth]="false"
+          [loading]="saving"
+          loadingText="Updating..."
+          [disabled]="!selectedStatusId || selectedStatusId === user.workStatusId"
+          label="Update Status"
+          (pressed)="onSave()"
+        ></app-action-button>
       </div>
     </div>
   </div>

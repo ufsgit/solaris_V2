@@ -10,11 +10,12 @@ import {
   DropdownComponent,
   SingleDropdownOption,
 } from '../../../../shared/components/dropdown/dropdown.component';
+import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-field-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, ActionButtonComponent],
   template: `
     @if (open) {
       <div class="cf-modal-backdrop" (click)="close.emit()">
@@ -67,7 +68,13 @@ import {
                     placeholder="Enter option and click Add"
                     (keydown.enter)="$event.preventDefault(); addOption()"
                   />
-                  <button type="button" class="btn-primary" (click)="addOption()">+ Add</button>
+                  <app-action-button
+                    variant="primary"
+                    size="sm"
+                    [fullWidth]="false"
+                    label="+ Add"
+                    (pressed)="addOption()"
+                  ></app-action-button>
                 </div>
 
                 @if (optionsList.length > 0) {
@@ -136,10 +143,19 @@ import {
             </div>
 
             <div class="cf-modal-actions">
-              <button type="button" (click)="close.emit()">Cancel</button>
-              <button type="submit" class="btn-primary" [disabled]="saving">
-                {{ field ? 'Update' : 'Save' }}
-              </button>
+              <app-action-button
+                variant="secondary"
+                [fullWidth]="false"
+                label="Cancel"
+                (pressed)="close.emit()"
+              ></app-action-button>
+              <app-action-button
+                type="submit"
+                variant="primary"
+                [fullWidth]="false"
+                [disabled]="saving"
+                [label]="field ? 'Update' : 'Save'"
+              ></app-action-button>
             </div>
           </form>
         </div>

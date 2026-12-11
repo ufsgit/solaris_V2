@@ -9,6 +9,7 @@ import { CustomFieldsService } from '../../../services/custom-fields.service';
 import { SectionModalComponent } from './section-modal/section-modal.component';
 import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { DataTableComponent, TableColumn } from '../../../shared/components/data-table/data-table.component';
 
 @Component({
@@ -22,6 +23,7 @@ import { DataTableComponent, TableColumn } from '../../../shared/components/data
     DebouncedSearchComponent,
     ConfirmModalComponent,
     DataTableComponent,
+    ActionButtonComponent,
   ],
   templateUrl: './custom-fields.component.html',
   styleUrl: './custom-fields.component.scss',

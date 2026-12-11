@@ -5,11 +5,12 @@ import {
   DropdownComponent,
   SingleDropdownOption,
 } from '../../../shared/components/dropdown/dropdown.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-working-status-modal',
   standalone: true,
-  imports: [CommonModule, DropdownComponent],
+  imports: [CommonModule, DropdownComponent, ActionButtonComponent],
   templateUrl: './working-status-modal.component.html',
   styleUrl: './working-status-modal.component.scss',
 })

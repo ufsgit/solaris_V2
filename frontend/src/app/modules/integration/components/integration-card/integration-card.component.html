@@ -78,31 +78,34 @@
 
     <div class="int-footer-actions">
       @if (summary.status === 'connected') {
-        <button
-          type="button"
-          class="int-ghost-btn"
+        <app-action-button
+          variant="outline"
+          size="sm"
+          [fullWidth]="false"
           title="Test connection"
-          (click)="testConnection.emit()"
+          (pressed)="testConnection.emit()"
         >
           Test
-        </button>
-        <button
-          type="button"
-          class="int-ghost-btn danger"
+        </app-action-button>
+        <app-action-button
+          variant="danger"
+          size="sm"
+          [fullWidth]="false"
           title="Disconnect channel"
-          (click)="disconnect.emit()"
+          (pressed)="disconnect.emit()"
         >
           Disconnect
-        </button>
+        </app-action-button>
       }
 
-      <button
-        type="button"
-        class="primary-pill-btn int-primary-btn"
-        (click)="configure.emit()"
+      <app-action-button
+        variant="primary"
+        size="sm"
+        [fullWidth]="false"
+        (pressed)="configure.emit()"
       >
         {{ summary.status === 'connected' ? 'Configure' : 'Connect' }}
-      </button>
+      </app-action-button>
     </div>
   </div>
 </article>

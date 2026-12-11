@@ -11,19 +11,6 @@
       </div>
 
       <div class="hero-actions">
-        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-          </svg>
-          <span>Add Department</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Main Directory Card -->
-    <section class="directory-card">
-      <!-- Toolbar & Search -->
-      <div class="toolbar-top">
         <div class="filter-controls">
           <div class="search-field">
             <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -46,8 +33,18 @@
             }
           </div>
         </div>
-      </div>
 
+        <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="16" height="16">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          <span>Add Department</span>
+        </app-action-button>
+      </div>
+    </section>
+
+    <!-- Main Directory Card -->
+    <section class="directory-card">
       <!-- Departments Data Table -->
       <app-data-table
         [loading]="loading()"
@@ -90,9 +87,9 @@
                     @if (departments().length === 0) {
                       <h3>No departments found</h3>
                       <p>No department records loaded yet. Click below to add a new department.</p>
-                      <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+                      <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
                         Add Department
-                      </button>
+                      </app-action-button>
                     } @else {
                       <h3>No matching departments</h3>
                       <p>Try adjusting your search query.</p>
@@ -175,22 +172,23 @@
           </p>
         </div>
         <div class="modal-footer">
-          <button
-            type="button"
-            class="secondary-pill-btn"
-            (click)="cancelDelete()"
+          <app-action-button
+            variant="secondary"
+            [fullWidth]="false"
+            (pressed)="cancelDelete()"
             [disabled]="saving()"
           >
             Cancel
-          </button>
-          <button
-            type="button"
-            class="danger-pill-btn"
-            (click)="deleteConfirmed()"
+          </app-action-button>
+          <app-action-button
+            variant="danger"
+            [fullWidth]="false"
+            (pressed)="deleteConfirmed()"
             [disabled]="saving()"
+            [loading]="saving()"
           >
             {{ saving() ? 'Deleting...' : 'Delete' }}
-          </button>
+          </app-action-button>
         </div>
       </div>
     </div>

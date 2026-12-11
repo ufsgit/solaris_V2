@@ -4,10 +4,10 @@
   <main class="cf-shell">
     <header class="cf-header">
       <div class="cf-title-row">
-        <button type="button" (click)="goBack()">← Back to Sections</button>
+        <app-action-button variant="outline" [fullWidth]="false" (pressed)="goBack()">← Back to Sections</app-action-button>
         <h1>Custom Fields{{ sectionName() ? ' — ' + sectionName() : '' }}</h1>
       </div>
-      <button type="button" class="btn-primary" (click)="openAddModal()">+ Add Field</button>
+      <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">+ Add Field</app-action-button>
     </header>
 
     @if (errorMessage()) {

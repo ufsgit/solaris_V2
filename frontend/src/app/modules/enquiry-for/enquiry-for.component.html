@@ -33,12 +33,11 @@
           }
         </div>
 
-        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+        <app-action-button label="Add Enquiry For" variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
           </svg>
-          <span>Add Enquiry For</span>
-        </button>
+        </app-action-button>
       </div>
     </section>
 
@@ -172,16 +171,16 @@
           }
 
           <div class="modal-actions">
-            <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="closeModal()">
-              Cancel
-            </button>
-            <button type="submit" class="primary-pill-btn" [disabled]="saving()">
-              {{
-                saving()
-                  ? (editingItemId() === null ? 'Adding...' : 'Saving...')
-                  : (editingItemId() === null ? 'Add Enquiry For' : 'Save Changes')
-              }}
-            </button>
+            <app-action-button label="Cancel" variant="secondary" [fullWidth]="false" [disabled]="saving()" (pressed)="closeModal()"></app-action-button>
+            <app-action-button
+              type="submit"
+              [label]="editingItemId() === null ? 'Add Enquiry For' : 'Save Changes'"
+              [loadingText]="editingItemId() === null ? 'Adding...' : 'Saving...'"
+              [loading]="saving()"
+              variant="primary"
+              [fullWidth]="false"
+              [disabled]="saving()"
+            ></app-action-button>
           </div>
         </form>
       </section>
@@ -204,12 +203,8 @@
           <p class="field-error" role="alert">{{ deleteError() }}</p>
         }
         <div class="confirm-actions">
-          <button type="button" class="secondary-pill-btn" [disabled]="saving()" (click)="cancelDelete()">
-            Cancel
-          </button>
-          <button type="button" class="danger-pill-btn" [disabled]="saving()" (click)="confirmDelete()">
-            {{ saving() ? 'Deleting...' : 'Delete' }}
-          </button>
+          <app-action-button label="Cancel" variant="secondary" [fullWidth]="false" [disabled]="saving()" (pressed)="cancelDelete()"></app-action-button>
+          <app-action-button label="Delete" loadingText="Deleting..." [loading]="saving()" variant="danger" [fullWidth]="false" [disabled]="saving()" (pressed)="confirmDelete()"></app-action-button>
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
 import { ApiService } from '../../services/api.service';
 import { AlertService } from '../../services/alert.service';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 import { DataTableComponent, TableColumn } from '../../shared/components/data-table/data-table.component';
 import { DebouncedSearchComponent } from '../../shared/components/debounced-search/debounced-search.component';
@@ -31,6 +32,7 @@ interface EfMappingRow {
   imports: [
     CommonModule,
     FormsModule,
+    ActionButtonComponent,
     AppNavbarComponent,
     DropdownSelectComponent,
     DataTableComponent,
@@ -44,9 +46,38 @@ interface EfMappingRow {
       <main class="efcf-shell">
         <header class="efcf-header">
           <h1>Enquiry Custom Fields Mapping</h1>
-          <button type="button" class="btn-primary" (click)="openAddModal()">
-            + Assign Field
-          </button>
+          <div class="efcf-header-actions">
+            <app-debounced-search
+              placeholder="Search section name..."
+              [debounceMs]="300"
+              [value]="sectionSearch()"
+              (searchChange)="onSectionSearch($event)"
+            />
+            <div class="efcf-field">
+              <app-dropdown-select
+                type="enquiry_for"
+                [multiSelect]="false"
+                placeholder="Filter by Enquiry For..."
+                [selectedItems]="filterEf"
+                (selectionChange)="onFilterEf($event)"
+              />
+            </div>
+            @if (filterEf.length > 0) {
+              <app-action-button
+                variant="secondary"
+                size="sm"
+                label="Clear Filter"
+                [fullWidth]="false"
+                (pressed)="onFilterEf([])"
+              ></app-action-button>
+            }
+            <app-action-button
+              variant="primary"
+              label="+ Assign Field"
+              [fullWidth]="false"
+              (pressed)="openAddModal()"
+            ></app-action-button>
+          </div>
         </header>
 
         @if (errorMessage()) {
@@ -60,31 +91,14 @@ interface EfMappingRow {
             [loading]="loading()"
             emptyText="No mappings found."
           >
-            <div table-toolbar class="efcf-form">
-              <div class="efcf-field">
-                <app-dropdown-select
-                  type="enquiry_for"
-                  [multiSelect]="false"
-                  placeholder="Filter by Enquiry For..."
-                  [selectedItems]="filterEf"
-                  (selectionChange)="onFilterEf($event)"
-                />
-              </div>
-              <app-debounced-search
-                placeholder="Search section name..."
-                [debounceMs]="300"
-                [value]="sectionSearch()"
-                (searchChange)="onSectionSearch($event)"
-              />
-              @if (filterEf.length > 0) {
-                <button type="button" (click)="onFilterEf([])">Clear Filter</button>
-              }
-            </div>
-
             <ng-template #actions let-row>
-              <button type="button" class="efcf-delete-btn" (click)="deletingRow.set(row)">
-                Delete
-              </button>
+              <app-action-button
+                variant="danger"
+                size="sm"
+                label="Delete"
+                [fullWidth]="false"
+                (pressed)="deletingRow.set(row)"
+              ></app-action-button>
             </ng-template>
           </app-data-table>
 
@@ -145,7 +159,7 @@ interface EfMappingRow {
       }
       .efcf-shell {
         width: 100%;
-        padding: 16px 16px 32px;
+        padding: 12px 16px 12px;
       }
       .efcf-header {
         display: flex;
@@ -167,20 +181,19 @@ interface EfMappingRow {
         color: #991b1b;
       }
       .efcf-card {
-        background: var(--surface-card, #ffffff);
-        border: 1px solid var(--border-subtle, #e2e8f0);
-        border-radius: 14px;
-        padding: 16px;
+        background: transparent;
+        border: none;
+        padding: 0;
       }
-      .efcf-form {
+      .efcf-header-actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 12px;
-        margin-bottom: 14px;
+        justify-content: flex-end;
+        gap: 10px;
       }
       .efcf-field {
-        min-width: 260px;
+        min-width: 220px;
       }
       button {
         padding: 7px 12px;

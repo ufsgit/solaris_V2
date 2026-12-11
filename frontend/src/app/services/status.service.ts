@@ -22,6 +22,8 @@ export class StatusService {
     viewInId?: number | null;
     statusTypeId?: number | null;
     isActive?: boolean | null;
+    page?: number;
+    limit?: number;
   }): Observable<ApiResponse<StatusItem[]>> {
     const query: Record<string, string | number | boolean> = {};
     if (params?.search?.trim()) query['search'] = params.search.trim();
@@ -30,6 +32,8 @@ export class StatusService {
     if (params?.isActive !== null && params?.isActive !== undefined) {
       query['isActive'] = params.isActive;
     }
+    if (params?.page) query['page'] = params.page;
+    if (params?.limit) query['limit'] = params.limit;
     return this.api.get<ApiResponse<StatusItem[]>>('/web/status', query);
   }
 

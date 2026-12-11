@@ -24,11 +24,12 @@ import {
 import { AlertService } from '../../../services/alert.service';
 import { DepartmentService } from '../../../services/department.service';
 import { LoaderComponent } from '../../../shared/components/loader/loader.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-department-custom-fields',
   standalone: true,
-  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent],
+  imports: [CommonModule, FormsModule, LoaderComponent, AppNavbarComponent, ActionButtonComponent],
   templateUrl: './department-custom-fields.component.html',
 })
 export class DepartmentCustomFieldsComponent implements OnInit, OnChanges {

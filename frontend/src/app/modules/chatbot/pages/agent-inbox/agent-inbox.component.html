@@ -266,13 +266,15 @@
             placeholder="Type your reply to the customer..."
             [disabled]="sending() || (isWindowExpired() && !replyAsTemplate)"
           />
-          <button
+          <app-action-button
             type="submit"
-            class="cb-btn cb-btn-primary"
+            variant="primary"
+            [fullWidth]="false"
             [disabled]="sending() || (isWindowExpired() && !replyAsTemplate)"
+            [loading]="sending()"
           >
             {{ sending() ? 'Sending...' : 'Send' }}
-          </button>
+          </app-action-button>
         </div>
       </form>
       }
@@ -323,7 +325,7 @@
               placeholder="Add tag..."
               (keydown.enter)="$event.preventDefault(); addTag()"
             />
-            <button type="button" class="cb-btn cb-btn-xs cb-btn-ghost" (click)="addTag()">Add</button>
+            <app-action-button variant="outline" size="sm" [fullWidth]="false" (pressed)="addTag()">Add</app-action-button>
           </div>
         </div>
 
@@ -332,9 +334,9 @@
           <span>Opted in ({{ contact.optInSource }})</span>
         </label>
 
-        <button type="submit" class="cb-btn cb-btn-primary cb-btn-sm" [disabled]="savingContact()">
+        <app-action-button type="submit" variant="primary" size="sm" [fullWidth]="false" [disabled]="savingContact()" [loading]="savingContact()">
           {{ savingContact() ? 'Saving...' : 'Save Contact' }}
-        </button>
+        </app-action-button>
       </form>
 
       <div class="cb-crm-box">
@@ -343,14 +345,16 @@
           <div class="cb-badge cb-badge-success">Linked to Lead #{{ contact.leadId }}</div>
         } @else {
           <p class="cb-hint">Convert this chat contact into a tracked Solaris V2 CRM lead.</p>
-          <button
-            type="button"
-            class="cb-btn cb-btn-sm cb-btn-ghost"
-            (click)="createCrmLead()"
+          <app-action-button
+            variant="outline"
+            size="sm"
+            [fullWidth]="false"
+            (pressed)="createCrmLead()"
             [disabled]="convertingLead()"
+            [loading]="convertingLead()"
           >
             {{ convertingLead() ? 'Creating Lead...' : '+ Create CRM Lead' }}
-          </button>
+          </app-action-button>
         }
       </div>
     } @else {

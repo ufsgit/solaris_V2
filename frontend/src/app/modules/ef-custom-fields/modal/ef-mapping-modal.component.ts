@@ -9,11 +9,12 @@ import {
   DropdownOption,
   DropdownSelectComponent,
 } from '../../../shared/components/dropdown-select/dropdown-select.component';
+import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 
 @Component({
   selector: 'app-ef-mapping-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownSelectComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, DropdownSelectComponent, DropdownComponent, ActionButtonComponent],
   template: `
     @if (open) {
       <div class="efcf-modal-backdrop" (click)="close.emit()">
@@ -46,14 +47,19 @@ import {
             </div>
 
             <div class="efcf-modal-actions">
-              <button type="button" (click)="close.emit()">Cancel</button>
-              <button
+              <app-action-button
+                variant="secondary"
+                [fullWidth]="false"
+                label="Cancel"
+                (pressed)="close.emit()"
+              ></app-action-button>
+              <app-action-button
                 type="submit"
-                class="btn-primary"
+                variant="primary"
+                [fullWidth]="false"
                 [disabled]="saving || !selectedEf.length || !selectedFieldId"
-              >
-                {{ mapping ? 'Update' : 'Assign' }}
-              </button>
+                [label]="mapping ? 'Update' : 'Assign'"
+              ></app-action-button>
             </div>
           </form>
         </div>

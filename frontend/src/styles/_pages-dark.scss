@@ -4,6 +4,60 @@
    ============================================================================ */
 
 [data-theme='dark'] {
+  /* ---------------- Global Luxury Black Inputs, Selects & Modals ---------------- */
+  color-scheme: dark;
+
+  input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='range']),
+  select,
+  textarea {
+    background-color: var(--color-surface-subtle);
+    border-color: var(--color-input-border);
+    color: var(--color-text);
+
+    &::placeholder {
+      color: var(--color-text-faint);
+    }
+
+    &:focus {
+      border-color: var(--color-primary);
+      outline: none;
+    }
+  }
+
+  select option {
+    background-color: #121212;
+    color: var(--color-text);
+  }
+
+  .overlay-backdrop,
+  .dept-modal-backdrop,
+  .modal-backdrop,
+  .modal-overlay,
+  .um-modal-backdrop {
+    background: rgba(0, 0, 0, 0.82) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .dept-name-cell {
+    color: var(--color-text) !important;
+  }
+
+  .dept-desc-cell,
+  .dm-empty-cell {
+    color: var(--color-text-muted) !important;
+  }
+
+  .dept-modal,
+  .modal-card,
+  .modal-content,
+  .um-modal {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+
   /* ---------------- Lead List ---------------- */
   app-lead-list {
     .page-shell {
