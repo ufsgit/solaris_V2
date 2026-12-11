@@ -1,0 +1,51 @@
+const processFlowService = require('../../shared/process-flow/process-flow.service');
+
+async function getProcessFlows(req, res) {
+  try {
+    const search = typeof req.query?.search === 'string' ? req.query.search : '';
+    const sourceId = req.query?.sourceId ? Number(req.query.sourceId) : null;
+    const enquiryForId = req.query?.enquiryForId ? Number(req.query.enquiryForId) : null;
+    const page = Math.max(1, Number(req.query?.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query?.limit) || 50));
+
+    const result = await processFlowService.listProcessFlows({
+      search,
+      sourceId,
+      enquiryForId,
+      page,
+      limit,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: result.data,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    console.error('Error listing process flows:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to load process flows.' });
+  }
+}
+
+async function deleteProcessFlow(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid process flow ID.' });
+  }
+
+  try {
+    const deleted = await processFlowService.deleteProcessFlow(id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Process flow not found.' });
+    }
+    return res.status(200).json({ success: true, message: 'Process flow deleted.' });
+  } catch (error) {
+    console.error('Error deleting process flow:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to delete process flow.' });
+  }
+}
+
+module.exports = {
+  getProcessFlows,
+  deleteProcessFlow,
+};

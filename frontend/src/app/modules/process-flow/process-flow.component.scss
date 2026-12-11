@@ -1,0 +1,24 @@
+:host {
+  display: block;
+}
+
+.directory-card {
+  overflow: visible !important;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+:host ::ng-deep app-data-table {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+
+  .table-wrapper,
+  .table-container,
+  .table-scroll {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+}

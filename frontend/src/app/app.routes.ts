@@ -148,6 +148,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'process-flow',
+    loadComponent: () =>
+      import('./modules/process-flow/process-flow.component').then(
+        (m) => m.ProcessFlowComponent
+      ),
+  },
+  {
     path: 'custom-fields',
     loadComponent: () =>
       import('./modules/custom-fields/custom-fields/custom-fields.component').then(

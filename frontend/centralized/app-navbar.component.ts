@@ -359,6 +359,7 @@ export class AppNavbarComponent {
         { id: 'campaign-custom-fields', label: 'Campaign Custom Fields', route: '/campaign-custom-fields' },
         { id: 'integration', label: 'Integration', route: '/integration' },
         { id: 'custom-field-sections', label: 'Custom Field Sections', route: '/custom-field-sections' },
+        { id: 'process-flow', label: 'Process Flow', route: '/process-flow' },
         { id: 'chatbot', label: 'Chatbot', route: '/chatbot' },
         { id: 'lead-import', label: 'Import Leads', route: '/leads/import' },
       ],
