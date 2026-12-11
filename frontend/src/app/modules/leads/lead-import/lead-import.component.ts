@@ -214,7 +214,7 @@ export class LeadImportComponent implements AfterViewInit, OnDestroy {
       return {
         angle,
         baseRadius: 130 + (idx % 5) * 18,
-        speed: 0.004 + (idx % 7) * 0.0008,
+        speed: 0.002 + (idx % 7) * 0.0004,
         length: 48 + (idx % 4) * 16,
         phase: Math.random() * Math.PI * 2,
         width: 1.2 + (idx % 3) * 0.6,
@@ -232,7 +232,7 @@ export class LeadImportComponent implements AfterViewInit, OnDestroy {
         '#2563eb';
 
       if (introProgress < 1) {
-        introProgress = Math.min(1, introProgress + 0.008);
+        introProgress = Math.min(1, introProgress + 0.0045);
       }
       const introEase = 1 - Math.pow(1 - introProgress, 3);
 
