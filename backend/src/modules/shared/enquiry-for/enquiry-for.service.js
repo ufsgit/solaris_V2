@@ -1,44 +1,49 @@
 const { pool } = require('../../../../db');
 
-async function listEnquiryFor() {
+async function listEnquiryFor({ isDefault = null } = {}) {
   const [rows] = await pool.query(
-    `SELECT enquiry_for_id AS id, enquiry_for_name AS name, is_active
+    `SELECT enquiry_for_id AS id, enquiry_for_name AS name, is_default, is_active
      FROM enquiry_for
      WHERE is_deleted = 0
-     ORDER BY enquiry_for_id ASC`
+       AND (? IS NULL OR is_default = ?)
+     ORDER BY enquiry_for_id ASC`,
+    [isDefault, isDefault]
   );
   return rows.map((row) => ({
     id: row.id,
     name: row.name,
+    isDefault: Number(row.is_default) === 1,
     isActive: Number(row.is_active) === 1,
   }));
 }
 
-async function createEnquiryFor(name, isActive = true) {
+async function createEnquiryFor(name, isActive = true, isDefault = false) {
   const activeFlag = isActive ? 1 : 0;
+  const defaultFlag = isDefault ? 1 : 0;
   const [result] = await pool.query(
-    `INSERT INTO enquiry_for (enquiry_for_name, is_active, is_deleted)
-     VALUES (?, ?, 0)`,
-    [name, activeFlag]
+    `INSERT INTO enquiry_for (enquiry_for_name, is_default, is_active, is_deleted)
+     VALUES (?, ?, ?, 0)`,
+    [name, defaultFlag, activeFlag]
   );
-  return { id: result.insertId, name, isActive: activeFlag === 1 };
+  return { id: result.insertId, name, isDefault: defaultFlag === 1, isActive: activeFlag === 1 };
 }
 
-async function updateEnquiryFor(id, name, isActive = true) {
+async function updateEnquiryFor(id, name, isActive = true, isDefault = false) {
   const activeFlag = isActive ? 1 : 0;
+  const defaultFlag = isDefault ? 1 : 0;
   const [result] = await pool.query(
     `UPDATE enquiry_for
-     SET enquiry_for_name = ?, is_active = ?
+     SET enquiry_for_name = ?, is_default = ?, is_active = ?
      WHERE enquiry_for_id = ? AND is_deleted = 0`,
-    [name, activeFlag, id]
+    [name, defaultFlag, activeFlag, id]
   );
 
   if (result.affectedRows > 0) {
-    return { id, name, isActive: activeFlag === 1 };
+    return { id, name, isDefault: defaultFlag === 1, isActive: activeFlag === 1 };
   }
 
   const [rows] = await pool.query(
-    `SELECT enquiry_for_id AS id, enquiry_for_name AS name, is_active
+    `SELECT enquiry_for_id AS id, enquiry_for_name AS name, is_default, is_active
      FROM enquiry_for
      WHERE enquiry_for_id = ? AND is_deleted = 0
      LIMIT 1`,
@@ -50,6 +55,7 @@ async function updateEnquiryFor(id, name, isActive = true) {
   return {
     id: rows[0].id,
     name: rows[0].name,
+    isDefault: Number(rows[0].is_default) === 1,
     isActive: Number(rows[0].is_active) === 1,
   };
 }

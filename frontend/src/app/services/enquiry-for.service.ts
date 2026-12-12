@@ -5,6 +5,7 @@ import { ApiService } from './api.service';
 export interface EnquiryFor {
   id: number;
   name: string;
+  isDefault: boolean;
   isActive: boolean;
 }
 
@@ -30,11 +31,14 @@ export class EnquiryForService {
     page?: number;
     limit?: number;
     search?: string;
+    isDefault?: boolean | null;
   }): Observable<ApiResponse<EnquiryFor[]>> {
     const query = new URLSearchParams();
     if (params?.page) query.set('page', String(params.page));
     if (params?.limit) query.set('limit', String(params.limit));
     if (params?.search) query.set('search', params.search);
+    if (params?.isDefault === true) query.set('isDefault', '1');
+    if (params?.isDefault === false) query.set('isDefault', '0');
     const qs = query.toString();
     return this.api.get<ApiResponse<EnquiryFor[]>>(
       qs ? `/web/enquiry-for?${qs}` : '/web/enquiry-for'
@@ -43,22 +47,26 @@ export class EnquiryForService {
 
   createEnquiryFor(
     name: string,
-    isActive: boolean
+    isActive: boolean,
+    isDefault = false
   ): Observable<ApiResponse<EnquiryFor>> {
     return this.api.post<ApiResponse<EnquiryFor>>('/web/enquiry-for', {
       name,
       isActive,
+      isDefault,
     });
   }
 
   updateEnquiryFor(
     id: number,
     name: string,
-    isActive: boolean
+    isActive: boolean,
+    isDefault = false
   ): Observable<ApiResponse<EnquiryFor>> {
     return this.api.put<ApiResponse<EnquiryFor>>(`/web/enquiry-for/${id}`, {
       name,
       isActive,
+      isDefault,
     });
   }
 

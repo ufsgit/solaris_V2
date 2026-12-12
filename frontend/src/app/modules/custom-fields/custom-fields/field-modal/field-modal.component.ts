@@ -26,15 +26,17 @@ import { ActionButtonComponent } from '../../../../shared/components/action-butt
           </div>
 
           <form class="cf-modal-body" (ngSubmit)="onSubmit()">
-            <div class="cf-field">
-              <span>Section Label</span>
-              <app-dropdown
-                type="custom_field_section"
-                placeholder="-- Select Section --"
-                [selectedItems]="selectedSectionItems"
-                (selectionChange)="onSectionSelect($event)"
-              />
-            </div>
+            @if (!isSystemField) {
+              <div class="cf-field">
+                <span>Section Label</span>
+                <app-dropdown
+                  type="custom_field_section"
+                  placeholder="-- Select Section --"
+                  [selectedItems]="selectedSectionItems"
+                  (selectionChange)="onSectionSelect($event)"
+                />
+              </div>
+            }
 
             <label class="cf-field">
               <span>Field Label</span>
@@ -47,17 +49,19 @@ import { ActionButtonComponent } from '../../../../shared/components/action-butt
               />
             </label>
 
-            <div class="cf-field">
-              <span>Field Type</span>
-              <app-dropdown
-                type="custom_field_type"
-                placeholder="-- Select Field Type --"
-                [selectedItems]="selectedFieldTypeItems"
-                (selectionChange)="onFieldTypeSelect($event)"
-              />
-            </div>
+            @if (!isSystemField) {
+              <div class="cf-field">
+                <span>Field Type</span>
+                <app-dropdown
+                  type="custom_field_type"
+                  placeholder="-- Select Field Type --"
+                  [selectedItems]="selectedFieldTypeItems"
+                  (selectionChange)="onFieldTypeSelect($event)"
+                />
+              </div>
+            }
 
-            @if (isChoiceType) {
+            @if (!isSystemField && isChoiceType) {
               <div class="cf-field">
                 <span>Options</span>
                 <div class="cf-opt-add">
@@ -112,31 +116,31 @@ import { ActionButtonComponent } from '../../../../shared/components/action-butt
             </label>
 
             <div class="cf-checks">
-              @if (hasRequired) {
+              @if (!isSystemField && hasRequired) {
                 <label class="cf-check">
                   <input type="checkbox" [(ngModel)]="isRequired" name="isRequired" />
                   Required
                 </label>
               }
-              @if (hasDuplicateCheck) {
+              @if (!isSystemField && hasDuplicateCheck) {
                 <label class="cf-check">
                   <input type="checkbox" [(ngModel)]="isDuplicateCheck" name="isDuplicateCheck" />
                   Duplicate Check
                 </label>
               }
-              @if (hasSearchOptimized) {
+              @if (!isSystemField && hasSearchOptimized) {
                 <label class="cf-check">
                   <input type="checkbox" [(ngModel)]="isIndexed" name="isIndexed" />
                   Search Optimized
                 </label>
               }
-              @if (hasShowInLead) {
+              @if (!isSystemField && hasShowInLead) {
                 <label class="cf-check">
                   <input type="checkbox" [(ngModel)]="showInLead" name="showInLead" />
                   Show in Create New Lead
                 </label>
               }
-              @if (hasShowInProcessFlow) {
+              @if (!isSystemField && hasShowInProcessFlow) {
                 <label class="cf-check">
                   <input type="checkbox" [(ngModel)]="showInProcessFlow" name="showInProcessFlow" />
                   Show in Process Flow
@@ -338,6 +342,13 @@ export class FieldModalComponent implements OnChanges {
   isActive = true;
   optionsList: { optionId?: number | null; optionLabel: string }[] = [];
   newOptionText = '';
+
+  get isSystemField(): boolean {
+    return Boolean(
+      this.field &&
+        ((this.field as any).isDeletable === 0 || (this.field as any).isDeletable === false)
+    );
+  }
 
   get isChoiceType(): boolean {
     return this.hasMultiOptions;

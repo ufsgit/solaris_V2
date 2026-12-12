@@ -83,6 +83,9 @@ async function deleteSection(req, res) {
     return res.status(200).json({ success: true, data: null });
   } catch (error) {
     console.error('Error deleting custom field section:', error.message);
+    if (error.sqlState === '45000') {
+      return res.status(403).json({ success: false, message: error.message });
+    }
     return res.status(500).json({ success: false, message: 'Failed to delete section.' });
   }
 }

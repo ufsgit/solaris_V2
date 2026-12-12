@@ -403,6 +403,57 @@ END$$
 DELIMITER ;
 
 DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_fields_reset_and_seed_lead_defaults`(
+  IN p_active TINYINT(1)
+)
+BEGIN
+  DECLARE v_basic_id INT;
+  DECLARE v_address_id INT;
+  DECLARE v_priority_id INT;
+
+  IF COALESCE(p_active, 0) <> 1 THEN
+    SELECT 'Pass 1 to truncate and seed default lead sections & fields.' AS message;
+  ELSE
+    SET FOREIGN_KEY_CHECKS = 0;
+    TRUNCATE TABLE `ef_custom_fields`;
+    TRUNCATE TABLE `custom_field_options`;
+    TRUNCATE TABLE `custom_fields`;
+    TRUNCATE TABLE `custom_field_sections`;
+    SET FOREIGN_KEY_CHECKS = 1;
+
+    -- Sections (is_deletable = 0)
+    INSERT INTO `custom_field_sections` (`section_name`, `sort_order`, `is_deletable`, `is_active`, `is_deleted`)
+    VALUES ('Basic Details', 1, 0, 1, 0);
+    SET v_basic_id = LAST_INSERT_ID();
+
+    INSERT INTO `custom_field_sections` (`section_name`, `sort_order`, `is_deletable`, `is_active`, `is_deleted`)
+    VALUES ('Address', 2, 0, 1, 0);
+    SET v_address_id = LAST_INSERT_ID();
+
+    INSERT INTO `custom_field_sections` (`section_name`, `sort_order`, `is_deletable`, `is_active`, `is_deleted`)
+    VALUES ('Priority', 3, 0, 1, 0);
+    SET v_priority_id = LAST_INSERT_ID();
+
+    -- Fields (is_deletable = 0)
+    INSERT INTO `custom_fields` (
+      `field_name`, `field_label`, `field_type`, `section_id`, `sort_order`,
+      `is_required`, `is_duplicate_check`, `is_indexed`, `show_in_lead`,
+      `show_in_process_flow`, `has_multioption`, `has_one_value`, `is_deletable`, `is_active`, `is_deleted`
+    ) VALUES
+      ('lead_name',     'Lead Name',     'text',     v_basic_id,    1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0),
+      ('country_code',  'Country Code',  'dropdown', v_basic_id,    2, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0),
+      ('phone',         'Phone Number',  'text',     v_basic_id,    3, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0),
+      ('email',         'Email Address', 'text',     v_basic_id,    4, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0),
+      ('source_name',   'Source',        'dropdown', v_basic_id,    5, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0),
+      ('address',       'Address',       'textarea', v_address_id,  1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0),
+      ('priority_name', 'Priority',      'dropdown', v_priority_id, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0);
+
+    SELECT 'Truncated and seeded default lead sections and fields successfully.' AS message;
+  END IF;
+END$$
+DELIMITER ;
+
+DELIMITER $$
 CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_fields_save`(
   IN p_field_id INT,
   IN p_field_name VARCHAR(150),
@@ -427,6 +478,7 @@ BEGIN
   DECLARE v_exists INT DEFAULT 0;
   DECLARE v_col_type VARCHAR(50);
   DECLARE v_idx_exists INT DEFAULT 0;
+  DECLARE v_is_deletable TINYINT(1) DEFAULT 1;
   DECLARE v_has_multioption TINYINT(1) DEFAULT COALESCE(p_has_multioption, 0);
   DECLARE v_err_msg TEXT;
 
@@ -507,82 +559,95 @@ BEGIN
   ELSE
     SET v_field_id = p_field_id;
 
-    SELECT field_name INTO v_candidate
+    SELECT field_name, COALESCE(is_deletable, 1)
+    INTO v_candidate, v_is_deletable
     FROM custom_fields
     WHERE field_id = v_field_id AND is_deleted = 0
     LIMIT 1;
 
-    UPDATE custom_fields
-    SET field_label = p_field_label,
-        field_type = p_field_type,
-        section_id = p_section_id,
-        sort_order = COALESCE(p_sort_order, 0),
-        is_required = COALESCE(p_is_required, 0),
-        is_duplicate_check = COALESCE(p_is_duplicate_check, 0),
-        is_indexed = COALESCE(p_is_indexed, 0),
-        show_in_lead = COALESCE(p_show_in_lead, 0),
-        show_in_process_flow = COALESCE(p_show_in_process_flow, 0),
-        has_multioption = v_has_multioption,
-        has_one_value = COALESCE(p_has_one_value, 0),
-        is_active = COALESCE(p_is_active, 1)
-    WHERE field_id = v_field_id AND is_deleted = 0;
+    IF v_is_deletable = 0 THEN
+      -- System field: only allow updating label, sort_order, and is_active
+      UPDATE custom_fields
+      SET field_label = p_field_label,
+          sort_order = COALESCE(p_sort_order, 0),
+          is_active = COALESCE(p_is_active, 1)
+      WHERE field_id = v_field_id AND is_deleted = 0;
+    ELSE
+      -- User field: allow full update + index sync
+      UPDATE custom_fields
+      SET field_label = p_field_label,
+          field_type = p_field_type,
+          section_id = p_section_id,
+          sort_order = COALESCE(p_sort_order, 0),
+          is_required = COALESCE(p_is_required, 0),
+          is_duplicate_check = COALESCE(p_is_duplicate_check, 0),
+          is_indexed = COALESCE(p_is_indexed, 0),
+          show_in_lead = COALESCE(p_show_in_lead, 0),
+          show_in_process_flow = COALESCE(p_show_in_process_flow, 0),
+          has_multioption = v_has_multioption,
+          has_one_value = COALESCE(p_has_one_value, 0),
+          is_active = COALESCE(p_is_active, 1)
+      WHERE field_id = v_field_id AND is_deleted = 0;
 
-    IF v_candidate IS NOT NULL THEN
-      SET v_idx_exists = EXISTS(
-        SELECT 1
-        FROM INFORMATION_SCHEMA.STATISTICS
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME = 'leads'
-          AND INDEX_NAME = CONCAT('idx_cf_', v_candidate)
-        LIMIT 1
-      );
+      IF v_candidate IS NOT NULL THEN
+        SET v_idx_exists = EXISTS(
+          SELECT 1
+          FROM INFORMATION_SCHEMA.STATISTICS
+          WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'leads'
+            AND INDEX_NAME = CONCAT('idx_cf_', v_candidate)
+          LIMIT 1
+        );
 
-      IF COALESCE(p_is_indexed, 0) = 1 AND v_idx_exists = 0 THEN
-        SET @sql_idx = CONCAT('ALTER TABLE leads ADD INDEX `idx_cf_', v_candidate, '` (`', v_candidate, '`)');
-        PREPARE stmt_idx FROM @sql_idx;
-        EXECUTE stmt_idx;
-        DEALLOCATE PREPARE stmt_idx;
-      ELSEIF COALESCE(p_is_indexed, 0) = 0 AND v_idx_exists > 0 THEN
-        SET @sql_idx = CONCAT('ALTER TABLE leads DROP INDEX `idx_cf_', v_candidate, '`');
-        PREPARE stmt_idx FROM @sql_idx;
-        EXECUTE stmt_idx;
-        DEALLOCATE PREPARE stmt_idx;
+        IF COALESCE(p_is_indexed, 0) = 1 AND v_idx_exists = 0 THEN
+          SET @sql_idx = CONCAT('ALTER TABLE leads ADD INDEX `idx_cf_', v_candidate, '` (`', v_candidate, '`)');
+          PREPARE stmt_idx FROM @sql_idx;
+          EXECUTE stmt_idx;
+          DEALLOCATE PREPARE stmt_idx;
+        ELSEIF COALESCE(p_is_indexed, 0) = 0 AND v_idx_exists > 0 THEN
+          SET @sql_idx = CONCAT('ALTER TABLE leads DROP INDEX `idx_cf_', v_candidate, '`');
+          PREPARE stmt_idx FROM @sql_idx;
+          EXECUTE stmt_idx;
+          DEALLOCATE PREPARE stmt_idx;
+        END IF;
       END IF;
     END IF;
   END IF;
 
-  IF v_has_multioption = 1 AND p_options_json IS NOT NULL AND JSON_LENGTH(p_options_json) > 0 THEN
-    UPDATE custom_field_options cfo
-    LEFT JOIN JSON_TABLE(p_options_json, '$[*]' COLUMNS (optionId INT PATH '$.optionId')) AS jt
-      ON jt.optionId = cfo.option_id
-    SET cfo.is_deleted = 1
-    WHERE cfo.field_id = v_field_id
-      AND cfo.is_deleted = 0
-      AND jt.optionId IS NULL;
+  IF v_is_deletable = 1 THEN
+    IF v_has_multioption = 1 AND p_options_json IS NOT NULL AND JSON_LENGTH(p_options_json) > 0 THEN
+      UPDATE custom_field_options cfo
+      LEFT JOIN JSON_TABLE(p_options_json, '$[*]' COLUMNS (optionId INT PATH '$.optionId')) AS jt
+        ON jt.optionId = cfo.option_id
+      SET cfo.is_deleted = 1
+      WHERE cfo.field_id = v_field_id
+        AND cfo.is_deleted = 0
+        AND jt.optionId IS NULL;
 
-    UPDATE custom_field_options cfo
-    JOIN JSON_TABLE(
-      p_options_json,
-      '$[*]' COLUMNS (optionId INT PATH '$.optionId', optionLabel VARCHAR(255) PATH '$.optionLabel', sortOrder INT PATH '$.sortOrder')
-    ) AS jt
-      ON jt.optionId = cfo.option_id
-    SET cfo.option_label = TRIM(jt.optionLabel),
-        cfo.sort_order = jt.sortOrder
-    WHERE cfo.field_id = v_field_id
-      AND cfo.is_deleted = 0
-      AND jt.optionId IS NOT NULL;
+      UPDATE custom_field_options cfo
+      JOIN JSON_TABLE(
+        p_options_json,
+        '$[*]' COLUMNS (optionId INT PATH '$.optionId', optionLabel VARCHAR(255) PATH '$.optionLabel', sortOrder INT PATH '$.sortOrder')
+      ) AS jt
+        ON jt.optionId = cfo.option_id
+      SET cfo.option_label = TRIM(jt.optionLabel),
+          cfo.sort_order = jt.sortOrder
+      WHERE cfo.field_id = v_field_id
+        AND cfo.is_deleted = 0
+        AND jt.optionId IS NOT NULL;
 
-    INSERT INTO custom_field_options (field_id, option_label, sort_order, is_deleted)
-    SELECT v_field_id, TRIM(jt.optionLabel), jt.sortOrder, 0
-    FROM JSON_TABLE(
-      p_options_json,
-      '$[*]' COLUMNS (optionId INT PATH '$.optionId', optionLabel VARCHAR(255) PATH '$.optionLabel', sortOrder INT PATH '$.sortOrder')
-    ) AS jt
-    WHERE jt.optionId IS NULL AND TRIM(jt.optionLabel) <> '';
-  ELSE
-    UPDATE custom_field_options
-    SET is_deleted = 1
-    WHERE field_id = v_field_id AND is_deleted = 0;
+      INSERT INTO custom_field_options (field_id, option_label, sort_order, is_deleted)
+      SELECT v_field_id, TRIM(jt.optionLabel), jt.sortOrder, 0
+      FROM JSON_TABLE(
+        p_options_json,
+        '$[*]' COLUMNS (optionId INT PATH '$.optionId', optionLabel VARCHAR(255) PATH '$.optionLabel', sortOrder INT PATH '$.sortOrder')
+      ) AS jt
+      WHERE jt.optionId IS NULL AND TRIM(jt.optionLabel) <> '';
+    ELSE
+      UPDATE custom_field_options
+      SET is_deleted = 1
+      WHERE field_id = v_field_id AND is_deleted = 0;
+    END IF;
   END IF;
 
   SELECT
@@ -599,12 +664,23 @@ BEGIN
     cf.show_in_process_flow AS showInProcessFlow,
     cf.has_multioption AS hasMultioption,
     cf.has_one_value AS hasOneValue,
+    cf.is_deletable AS isDeletable,
     cf.is_active AS isActive,
-    JSON_ARRAYAGG(
-      IF(cfo.option_id IS NULL, NULL,
-        JSON_OBJECT('optionId', cfo.option_id, 'optionLabel', cfo.option_label, 'sortOrder', cfo.sort_order)
-      )
-    ) AS optionsJson
+    COALESCE(GROUP_CONCAT(cfo.option_label ORDER BY cfo.sort_order ASC SEPARATOR ', '), '') AS optionsCsv,
+    COALESCE(
+      (
+        SELECT JSON_ARRAYAGG(
+          JSON_OBJECT('optionId', o.option_id, 'optionLabel', o.option_label, 'sortOrder', o.sort_order)
+        )
+        FROM (
+          SELECT option_id, option_label, sort_order
+          FROM custom_field_options
+          WHERE field_id = cf.field_id AND is_deleted = 0
+          ORDER BY sort_order ASC, option_id ASC
+        ) AS o
+      ),
+      JSON_ARRAY()
+    ) AS options
   FROM custom_fields cf
   LEFT JOIN custom_field_options cfo
     ON cfo.field_id = cf.field_id AND cfo.is_deleted = 0
@@ -1823,6 +1899,78 @@ BEGIN
       v_cnt_documents AS lead_documents_inserted,
       v_custom_col_count AS populated_dynamic_custom_columns,
       'Test data generated successfully with valid foreign keys.' AS message;
+  END IF;
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reset_and_seed_enquiry_custom_defaults`(
+  IN p_active TINYINT(1)
+)
+BEGIN
+  DECLARE v_basic_id INT;
+  DECLARE v_address_id INT;
+  DECLARE v_priority_id INT;
+  DECLARE v_ef_id INT;
+  DECLARE v_ef_name VARCHAR(500) DEFAULT 'General Enquiry';
+
+  IF COALESCE(p_active, 0) <> 1 THEN
+    SELECT 'Pass 1 to truncate and seed enquiry_for, custom_field_sections, custom_fields, and ef_custom_fields.' AS message;
+  ELSE
+    SET FOREIGN_KEY_CHECKS = 0;
+    TRUNCATE TABLE `ef_custom_fields`;
+    TRUNCATE TABLE `custom_field_options`;
+    TRUNCATE TABLE `custom_fields`;
+    TRUNCATE TABLE `custom_field_sections`;
+    TRUNCATE TABLE `enquiry_for`;
+    SET FOREIGN_KEY_CHECKS = 1;
+
+    -- 1. Seed default Enquiry For
+    INSERT INTO `enquiry_for` (`enquiry_for_name`, `is_default`, `is_active`, `is_deleted`)
+    VALUES (v_ef_name, 1, 1, 0);
+    SET v_ef_id = LAST_INSERT_ID();
+
+    -- 2. Seed default Sections (is_deletable = 0)
+    INSERT INTO `custom_field_sections` (`section_name`, `sort_order`, `is_deletable`, `is_active`, `is_deleted`)
+    VALUES ('Basic Details', 1, 0, 1, 0);
+    SET v_basic_id = LAST_INSERT_ID();
+
+    INSERT INTO `custom_field_sections` (`section_name`, `sort_order`, `is_deletable`, `is_active`, `is_deleted`)
+    VALUES ('Address', 2, 0, 1, 0);
+    SET v_address_id = LAST_INSERT_ID();
+
+    INSERT INTO `custom_field_sections` (`section_name`, `sort_order`, `is_deletable`, `is_active`, `is_deleted`)
+    VALUES ('Priority', 3, 0, 1, 0);
+    SET v_priority_id = LAST_INSERT_ID();
+
+    -- 3. Seed default Lead Fields (is_deletable = 0)
+    INSERT INTO `custom_fields` (
+      `field_name`, `field_label`, `field_type`, `section_id`, `sort_order`,
+      `is_required`, `is_duplicate_check`, `is_indexed`, `show_in_lead`,
+      `show_in_process_flow`, `has_multioption`, `has_one_value`, `is_deletable`, `is_active`, `is_deleted`
+    ) VALUES
+      ('lead_name',     'Lead Name',     'text',     v_basic_id,    1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0),
+      ('country_code',  'Country Code',  'dropdown', v_basic_id,    2, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0),
+      ('phone',         'Phone Number',  'text',     v_basic_id,    3, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0),
+      ('email',         'Email Address', 'text',     v_basic_id,    4, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0),
+      ('source_name',   'Source',        'dropdown', v_basic_id,    5, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0),
+      ('address',       'Address',       'textarea', v_address_id,  1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0),
+      ('priority_name', 'Priority',      'dropdown', v_priority_id, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0);
+
+    -- 4. Map all seeded default fields to the default Enquiry For
+    INSERT INTO `ef_custom_fields` (`ef_id`, `ef_name`, `field_id`, `field_name`, `section_id`, `section_name`)
+    SELECT
+      v_ef_id,
+      v_ef_name,
+      cf.field_id,
+      cf.field_name,
+      cfs.section_id,
+      cfs.section_name
+    FROM `custom_fields` cf
+    JOIN `custom_field_sections` cfs ON cfs.section_id = cf.section_id
+    WHERE cf.is_deleted = 0;
+
+    SELECT 'Truncated and seeded enquiry_for, sections, fields, and ef_custom_fields successfully.' AS message;
   END IF;
 END$$
 DELIMITER ;

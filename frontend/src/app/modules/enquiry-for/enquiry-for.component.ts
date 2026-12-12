@@ -24,10 +24,12 @@ export class EnquiryForComponent implements OnInit {
   readonly columns: TableColumn[] = [
     { key: 'id', label: 'ID' },
     { key: 'name', label: 'Enquiry For' },
+    { key: 'defaultLabel', label: 'Default' },
   ];
 
   readonly enquiryForItems = signal<EnquiryFor[]>([]);
   readonly searchQuery = signal('');
+  readonly defaultFilter = signal<'all' | 'default' | 'non-default'>('all');
   readonly currentPage = signal(1);
   readonly pageSize = signal(15);
   readonly totalRecords = signal(0);
@@ -35,13 +37,18 @@ export class EnquiryForComponent implements OnInit {
   readonly totalCount = computed(() => this.totalRecords() || this.enquiryForItems().length);
   readonly filteredItems = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
-    if (!q) {
-      return this.enquiryForItems();
-    }
-    return this.enquiryForItems().filter(
-      (item) =>
-        item.name.toLowerCase().includes(q) || String(item.id).includes(q)
-    );
+    const df = this.defaultFilter();
+    return this.enquiryForItems()
+      .filter((item) => {
+        if (df === 'default' && !item.isDefault) return false;
+        if (df === 'non-default' && item.isDefault) return false;
+        if (!q) return true;
+        return item.name.toLowerCase().includes(q) || String(item.id).includes(q);
+      })
+      .map((item) => ({
+        ...item,
+        defaultLabel: item.isDefault ? 'Default' : '—',
+      }));
   });
 
   readonly isModalOpen = signal(false);
@@ -65,11 +72,13 @@ export class EnquiryForComponent implements OnInit {
   loadEnquiryFor(): void {
     this.loading.set(true);
     this.loadError.set(false);
+    const df = this.defaultFilter();
     this.enquiryForService
       .getEnquiryFor({
         page: this.currentPage(),
         limit: this.pageSize(),
         search: this.searchQuery().trim() || undefined,
+        isDefault: df === 'default' ? true : df === 'non-default' ? false : null,
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -88,16 +97,25 @@ export class EnquiryForComponent implements OnInit {
     this.loadEnquiryFor();
   }
 
+  onDefaultFilterChange(value: 'all' | 'default' | 'non-default'): void {
+    this.defaultFilter.set(value);
+    this.currentPage.set(1);
+    this.loadEnquiryFor();
+  }
+
   onPageChange(page: number): void {
     if (page < 1 || page > this.totalPages() || page === this.currentPage()) return;
     this.currentPage.set(page);
     this.loadEnquiryFor();
   }
 
+  enquiryForDefault = false;
+
   openAddModal(): void {
     this.editingItemId.set(null);
     this.editingItemActive.set(true);
     this.enquiryForName = '';
+    this.enquiryForDefault = false;
     this.formSubmitted.set(false);
     this.saveError.set(null);
     this.isModalOpen.set(true);
@@ -107,6 +125,7 @@ export class EnquiryForComponent implements OnInit {
     this.editingItemId.set(item.id);
     this.editingItemActive.set(item.isActive ?? true);
     this.enquiryForName = item.name;
+    this.enquiryForDefault = Boolean(item.isDefault);
     this.formSubmitted.set(false);
     this.saveError.set(null);
     this.isModalOpen.set(true);
@@ -128,7 +147,7 @@ export class EnquiryForComponent implements OnInit {
     this.togglingId.set(item.id);
 
     this.enquiryForService
-      .updateEnquiryFor(item.id, item.name, nextActive)
+      .updateEnquiryFor(item.id, item.name, nextActive, Boolean(item.isDefault))
       .pipe(finalize(() => this.togglingId.set(null)))
       .subscribe({
         next: (response) => {
@@ -159,8 +178,8 @@ export class EnquiryForComponent implements OnInit {
     const isActive = editingId === null ? true : this.editingItemActive();
     const request =
       editingId === null
-        ? this.enquiryForService.createEnquiryFor(name, isActive)
-        : this.enquiryForService.updateEnquiryFor(editingId, name, isActive);
+        ? this.enquiryForService.createEnquiryFor(name, isActive, this.enquiryForDefault)
+        : this.enquiryForService.updateEnquiryFor(editingId, name, isActive, this.enquiryForDefault);
 
     request
       .pipe(finalize(() => this.saving.set(false)))

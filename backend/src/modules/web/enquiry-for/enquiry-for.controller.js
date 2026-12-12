@@ -2,7 +2,14 @@ const enquiryForService = require('../../shared/enquiry-for/enquiry-for.service'
 
 async function getEnquiryFor(req, res) {
   try {
-    const items = await enquiryForService.listEnquiryFor();
+    const rawDefault = req.query?.isDefault;
+    const isDefault =
+      rawDefault === '1' || rawDefault === 'true'
+        ? 1
+        : rawDefault === '0' || rawDefault === 'false'
+        ? 0
+        : null;
+    const items = await enquiryForService.listEnquiryFor({ isDefault });
     return res.status(200).json({ success: true, data: items });
   } catch (error) {
     console.error('Error listing enquiry types:', error.message);
@@ -32,7 +39,7 @@ async function createEnquiryFor(req, res) {
     req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true;
 
   try {
-    const item = await enquiryForService.createEnquiryFor(name, isActive);
+    const item = await enquiryForService.createEnquiryFor(name, isActive, Boolean(req.body?.isDefault));
     return res.status(201).json({
       success: true,
       message: `${item.name} added successfully.`,
@@ -74,7 +81,7 @@ async function updateEnquiryFor(req, res) {
     req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true;
 
   try {
-    const item = await enquiryForService.updateEnquiryFor(id, name, isActive);
+    const item = await enquiryForService.updateEnquiryFor(id, name, isActive, Boolean(req.body?.isDefault));
     if (!item) {
       return res.status(404).json({
         success: false,

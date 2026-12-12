@@ -52,167 +52,116 @@ import { LeadService } from '../lead.service';
 
       <form (ngSubmit)="onSubmit()" novalidate class="lead-form">
         <div class="sections-wrap">
+          <!-- 1. Enquiry For -->
           <section class="section-card">
             <div
               class="section-banner"
               style="cursor: pointer;"
-              (click)="basicDetailsOpen.set(!basicDetailsOpen())"
+              (click)="enquirySectionOpen.set(!enquirySectionOpen())"
             >
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.33 0-8 1.67-8 5v1h16v-1c0-3.33-4.67-5-8-5Z" />
+                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-2h2Zm0-4h-2V7h2Z" />
               </svg>
-              <h2>Basic Details</h2>
-              <span style="margin-left: auto;">{{ basicDetailsOpen() ? '▾' : '▸' }}</span>
+              <h2>Enquiry For</h2>
+              <span style="margin-left: auto;">{{ enquirySectionOpen() ? '▾' : '▸' }}</span>
             </div>
 
-            @if (basicDetailsOpen()) {
+            @if (enquirySectionOpen()) {
               <div class="fields-grid">
-              <div class="field-item">
-                <label for="lead_name">LEAD NAME <span class="req">*</span></label>
-                <input
-                  id="lead_name"
-                  name="lead_name"
-                  type="text"
-                  [class.has-error]="submitted() && !leadName.trim()"
-                  placeholder="Enter lead name"
-                  [(ngModel)]="leadName"
-                  required
-                />
-                @if (submitted() && !leadName.trim()) {
-                  <span class="error-text">Lead name is required</span>
-                }
+                <div class="field-item" style="grid-column: 1 / -1;">
+                  <label>ENQUIRY FOR <span class="req">*</span></label>
+                  <app-dropdown-select
+                    type="enquiry_for"
+                    [multiSelect]="true"
+                    placeholder="-- Select Enquiry For --"
+                    [selectedItems]="selectedEnquiryItems"
+                    (selectionChange)="onEnquirySelectionChange($event)"
+                    (dropdownClose)="loadCustomFieldsForEnquiries($event)"
+                  />
+                </div>
               </div>
-
-              <div class="field-item">
-                <label>COUNTRY CODE</label>
-                <app-dropdown
-                  type="country_code"
-                  placeholder="+91"
-                  [selectedItems]="selectedCountryCode"
-                  (selectionChange)="onCountryCodeSelect($event)"
-                />
-              </div>
-
-              <div class="field-item">
-                <label for="phone">PHONE NUMBER <span class="req">*</span></label>
-                <input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  maxlength="10"
-                  inputmode="numeric"
-                  pattern="[0-9]*"
-                  [class.has-error]="submitted() && !phone.trim()"
-                  placeholder="Enter 10-digit phone number"
-                  [(ngModel)]="phone"
-                  (input)="onPhoneInput($event)"
-                  required
-                />
-                @if (submitted() && !phone.trim()) {
-                  <span class="error-text">Phone number is required</span>
-                }
-              </div>
-
-              <div class="field-item">
-                <label for="email">EMAIL ADDRESS</label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="email@example.com"
-                  [(ngModel)]="email"
-                />
-              </div>
-
-              <div class="field-item">
-                <label>SOURCE</label>
-                <app-dropdown
-                  type="source"
-                  placeholder="-- Select Source --"
-                  [selectedItems]="selectedSource"
-                  (selectionChange)="onSourceSelect($event)"
-                />
-              </div>
-
-              <div class="field-item" style="grid-column: 1 / -1;">
-                <label>ENQUIRY FOR</label>
-                <app-dropdown-select
-                  type="enquiry_for"
-                  [multiSelect]="true"
-                  placeholder="-- Select Enquiry For --"
-                  [selectedItems]="selectedEnquiryItems"
-                  (selectionChange)="onEnquirySelectionChange($event)"
-                  (dropdownClose)="loadCustomFieldsForEnquiries($event)"
-                />
-              </div>
-            </div>
             }
           </section>
 
-          <section class="section-card">
-            <div
-              class="section-banner"
-              style="cursor: pointer;"
-              (click)="addressOpen.set(!addressOpen())"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                <circle cx="12" cy="10" r="3" />
-              </svg>
-              <h2>Address</h2>
-              <span style="margin-left: auto;">{{ addressOpen() ? '▾' : '▸' }}</span>
-            </div>
-
-            @if (addressOpen()) {
-              <div class="fields-grid">
-              <div class="field-item full-span">
-                <label for="address">ADDRESS</label>
-                <textarea
-                  id="address"
-                  name="address"
-                  rows="3"
-                  placeholder="Enter address..."
-                  [(ngModel)]="address"
-                ></textarea>
-              </div>
-            </div>
-            }
-          </section>
+          <!-- 2. Dynamic Sections from custom_fields -->
 
           @if (customFieldSections().length > 0) {
-            <section class="section-card">
-              <div
-                class="section-banner"
-                style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;"
-                (click)="customFieldsOpen.set(!customFieldsOpen())"
-              >
-                <span>Custom Fields</span>
-                <span>{{ customFieldsOpen() ? '▾' : '▸' }}</span>
-              </div>
+            @for (sec of customFieldSections(); track sec.sectionId) {
+              <section class="section-card">
+                <div
+                  class="section-banner"
+                  style="cursor: pointer;"
+                  (click)="toggleSection(sec.sectionId)"
+                >
+                  <h2>{{ sec.sectionName }}</h2>
+                  <span style="margin-left: auto;">{{ isSectionOpen(sec.sectionId) ? '▾' : '▸' }}</span>
+                </div>
 
-              @if (customFieldsOpen()) {
-                <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px;">
-                  @for (sec of customFieldSections(); track sec.sectionId) {
-                    <div
-                      style="border: 1px solid var(--color-border, #e2e8f0); border-radius: 10px; padding: 12px;"
-                    >
-                      <div
-                        style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600;"
-                        (click)="toggleSection(sec.sectionId)"
-                      >
-                        <span>{{ sec.sectionName }}</span>
-                        <span>{{ isSectionOpen(sec.sectionId) ? '▾' : '▸' }}</span>
-                      </div>
-
-                      @if (isSectionOpen(sec.sectionId)) {
-                        <div class="fields-grid" style="margin-top: 12px;">
-                          @for (cf of sec.fields; track cf.fieldId) {
-                            <div class="field-item">
-                              <label>
-                                {{ cf.fieldLabel }}
-                                @if (cf.isRequired) { <span style="color: #dc2626;">*</span> }
-                              </label>
-                              @switch (cf.fieldType) {
+                @if (isSectionOpen(sec.sectionId)) {
+                  <div class="fields-grid">
+                    @for (cf of sec.fields; track cf.fieldId) {
+                      <div class="field-item" [class.full-span]="cf.fieldName === 'address'">
+                        <label>
+                          {{ cf.fieldLabel }}
+                          @if (cf.isRequired) { <span class="req">*</span> }
+                        </label>
+                        @if (cf.fieldName === 'country_code') {
+                          <app-dropdown
+                            type="country_code"
+                            placeholder="+91"
+                            [selectedItems]="selectedCountryCode"
+                            (selectionChange)="onCountryCodeSelect($event)"
+                          />
+                        } @else if (cf.fieldName === 'source_name') {
+                          <app-dropdown
+                            type="source"
+                            placeholder="-- Select Source --"
+                            [selectedItems]="selectedSource"
+                            (selectionChange)="onSourceSelect($event)"
+                          />
+                        } @else if (cf.fieldName === 'priority_name') {
+                          <app-dropdown
+                            type="priority"
+                            placeholder="-- Select Priority --"
+                            [selectedItems]="selectedPriority"
+                            (selectionChange)="onPrioritySelect($event)"
+                          />
+                        } @else if (cf.fieldName === 'phone') {
+                          <input
+                            type="tel"
+                            maxlength="10"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            [name]="'cf_' + cf.fieldName"
+                            [class.has-error]="submitted() && !phone.trim()"
+                            placeholder="Enter 10-digit phone number"
+                            [(ngModel)]="phone"
+                            (input)="onPhoneInput($event)"
+                          />
+                        } @else if (cf.fieldName === 'lead_name') {
+                          <input
+                            type="text"
+                            [name]="'cf_' + cf.fieldName"
+                            [class.has-error]="submitted() && !leadName.trim()"
+                            placeholder="Enter lead name"
+                            [(ngModel)]="leadName"
+                          />
+                        } @else if (cf.fieldName === 'email') {
+                          <input
+                            type="email"
+                            [name]="'cf_' + cf.fieldName"
+                            placeholder="email@example.com"
+                            [(ngModel)]="email"
+                          />
+                        } @else if (cf.fieldName === 'address') {
+                          <textarea
+                            [name]="'cf_' + cf.fieldName"
+                            rows="3"
+                            placeholder="Enter address..."
+                            [(ngModel)]="address"
+                          ></textarea>
+                        } @else {
+                          @switch (cf.fieldType) {
                                 @case ('textarea') {
                                   <textarea
                                     [name]="'cf_' + cf.fieldName"
@@ -296,18 +245,16 @@ import { LeadService } from '../lead.service';
                                   />
                                 }
                               }
-                            </div>
-                          }
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-              }
-            </section>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </section>
+            }
           }
 
-                    <section class="section-card">
+          <section class="section-card">
             <div
               class="section-banner"
               style="cursor: pointer;"
@@ -319,16 +266,6 @@ import { LeadService } from '../lead.service';
 
             @if (statusAssignmentOpen()) {
               <div class="fields-grid">
-                <div class="field-item">
-                  <label>PRIORITY</label>
-                  <app-dropdown
-                    type="priority"
-                    placeholder="-- Select Priority --"
-                    [selectedItems]="selectedPriority"
-                    (selectionChange)="onPrioritySelect($event)"
-                  />
-                </div>
-
                 <div class="field-item">
                   <label>STATUS *</label>
                   <app-dropdown
@@ -845,6 +782,7 @@ export class AddLeadComponent implements OnInit {
   }
 
   readonly customFieldsOpen = signal(true);
+  readonly enquirySectionOpen = signal(true);
   readonly basicDetailsOpen = signal(true);
   readonly addressOpen = signal(true);
   readonly additionalDetailsOpen = signal(true);
@@ -920,7 +858,21 @@ export class AddLeadComponent implements OnInit {
     this.leadService.loadOptions().subscribe({ error: () => {} });
 
     const idParam = this.route.snapshot.paramMap.get('id');
-    if (!idParam) return;
+    if (!idParam) {
+      this.api
+        .get<{ success: boolean; data: { id: number; name: string }[] }>('/web/enquiry-for?isDefault=1')
+        .subscribe({
+          next: (res) => {
+            const defaults = (res?.data ?? []).map((d) => ({ id: d.id, label: d.name }));
+            if (defaults.length > 0) {
+              this.selectedEnquiryItems = defaults;
+              this.enquiryForName = defaults.map((d) => d.label).join(', ');
+              this.loadCustomFieldsForEnquiries(defaults);
+            }
+          },
+        });
+      return;
+    }
 
     const id = Number(idParam);
     if (!Number.isInteger(id) || id <= 0) {

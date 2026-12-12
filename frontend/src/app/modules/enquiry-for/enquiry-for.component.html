@@ -33,6 +33,18 @@
           }
         </div>
 
+        <select
+          class="ef-filter-select"
+          [ngModel]="defaultFilter()"
+          (ngModelChange)="onDefaultFilterChange($event)"
+          aria-label="Filter by default"
+          style="height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--color-border, #dbe2ea); background: var(--color-surface, #ffffff); font-size: 0.875rem;"
+        >
+          <option value="all">All</option>
+          <option value="default">Default</option>
+          <option value="non-default">Non-Default</option>
+        </select>
+
         <app-action-button label="Add Enquiry For" variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
@@ -155,6 +167,16 @@
               @if (formSubmitted() && !enquiryForName.trim()) {
                 <span class="field-error">Enquiry for name is required.</span>
               }
+            </label>
+
+            <label class="form-field full-span" style="flex-direction: row; align-items: center; gap: 8px; cursor: pointer;">
+              <input
+                type="checkbox"
+                name="enquiryForDefault"
+                [(ngModel)]="enquiryForDefault"
+                style="width: 16px; height: 16px;"
+              />
+              <span>Set as Default</span>
             </label>
           </div>
 
