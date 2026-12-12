@@ -309,9 +309,13 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_fields_delete`(
   IN p_field_id INT
 )
 BEGIN
+  IF EXISTS(SELECT 1 FROM custom_fields WHERE field_id = p_field_id AND is_deletable = 0 LIMIT 1) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'You do not have permission to delete this system field.';
+  END IF;
+
   UPDATE custom_fields
   SET is_deleted = 1
-  WHERE field_id = p_field_id AND is_deleted = 0;
+  WHERE field_id = p_field_id;
 
   SELECT ROW_COUNT() AS affectedRows;
 END$$
@@ -329,6 +333,37 @@ BEGIN
   DECLARE v_offset INT DEFAULT (GREATEST(1, p_page) - 1) * GREATEST(1, p_limit);
 
   SELECT
+    field_id AS fieldId,
+    field_name AS fieldName,
+    field_label AS fieldLabel,
+    field_type AS fieldType,
+    section_id AS sectionId,
+    sort_order AS sortOrder,
+    is_deletable AS isDeletable,
+    is_active AS isActive
+  FROM custom_fields
+  WHERE is_deleted = 0
+    AND (p_section_id IS NULL OR section_id = p_section_id)
+    AND (p_search IS NULL OR p_search = '' OR field_label LIKE CONCAT('%', p_search, '%') OR field_name LIKE CONCAT('%', p_search, '%'))
+    AND (p_is_active IS NULL OR is_active = p_is_active)
+  ORDER BY sort_order ASC, field_label ASC
+  LIMIT p_limit OFFSET v_offset;
+
+  SELECT COUNT(*) AS total
+  FROM custom_fields
+  WHERE is_deleted = 0
+    AND (p_section_id IS NULL OR section_id = p_section_id)
+    AND (p_search IS NULL OR p_search = '' OR field_label LIKE CONCAT('%', p_search, '%') OR field_name LIKE CONCAT('%', p_search, '%'))
+    AND (p_is_active IS NULL OR is_active = p_is_active);
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_fields_get_by_id`(
+  IN p_field_id INT
+)
+BEGIN
+  SELECT
     cf.field_id AS fieldId,
     cf.field_name AS fieldName,
     cf.field_label AS fieldLabel,
@@ -339,29 +374,31 @@ BEGIN
     cf.is_duplicate_check AS isDuplicateCheck,
     cf.is_indexed AS isIndexed,
     cf.show_in_lead AS showInLead,
+    cf.show_in_process_flow AS showInProcessFlow,
+    cf.has_multioption AS hasMultioption,
+    cf.has_one_value AS hasOneValue,
+    cf.is_deletable AS isDeletable,
     cf.is_active AS isActive,
-    JSON_ARRAYAGG(
-      IF(cfo.option_id IS NULL, NULL,
-        JSON_OBJECT('optionId', cfo.option_id, 'optionLabel', cfo.option_label, 'sortOrder', cfo.sort_order)
-      )
-    ) AS optionsJson
+    COALESCE(GROUP_CONCAT(cfo.option_label ORDER BY cfo.sort_order ASC SEPARATOR ', '), '') AS optionsCsv,
+    COALESCE(
+      (
+        SELECT JSON_ARRAYAGG(
+          JSON_OBJECT('optionId', o.option_id, 'optionLabel', o.option_label, 'sortOrder', o.sort_order)
+        )
+        FROM (
+          SELECT option_id, option_label, sort_order
+          FROM custom_field_options
+          WHERE field_id = cf.field_id AND is_deleted = 0
+          ORDER BY sort_order ASC, option_id ASC
+        ) AS o
+      ),
+      JSON_ARRAY()
+    ) AS options
   FROM custom_fields cf
   LEFT JOIN custom_field_options cfo
     ON cfo.field_id = cf.field_id AND cfo.is_deleted = 0
-  WHERE cf.is_deleted = 0
-    AND (p_section_id IS NULL OR cf.section_id = p_section_id)
-    AND (p_search IS NULL OR p_search = '' OR cf.field_label LIKE CONCAT('%', p_search, '%') OR cf.field_name LIKE CONCAT('%', p_search, '%'))
-    AND (p_is_active IS NULL OR cf.is_active = p_is_active)
-  GROUP BY cf.field_id
-  ORDER BY cf.sort_order ASC, cf.field_label ASC
-  LIMIT p_limit OFFSET v_offset;
-
-  SELECT COUNT(*) AS total
-  FROM custom_fields cf
-  WHERE cf.is_deleted = 0
-    AND (p_section_id IS NULL OR cf.section_id = p_section_id)
-    AND (p_search IS NULL OR p_search = '' OR cf.field_label LIKE CONCAT('%', p_search, '%') OR cf.field_name LIKE CONCAT('%', p_search, '%'))
-    AND (p_is_active IS NULL OR cf.is_active = p_is_active);
+  WHERE cf.field_id = p_field_id AND cf.is_deleted = 0
+  GROUP BY cf.field_id;
 END$$
 DELIMITER ;
 
@@ -377,16 +414,17 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_fields_save`(
   IN p_is_duplicate_check TINYINT(1),
   IN p_is_indexed TINYINT(1),
   IN p_show_in_lead TINYINT(1),
+  IN p_show_in_process_flow TINYINT(1),
   IN p_has_multioption TINYINT(1),
+  IN p_has_one_value TINYINT(1),
   IN p_is_active TINYINT(1),
   IN p_options_json JSON
 )
 BEGIN
   DECLARE v_field_id INT;
-  DECLARE v_base_name VARCHAR(150);
   DECLARE v_candidate VARCHAR(150);
-  DECLARE v_suffix INT DEFAULT 2;
-  DECLARE v_exists INT DEFAULT 1;
+  DECLARE v_is_reserved INT DEFAULT 0;
+  DECLARE v_exists INT DEFAULT 0;
   DECLARE v_col_type VARCHAR(50);
   DECLARE v_idx_exists INT DEFAULT 0;
   DECLARE v_has_multioption TINYINT(1) DEFAULT COALESCE(p_has_multioption, 0);
@@ -399,25 +437,48 @@ BEGIN
   END;
 
   IF p_field_id IS NULL OR p_field_id = 0 THEN
-    SET v_base_name = p_field_name;
-    SET v_candidate = v_base_name;
+    -- Replace spaces with underscore
+    SET v_candidate = LOWER(REPLACE(TRIM(p_field_name), ' ', '_'));
 
-    WHILE v_exists > 0 DO
-      SELECT (
-        (SELECT COUNT(*) FROM custom_fields WHERE field_name = v_candidate) +
-        (SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'leads'
-           AND COLUMN_NAME IN (v_candidate, CONCAT(v_candidate, '_option_id')))
-      ) INTO v_exists;
+    -- Append underscore if MySQL reserved keyword
+    SET v_is_reserved = EXISTS(
+      SELECT 1
+      FROM INFORMATION_SCHEMA.KEYWORDS
+      WHERE WORD = UPPER(v_candidate)
+        AND RESERVED = 1
+      LIMIT 1
+    );
 
-      IF v_exists > 0 THEN
-        SET v_candidate = CONCAT(v_base_name, '_', v_suffix);
-        SET v_suffix = v_suffix + 1;
-      END IF;
-    END WHILE;
+    IF v_is_reserved > 0 THEN
+      SET v_candidate = CONCAT(v_candidate, '_');
+    END IF;
 
-    INSERT INTO custom_fields (field_name, field_label, field_type, section_id, sort_order, is_required, is_duplicate_check, is_indexed, show_in_lead, has_multioption, is_active, is_deleted)
-    VALUES (v_candidate, p_field_label, p_field_type, p_section_id, COALESCE(p_sort_order, 0), COALESCE(p_is_required, 0), COALESCE(p_is_duplicate_check, 0), COALESCE(p_is_indexed, 0), COALESCE(p_show_in_lead, 0), v_has_multioption, COALESCE(p_is_active, 1), 0);
+    -- Strict duplicate check (stops on first match)
+    SET v_exists = (
+      EXISTS(SELECT 1 FROM custom_fields WHERE field_name = v_candidate LIMIT 1)
+      OR EXISTS(
+        SELECT 1
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'leads'
+          AND COLUMN_NAME IN (v_candidate, CONCAT(v_candidate, '_option_id'))
+        LIMIT 1
+      )
+    );
+
+    IF v_exists > 0 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Field name already exists.';
+    END IF;
+
+    INSERT INTO custom_fields (
+      field_name, field_label, field_type, section_id, sort_order,
+      is_required, is_duplicate_check, is_indexed, show_in_lead,
+      show_in_process_flow, has_multioption, has_one_value, is_active, is_deleted
+    ) VALUES (
+      v_candidate, p_field_label, p_field_type, p_section_id, COALESCE(p_sort_order, 0),
+      COALESCE(p_is_required, 0), COALESCE(p_is_duplicate_check, 0), COALESCE(p_is_indexed, 0), COALESCE(p_show_in_lead, 0),
+      COALESCE(p_show_in_process_flow, 0), v_has_multioption, COALESCE(p_has_one_value, 0), COALESCE(p_is_active, 1), 0
+    );
     SET v_field_id = LAST_INSERT_ID();
 
     SET v_col_type = CASE p_field_type
@@ -438,7 +499,7 @@ BEGIN
     DEALLOCATE PREPARE stmt_val;
 
     IF COALESCE(p_is_indexed, 0) = 1 THEN
-      SET @sql_idx = CONCAT('ALTER TABLE leads ADD INDEX `idx_', v_candidate, '` (`', v_candidate, '`)');
+      SET @sql_idx = CONCAT('ALTER TABLE leads ADD INDEX `idx_cf_', v_candidate, '` (`', v_candidate, '`)');
       PREPARE stmt_idx FROM @sql_idx;
       EXECUTE stmt_idx;
       DEALLOCATE PREPARE stmt_idx;
@@ -460,24 +521,29 @@ BEGIN
         is_duplicate_check = COALESCE(p_is_duplicate_check, 0),
         is_indexed = COALESCE(p_is_indexed, 0),
         show_in_lead = COALESCE(p_show_in_lead, 0),
+        show_in_process_flow = COALESCE(p_show_in_process_flow, 0),
         has_multioption = v_has_multioption,
+        has_one_value = COALESCE(p_has_one_value, 0),
         is_active = COALESCE(p_is_active, 1)
     WHERE field_id = v_field_id AND is_deleted = 0;
 
     IF v_candidate IS NOT NULL THEN
-      SELECT COUNT(*) INTO v_idx_exists
-      FROM INFORMATION_SCHEMA.STATISTICS
-      WHERE TABLE_SCHEMA = DATABASE()
-        AND TABLE_NAME = 'leads'
-        AND INDEX_NAME = CONCAT('idx_', v_candidate);
+      SET v_idx_exists = EXISTS(
+        SELECT 1
+        FROM INFORMATION_SCHEMA.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'leads'
+          AND INDEX_NAME = CONCAT('idx_cf_', v_candidate)
+        LIMIT 1
+      );
 
       IF COALESCE(p_is_indexed, 0) = 1 AND v_idx_exists = 0 THEN
-        SET @sql_idx = CONCAT('ALTER TABLE leads ADD INDEX `idx_', v_candidate, '` (`', v_candidate, '`)');
+        SET @sql_idx = CONCAT('ALTER TABLE leads ADD INDEX `idx_cf_', v_candidate, '` (`', v_candidate, '`)');
         PREPARE stmt_idx FROM @sql_idx;
         EXECUTE stmt_idx;
         DEALLOCATE PREPARE stmt_idx;
       ELSEIF COALESCE(p_is_indexed, 0) = 0 AND v_idx_exists > 0 THEN
-        SET @sql_idx = CONCAT('ALTER TABLE leads DROP INDEX `idx_', v_candidate, '`');
+        SET @sql_idx = CONCAT('ALTER TABLE leads DROP INDEX `idx_cf_', v_candidate, '`');
         PREPARE stmt_idx FROM @sql_idx;
         EXECUTE stmt_idx;
         DEALLOCATE PREPARE stmt_idx;
@@ -530,7 +596,9 @@ BEGIN
     cf.is_duplicate_check AS isDuplicateCheck,
     cf.is_indexed AS isIndexed,
     cf.show_in_lead AS showInLead,
+    cf.show_in_process_flow AS showInProcessFlow,
     cf.has_multioption AS hasMultioption,
+    cf.has_one_value AS hasOneValue,
     cf.is_active AS isActive,
     JSON_ARRAYAGG(
       IF(cfo.option_id IS NULL, NULL,
@@ -617,6 +685,10 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_field_section_delete`(
   IN p_section_id INT
 )
 BEGIN
+  IF EXISTS(SELECT 1 FROM custom_field_sections WHERE section_id = p_section_id AND is_deletable = 0 LIMIT 1) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'You do not have permission to delete this system section.';
+  END IF;
+
   UPDATE custom_field_sections
   SET is_deleted = 1
   WHERE section_id = p_section_id AND is_deleted = 0;
@@ -772,18 +844,6 @@ BEGIN
     WHERE is_deleted = 0 AND is_active = 1
       AND (v_search = '' OR priority_name LIKE CONCAT('%', v_search, '%'));
 
-  ELSEIF p_type = 'document_type' THEN
-    SELECT document_type_id AS id, document_type_name AS label
-    FROM document_types
-    WHERE is_deleted = 0 AND is_active = 1
-      AND (v_search = '' OR document_type_name LIKE CONCAT('%', v_search, '%'))
-    ORDER BY document_type_name ASC
-    LIMIT v_limit OFFSET v_offset;
-
-    SELECT COUNT(*) AS total FROM document_types
-    WHERE is_deleted = 0 AND is_active = 1
-      AND (v_search = '' OR document_type_name LIKE CONCAT('%', v_search, '%'));
-      
   ELSEIF p_type = 'custom_field_type' THEN
     SELECT
       type_id AS id,
@@ -793,17 +853,19 @@ BEGIN
       has_duplicate_check,
       has_search_optimized,
       has_show_in_lead,
-      has_multi_options
+      has_show_in_process_flow,
+      has_multi_options,
+      has_one_value
     FROM custom_field_types
     WHERE is_deleted = 0 AND is_active = 1
-      AND (v_search = '' OR type_label LIKE CONCAT('%', v_search, '%') OR type_key LIKE CONCAT('%', v_search, '%'))
+      AND (v_search = '' OR type_label LIKE CONCAT('%', v_search, '%'))
     ORDER BY sort_order ASC, type_label ASC
     LIMIT v_limit OFFSET v_offset;
 
     SELECT COUNT(*) AS total
     FROM custom_field_types
     WHERE is_deleted = 0 AND is_active = 1
-      AND (v_search = '' OR type_label LIKE CONCAT('%', v_search, '%') OR type_key LIKE CONCAT('%', v_search, '%'));
+      AND (v_search = '' OR type_label LIKE CONCAT('%', v_search, '%'));
       
   ELSEIF p_type = 'work_status' THEN
     SELECT
@@ -859,6 +921,22 @@ BEGIN
     SELECT COUNT(*) AS total FROM custom_field_sections
     WHERE is_deleted = 0 AND is_active = 1
       AND (v_search = '' OR section_name LIKE CONCAT('%', v_search, '%'));
+      
+  ELSEIF p_type = 'task_status' THEN
+    SELECT status_id AS id, status_name AS label
+    FROM status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND view_in_id = 2
+      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
+      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY sequence ASC, status_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total FROM status
+    WHERE is_deleted = 0 AND is_active = 1
+      AND view_in_id = 2
+      AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
+      AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'));
       
       
   END IF;

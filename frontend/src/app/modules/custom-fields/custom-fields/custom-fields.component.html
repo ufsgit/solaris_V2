@@ -42,20 +42,24 @@
         </div>
 
         <ng-template #actions let-row>
-          <app-action-button
-            variant="secondary"
-            size="sm"
-            label="Edit"
-            [fullWidth]="false"
-            (pressed)="openEditModal(row)"
-          ></app-action-button>
-          <app-action-button
-            variant="danger"
-            size="sm"
-            label="Delete"
-            [fullWidth]="false"
-            (pressed)="deleteField(row)"
-          ></app-action-button>
+          <button
+            type="button"
+            style="color: #0f172a; background: #ffffff;"
+            (click)="openEditModal(row)"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            style="color: #0f172a; background: #ffffff;"
+            [disabled]="row.isDeletable === 0 || row.isDeletable === false"
+            [style.opacity]="row.isDeletable === 0 || row.isDeletable === false ? 0.45 : 1"
+            [style.cursor]="row.isDeletable === 0 || row.isDeletable === false ? 'not-allowed' : 'pointer'"
+            [title]="row.isDeletable === 0 || row.isDeletable === false ? 'System field cannot be deleted' : 'Delete field'"
+            (click)="deleteField(row)"
+          >
+            Delete
+          </button>
         </ng-template>
       </app-data-table>
     </section>

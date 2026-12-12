@@ -48,7 +48,9 @@ async function createField(req, res) {
       isDuplicateCheck: Boolean(req.body?.isDuplicateCheck),
       isIndexed: Boolean(req.body?.isIndexed),
       showInLead: Boolean(req.body?.showInLead),
+      showInProcessFlow: Boolean(req.body?.showInProcessFlow),
       hasMultioption: Boolean(req.body?.hasMultioption),
+      hasOneValue: Boolean(req.body?.hasOneValue),
       isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
       options: Array.isArray(req.body?.options) ? req.body.options : [],
     });
@@ -82,7 +84,9 @@ async function updateField(req, res) {
       isDuplicateCheck: Boolean(req.body?.isDuplicateCheck),
       isIndexed: Boolean(req.body?.isIndexed),
       showInLead: Boolean(req.body?.showInLead),
+      showInProcessFlow: Boolean(req.body?.showInProcessFlow),
       hasMultioption: Boolean(req.body?.hasMultioption),
+      hasOneValue: Boolean(req.body?.hasOneValue),
       isActive: req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true,
       options: Array.isArray(req.body?.options) ? req.body.options : [],
     });
@@ -113,6 +117,9 @@ async function deleteField(req, res) {
     return res.status(200).json({ success: true, data: null });
   } catch (error) {
     console.error('Error deleting custom field:', error.message);
+    if (error.sqlState === '45000') {
+      return res.status(403).json({ success: false, message: error.message });
+    }
     return res.status(500).json({ success: false, message: 'Failed to delete custom field.' });
   }
 }
@@ -168,8 +175,26 @@ async function deleteEfMapping(req, res) {
   }
 }
 
+async function getFieldById(req, res) {
+  try {
+    const fieldId = Number(req.params?.fieldId);
+    if (!fieldId) {
+      return res.status(400).json({ success: false, message: 'Invalid field id.' });
+    }
+    const data = await customFieldsService.getFieldById(fieldId);
+    if (!data) {
+      return res.status(404).json({ success: false, message: 'Custom field not found.' });
+    }
+    return res.json({ success: true, data });
+  } catch (error) {
+    console.error('Error fetching custom field:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to load custom field.' });
+  }
+}
+
 module.exports = {
   getFields,
+  getFieldById,
   createField,
   updateField,
   deleteField,

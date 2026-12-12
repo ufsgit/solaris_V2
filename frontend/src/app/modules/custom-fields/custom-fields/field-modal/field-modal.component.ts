@@ -136,6 +136,12 @@ import { ActionButtonComponent } from '../../../../shared/components/action-butt
                   Show in Create New Lead
                 </label>
               }
+              @if (hasShowInProcessFlow) {
+                <label class="cf-check">
+                  <input type="checkbox" [(ngModel)]="showInProcessFlow" name="showInProcessFlow" />
+                  Show in Process Flow
+                </label>
+              }
               <label class="cf-check">
                 <input type="checkbox" [(ngModel)]="isActive" name="isActive" />
                 Active
@@ -320,7 +326,10 @@ export class FieldModalComponent implements OnChanges {
   hasDuplicateCheck = true;
   hasSearchOptimized = true;
   hasShowInLead = true;
+  hasShowInProcessFlow = true;
   hasMultiOptions = false;
+  hasOneValue = false;
+  showInProcessFlow = false;
   sortOrder: number | null = null;
   isRequired = false;
   isDuplicateCheck = false;
@@ -359,12 +368,17 @@ export class FieldModalComponent implements OnChanges {
       this.hasDuplicateCheck = Boolean(selected.has_duplicate_check);
       this.hasSearchOptimized = Boolean(selected.has_search_optimized);
       this.hasShowInLead = Boolean(selected.has_show_in_lead);
+      this.hasShowInProcessFlow = Boolean(
+        selected.has_show_in_process_flow !== undefined ? selected.has_show_in_process_flow : true
+      );
       this.hasMultiOptions = Boolean(selected.has_multi_options);
+      this.hasOneValue = Boolean(selected.has_one_value);
 
       if (!this.hasRequired) this.isRequired = false;
       if (!this.hasDuplicateCheck) this.isDuplicateCheck = false;
       if (!this.hasSearchOptimized) this.isIndexed = false;
       if (!this.hasShowInLead) this.showInLead = false;
+      if (!this.hasShowInProcessFlow) this.showInProcessFlow = false;
     }
   }
 
@@ -383,8 +397,11 @@ export class FieldModalComponent implements OnChanges {
       this.isRequired = this.field.isRequired;
       this.isDuplicateCheck = this.field.isDuplicateCheck;
       this.isIndexed = this.field.isIndexed;
-      this.showInLead = this.field.showInLead;
-      this.isActive = this.field.isActive;
+      this.showInLead = Boolean(this.field.showInLead);
+      this.showInProcessFlow = Boolean((this.field as any).showInProcessFlow);
+      this.hasMultiOptions = Boolean((this.field as any).hasMultioption);
+      this.hasOneValue = Boolean((this.field as any).hasOneValue);
+      this.isActive = Boolean(this.field.isActive);
       this.optionsList = (this.field.options ?? []).map((o) => ({
         optionId: o.optionId ?? null,
         optionLabel: o.optionLabel,
@@ -398,6 +415,9 @@ export class FieldModalComponent implements OnChanges {
       this.isDuplicateCheck = false;
       this.isIndexed = false;
       this.showInLead = false;
+      this.showInProcessFlow = false;
+      this.hasMultiOptions = false;
+      this.hasOneValue = false;
       this.isActive = true;
       this.optionsList = [];
     }
@@ -443,7 +463,9 @@ export class FieldModalComponent implements OnChanges {
       isDuplicateCheck: this.isDuplicateCheck,
       isIndexed: this.fieldType === 'textarea' ? false : this.isIndexed,
       showInLead: this.showInLead,
+      showInProcessFlow: this.showInProcessFlow,
       hasMultioption: this.hasMultiOptions,
+      hasOneValue: this.hasOneValue,
       isActive: this.isActive,
       options,
     } as SaveFieldPayload);

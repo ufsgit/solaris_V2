@@ -1,42 +1,5 @@
 const { pool } = require('../../../../db');
 
-function mapFieldRow(r) {
-  let options = [];
-  if (r.optionsJson) {
-    try {
-      const parsed = typeof r.optionsJson === 'string' ? JSON.parse(r.optionsJson) : r.optionsJson;
-      if (Array.isArray(parsed)) {
-        options = parsed
-          .filter((o) => o && o.optionId)
-          .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-          .map((o) => ({
-            optionId: Number(o.optionId),
-            optionLabel: String(o.optionLabel || '').trim(),
-            sortOrder: Number(o.sortOrder) || 0,
-          }));
-      }
-    } catch {
-      options = [];
-    }
-  }
-
-  return {
-    fieldId: r.fieldId,
-    fieldName: r.fieldName,
-    fieldLabel: r.fieldLabel,
-    fieldType: r.fieldType,
-    sectionId: r.sectionId,
-    sortOrder: r.sortOrder,
-    isRequired: Boolean(r.isRequired),
-    isDuplicateCheck: Boolean(r.isDuplicateCheck),
-    isIndexed: Boolean(r.isIndexed),
-    showInLead: Boolean(r.showInLead),
-    isActive: Boolean(r.isActive),
-    optionsCsv: options.map((o) => o.optionLabel).join(', '),
-    options,
-  };
-}
-
 /**
  * Fetches paginated, filtered custom fields with options via stored procedure.
  */
@@ -54,7 +17,7 @@ async function getFields({ sectionId = null, search = '', isActive = null, page 
   const total = Number(results[1]?.[0]?.total || 0);
 
   return {
-    data: rows.map(mapFieldRow),
+    data: rows,
     pagination: {
       page: safePage,
       limit: safeLimit,
@@ -78,7 +41,9 @@ async function saveField({
   isDuplicateCheck = false,
   isIndexed = false,
   showInLead = false,
+  showInProcessFlow = false,
   hasMultioption = false,
+  hasOneValue = false,
   isActive = true,
   options = [],
 }) {
@@ -92,7 +57,7 @@ async function saveField({
         .filter((o) => o.optionLabel !== '')
     : [];
 
-  const [results] = await pool.query('CALL custom_fields_save(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
+  const [results] = await pool.query('CALL custom_fields_save(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [
     fieldId ? Number(fieldId) : null,
     fieldName,
     fieldLabel,
@@ -103,13 +68,14 @@ async function saveField({
     isDuplicateCheck ? 1 : 0,
     isIndexed ? 1 : 0,
     showInLead ? 1 : 0,
+    showInProcessFlow ? 1 : 0,
     hasMultioption ? 1 : 0,
+    hasOneValue ? 1 : 0,
     isActive ? 1 : 0,
     JSON.stringify(cleanOptions),
   ]);
 
-  const r = results[0]?.[0];
-  return r ? mapFieldRow(r) : null;
+  return results[0]?.[0] || null;
 }
 
 function createField(payload) {
@@ -176,8 +142,14 @@ async function deleteEfMapping(id) {
   return result.affectedRows > 0;
 }
 
+async function getFieldById(fieldId) {
+  const [results] = await pool.query('CALL custom_fields_get_by_id(?)', [Number(fieldId)]);
+  return results[0]?.[0] || null;
+}
+
 module.exports = {
   getFields,
+  getFieldById,
   createField,
   updateField,
   deleteField,

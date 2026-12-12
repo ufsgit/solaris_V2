@@ -82,6 +82,10 @@ export class CustomFieldsService {
     );
   }
 
+  getFieldById(fieldId: number): Observable<ApiResponse<CustomField>> {
+    return this.api.get<ApiResponse<CustomField>>(`/web/custom-fields/fields/${fieldId}`);
+  }
+
   createField(payload: SaveFieldPayload): Observable<ApiResponse<CustomField>> {
     return this.api.post<ApiResponse<CustomField>>('/web/custom-fields/fields', payload);
   }

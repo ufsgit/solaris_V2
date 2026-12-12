@@ -54,7 +54,6 @@ export class CustomFieldsPageComponent implements OnInit {
     { key: 'fieldLabel', label: 'Label' },
     { key: 'fieldName', label: 'Key' },
     { key: 'fieldType', label: 'Type' },
-    { key: 'optionsCsv', label: 'Options' },
     { key: 'sortOrder', label: 'Order' },
     { key: 'statusLabel', label: 'Status' },
   ];
@@ -62,7 +61,6 @@ export class CustomFieldsPageComponent implements OnInit {
   readonly tableRows = computed(() =>
     this.fields().map((f) => ({
       ...f,
-      optionsCsv: f.optionsCsv || '—',
       statusLabel: f.isActive ? 'Active' : 'Inactive',
     }))
   );
@@ -138,8 +136,16 @@ export class CustomFieldsPageComponent implements OnInit {
   }
 
   openEditModal(field: CustomField): void {
-    this.editingField.set(field);
-    this.modalOpen.set(true);
+    this.customFieldsService.getFieldById(field.fieldId).subscribe({
+      next: (res) => {
+        this.editingField.set(res.data ?? field);
+        this.modalOpen.set(true);
+      },
+      error: () => {
+        this.editingField.set(field);
+        this.modalOpen.set(true);
+      },
+    });
   }
 
   closeModal(): void {
