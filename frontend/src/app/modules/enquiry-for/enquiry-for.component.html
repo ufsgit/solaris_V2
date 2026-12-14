@@ -55,7 +55,7 @@
 
     <app-data-table
       [columns]="columns"
-      [rows]="$any(enquiryForItems())"
+      [rows]="$any(filteredItems())"
       [loading]="loading()"
       loadingText="Loading enquiry types..."
       emptyTitle="No enquiry types found"

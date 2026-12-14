@@ -8,17 +8,19 @@ import {
   TemplateRef,
   ViewEncapsulation,
 } from '@angular/core';
+import { BadgeComponent } from '../badge/badge.component';
 import { LoaderComponent } from '../loader/loader.component';
 
 export interface TableColumn {
   key: string;
   label: string;
+  type?: 'text' | 'badge';
 }
 
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [CommonModule, LoaderComponent],
+  imports: [CommonModule, LoaderComponent, BadgeComponent],
   encapsulation: ViewEncapsulation.None,
   template: `
     <div class="table-wrapper">
@@ -69,7 +71,16 @@ export interface TableColumn {
                   @for (row of rows; track row['id'] ?? $index) {
                     <tr class="data-row">
                       @for (col of columns; track col.key) {
-                        <td>{{ row[col.key] }}</td>
+                        <td>
+                          @if (col.type === 'badge') {
+                            <app-badge
+                              [label]="'' + (row[col.key] ?? '')"
+                              [variant]="$any(row[col.key + 'Variant'] || 'neutral')"
+                            />
+                          } @else {
+                            {{ row[col.key] }}
+                          }
+                        </td>
                       }
                       @if (actionsTemplate) {
                         <td class="actions-cell">

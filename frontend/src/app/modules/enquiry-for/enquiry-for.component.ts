@@ -24,7 +24,7 @@ export class EnquiryForComponent implements OnInit {
   readonly columns: TableColumn[] = [
     { key: 'id', label: 'ID' },
     { key: 'name', label: 'Enquiry For' },
-    { key: 'defaultLabel', label: 'Default' },
+    { key: 'defaultLabel', label: 'Default', type: 'badge' },
   ];
 
   readonly enquiryForItems = signal<EnquiryFor[]>([]);
@@ -47,7 +47,8 @@ export class EnquiryForComponent implements OnInit {
       })
       .map((item) => ({
         ...item,
-        defaultLabel: item.isDefault ? 'Default' : '—',
+        defaultLabel: item.isDefault ? 'Default' : 'No',
+        defaultLabelVariant: item.isDefault ? 'success' : 'danger',
       }));
   });
 
