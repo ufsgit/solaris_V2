@@ -6,19 +6,15 @@ import { finalize } from 'rxjs';
 import { BRANDING } from '../../../../centralized/branding.config';
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
-import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
 import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import { TransitionService } from '../../services/transition.service';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, ThemeToggleComponent, ActionButtonComponent],
+  imports: [CommonModule, FormsModule, ActionButtonComponent],
   template: `
     <main class="auth-page">
-      <div style="position: fixed; top: 18px; right: 22px; z-index: 50;">
-        <app-theme-toggle />
-      </div>
       <div class="auth-card" [class.active]="isCompanyMode()">
         <!-- Login Form -->
         <div class="form-box login">
