@@ -132,7 +132,7 @@ interface DropdownApiResponse {
         cursor: pointer;
         box-sizing: border-box;
         font-size: 0.8125rem;
-        transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+        transition: border-color 0.3s ease-in-out, box-shadow 0.3s ease-in-out, background-color 0.3s ease-in-out;
       }
       .dd-trigger:hover:not(.disabled) {
         border-color: var(--color-border-strong, #cbd5e1);
@@ -261,7 +261,7 @@ interface DropdownApiResponse {
         text-align: left;
         font-size: 0.88rem;
         cursor: pointer;
-        transition: background-color 0.14s ease, color 0.14s ease;
+        transition: background-color 0.25s ease-in-out, color 0.25s ease-in-out;
       }
       .dd-option:hover,
       .dd-option.selected {
@@ -306,6 +306,7 @@ export class DropdownComponent implements OnInit, OnChanges {
   @Input() type = '';
   @Input() staticOptions?: SingleDropdownOption[];
   @Input() parentId: number | null = null;
+  @Input() requireParent = false;
   @Input() placeholder = '-- Select --';
   @Input() limit = 20;
   @Input() disabled = false;
@@ -336,11 +337,16 @@ export class DropdownComponent implements OnInit, OnChanges {
       this.options.set([]);
       this.page.set(1);
       this.searchText = '';
+      if (this.parentId) {
+        this.loadOptions();
+      }
     }
   }
 
   ngOnInit(): void {
-    this.loadOptions();
+    if (!this.requireParent || this.parentId) {
+      this.loadOptions();
+    }
     this.search$
       .pipe(debounceTime(1000), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -388,6 +394,11 @@ export class DropdownComponent implements OnInit, OnChanges {
       return;
     }
     if (!this.type) return;
+    if (this.requireParent && !this.parentId) {
+      this.options.set([]);
+      this.totalPages.set(1);
+      return;
+    }
     this.loading.set(true);
 
     const query = new URLSearchParams();

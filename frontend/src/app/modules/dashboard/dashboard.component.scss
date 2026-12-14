@@ -470,3 +470,555 @@
     opacity: 0;
   }
 }
+
+/* ==========================================================================
+   macOS UI Style Overrides (.mac-dash)
+   ========================================================================== */
+.mac-dash {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    'Helvetica Neue', Inter, system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(0, 122, 255, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(175, 82, 222, 0.07), transparent 40%),
+    radial-gradient(circle at 50% 92%, rgba(52, 199, 89, 0.06), transparent 45%),
+    var(--color-bg, #f2f4f8);
+  min-height: 100vh;
+
+  /* Floating macOS Window */
+  .dash-main {
+    margin: 14px auto 24px;
+    max-width: 1440px;
+    width: calc(100% - 28px);
+    background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow:
+      0 0 0 1px rgba(15, 23, 42, 0.06),
+      0 20px 50px rgba(15, 23, 42, 0.08);
+    padding: 0 22px 24px;
+    overflow: hidden;
+  }
+
+  /* Unified macOS Titlebar / Toolbar */
+  .dash-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 22px;
+    margin: 0 -22px 10px;
+    background: color-mix(in srgb, var(--color-surface) 75%, transparent);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+    flex-wrap: wrap;
+  }
+
+  .mac-titlebar-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .mac-traffic-lights {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 2px;
+    flex-shrink: 0;
+
+    .tl-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+      transition: transform 0.15s ease, filter 0.15s ease;
+
+      &:hover {
+        transform: scale(1.1);
+        filter: brightness(0.95);
+      }
+    }
+
+    .tl-red {
+      background: #ff5f57;
+    }
+
+    .tl-yellow {
+      background: #febc2e;
+    }
+
+    .tl-green {
+      background: #28c840;
+    }
+  }
+
+  .subbar-title {
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    p {
+      font-size: 12px;
+      margin: 2px 0 0;
+      opacity: 0.72;
+    }
+  }
+
+  /* macOS NSSegmentedControl */
+  .segmented-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    background: rgba(118, 118, 128, 0.12);
+    border-radius: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.04);
+
+    .seg-tab {
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      padding: 6px 13px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--color-text-muted);
+      transition:
+        background-color 0.18s ease,
+        color 0.18s ease,
+        box-shadow 0.18s ease;
+
+      &:hover:not(.active) {
+        color: var(--color-text);
+      }
+
+      &.active {
+        background: var(--color-surface, #ffffff);
+        color: var(--color-text);
+        font-weight: 600;
+        box-shadow:
+          0 1px 3px rgba(0, 0, 0, 0.1),
+          0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+    }
+  }
+
+  /* macOS Frosted Widget Cards */
+  .m-card,
+  .kpi-tile,
+  .kpi-mini-card {
+    background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(175%);
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      0 0 0 1px rgba(15, 23, 42, 0.05),
+      0 4px 16px rgba(15, 23, 42, 0.04);
+    transition:
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 0.2s ease;
+
+    &:hover {
+      background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+      box-shadow:
+        0 0 0 1px rgba(15, 23, 42, 0.07),
+        0 10px 26px rgba(15, 23, 42, 0.07);
+    }
+  }
+
+  .kpi-val {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+  }
+
+  .kpi-icon {
+    border-radius: 10px;
+  }
+
+  /* macOS Spotlight Search & Toolbar Controls */
+  .nav-search {
+    background: rgba(118, 118, 128, 0.1);
+    border: 1px solid rgba(15, 23, 42, 0.06);
+    border-radius: 10px;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus-within {
+      background: var(--color-surface, #ffffff);
+      box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.22);
+      border-color: rgba(0, 122, 255, 0.5);
+    }
+  }
+
+  .nav-pill-btn,
+  .nav-icon-btn {
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--color-surface) 72%, transparent);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+    &:hover {
+      background: var(--color-surface);
+    }
+  }
+
+  /* macOS NSMenu Popover */
+  .period-popover {
+    background: color-mix(in srgb, var(--color-surface) 86%, transparent);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    border-radius: 12px;
+    padding: 5px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow:
+      0 14px 36px rgba(15, 23, 42, 0.14),
+      0 2px 6px rgba(15, 23, 42, 0.06);
+
+    .popover-opt {
+      border-radius: 7px;
+      font-size: 12.5px;
+
+      &:hover,
+      &.selected {
+        background: #007aff;
+        color: #ffffff;
+      }
+    }
+  }
+
+  /* Compact Status & Taxonomy Top Cards */
+  .detail-top-row {
+    gap: 10px;
+
+    .m-card {
+      padding: 12px 16px;
+      border-radius: 14px;
+    }
+
+    .m-card-head {
+      margin-bottom: 8px;
+
+      .m-card-title {
+        font-size: 13px;
+      }
+
+      .m-card-meta {
+        font-size: 11px;
+      }
+    }
+
+    .bar-list {
+      gap: 7px;
+    }
+
+    .bar-row {
+      gap: 3px;
+    }
+
+    .bar-meta {
+      font-size: 11.5px;
+    }
+
+    .bar-track {
+      height: 4px;
+    }
+  }
+
+  /* macOS Table & Sheet */
+  app-data-table {
+    .table-wrapper {
+      gap: 0;
+    }
+
+    .table-toolbar:empty {
+      display: none;
+    }
+
+    .table-scroll {
+      max-height: 360px;
+    }
+
+    .data-table {
+      font-size: 12px;
+      border-spacing: 0 4px;
+
+      th {
+        padding: 7px 12px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+      }
+
+      td {
+        padding: 7px 12px;
+      }
+
+      .sub-cell {
+        font-size: 10.5px;
+        line-height: 1.2;
+      }
+    }
+
+    /* macOS-style Pagination Bar */
+    .table-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      margin-top: 6px;
+      background: color-mix(in srgb, var(--color-surface) 55%, transparent);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border-top: 1px solid rgba(15, 23, 42, 0.06);
+      border-radius: 0 0 14px 14px;
+      font-size: 12px;
+      color: var(--color-text-muted);
+
+      .pagination-summary {
+        font-variant-numeric: tabular-nums;
+
+        strong {
+          color: var(--color-text);
+          font-weight: 600;
+        }
+      }
+
+      .pagination-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px;
+        background: rgba(118, 118, 128, 0.1);
+        border-radius: 10px;
+        border: 1px solid rgba(15, 23, 42, 0.05);
+      }
+
+      .page-btn {
+        min-width: 28px;
+        height: 28px;
+        padding: 0 8px;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--color-text-subtle);
+        font-size: 12px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition:
+          background-color 0.15s ease,
+          color 0.15s ease,
+          box-shadow 0.15s ease;
+
+        &:hover:not(:disabled):not(.active) {
+          background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+          color: var(--color-text);
+        }
+
+        &.active {
+          background: #007aff;
+          color: #ffffff;
+          font-weight: 600;
+          box-shadow: 0 1px 3px rgba(0, 122, 255, 0.35);
+        }
+
+        &:disabled {
+          opacity: 0.38;
+          cursor: not-allowed;
+        }
+      }
+    }
+
+    /* macOS Pagination Page Transition */
+    .mac-page-body {
+      animation: macPageSlideNext 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+      &.is-prev {
+        animation-name: macPageSlidePrev;
+      }
+
+      .data-row {
+        animation: macRowFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+    }
+  }
+
+  .mac-modal-panel {
+    animation: macModalOpen 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    .kpi-morph-content {
+      animation: none;
+    }
+  }
+
+@keyframes macModalOpen {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes macPageSlideNext {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.992);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes macPageSlidePrev {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.992);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes macRowFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mac-dash .mac-page-body,
+  .mac-dash .mac-page-body .data-row {
+    animation: none !important;
+  }
+}
+  .dash-table {
+    th {
+      background: rgba(248, 250, 252, 0.85);
+      backdrop-filter: blur(12px);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr:hover td {
+      background: rgba(0, 122, 255, 0.05);
+    }
+  }
+
+  .kpi-morph-panel {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(30px) saturate(190%);
+    -webkit-backdrop-filter: blur(30px) saturate(190%);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 28px 70px rgba(15, 23, 42, 0.24);
+  }
+}
+
+@media (max-width: 768px) {
+  .mac-dash {
+    .dash-main {
+      margin: 8px auto 16px;
+      width: calc(100% - 16px);
+      border-radius: 16px;
+      padding: 0 14px 18px;
+    }
+
+    .dash-subbar {
+      margin: 0 -14px 16px;
+      padding: 12px 14px;
+    }
+
+    .mac-traffic-lights {
+      display: none;
+    }
+  }
+}
+
+/* Modern luxury sliding welcome text animation */
+.welcome-heading {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.welcome-prefix {
+  display: inline-block;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateX(-38px);
+}
+
+.welcome-name {
+  display: inline-block;
+  font-family: 'Playfair Display', 'Georgia', serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  opacity: 0;
+  transform: translateX(-38px);
+  background: linear-gradient(120deg, #1d4ed8, #4f46e5, #0ea5e9, #1d4ed8);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.welcome-heading.is-visible .welcome-prefix {
+  animation: welcomeSlideIn 2.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.welcome-heading.is-visible .welcome-name {
+  animation:
+    welcomeSlideIn 3.2s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both,
+    welcomeGradientFlow 8s ease-in-out infinite;
+}
+
+@keyframes welcomeSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-38px);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes welcomeGradientFlow {
+  0%,
+  100% {
+    background-position: 0% center;
+  }
+  50% {
+    background-position: 100% center;
+  }
+}

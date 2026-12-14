@@ -31,11 +31,12 @@
             [value]="search()"
             (searchChange)="onSearchChange($event)"
           />
-          <select [ngModel]="statusFilter()" (ngModelChange)="onStatusChange($event)">
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            [selectedItems]="selectedStatusItems()"
+            placeholder="All Status"
+            (selectionChange)="onStatusChange($event[0].id === 1 ? 'active' : $event[0].id === 2 ? 'inactive' : 'all')"
+          />
         </div>
 
         <ng-template #actions let-row>

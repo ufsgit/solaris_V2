@@ -33,17 +33,12 @@
           }
         </div>
 
-        <select
-          class="ef-filter-select"
-          [ngModel]="defaultFilter()"
-          (ngModelChange)="onDefaultFilterChange($event)"
-          aria-label="Filter by default"
-          style="height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--color-border, #dbe2ea); background: var(--color-surface, #ffffff); font-size: 0.875rem;"
-        >
-          <option value="all">All</option>
-          <option value="default">Default</option>
-          <option value="non-default">Non-Default</option>
-        </select>
+        <app-dropdown
+          [staticOptions]="defaultFilterOptions"
+          [selectedItems]="selectedDefaultFilterItems()"
+          placeholder="All"
+          (selectionChange)="onDefaultFilterChange($event[0].id === 1 ? 'default' : $event[0].id === 2 ? 'non-default' : 'all')"
+        />
 
         <app-action-button label="Add Enquiry For" variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -57,6 +52,10 @@
       [columns]="columns"
       [rows]="$any(filteredItems())"
       [loading]="loading()"
+      [page]="currentPage()"
+      [total]="totalCount()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
       loadingText="Loading enquiry types..."
       emptyTitle="No enquiry types found"
       emptySubtitle="Try a different search or add a new enquiry type."
@@ -101,32 +100,6 @@
         </div>
       </ng-template>
     </app-data-table>
-
-    @if (totalPages() > 1 || totalRecords() > 0) {
-      <footer class="ef-pagination-bar">
-        <span class="ef-pagination-info">
-          Page {{ currentPage() }} of {{ totalPages() }} ({{ totalCount() }} total)
-        </span>
-        <div class="ef-pagination-controls">
-          <button
-            type="button"
-            class="secondary-pill-btn"
-            [disabled]="currentPage() <= 1 || loading()"
-            (click)="onPageChange(currentPage() - 1)"
-          >
-            Prev
-          </button>
-          <button
-            type="button"
-            class="secondary-pill-btn"
-            [disabled]="currentPage() >= totalPages() || loading()"
-            (click)="onPageChange(currentPage() + 1)"
-          >
-            Next
-          </button>
-        </div>
-      </footer>
-    }
   </main>
 
   @if (isModalOpen()) {

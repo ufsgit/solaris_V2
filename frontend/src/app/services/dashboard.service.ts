@@ -107,6 +107,16 @@ export interface DashboardSummary {
   branches: DashboardNamedCount[];
   assignees: DashboardNamedCount[];
   recentFollowups: DashboardFollowupActivity[];
+  followupPagination?: {
+    page: number;
+    pageSize: number;
+    total: number;
+  };
+  statusPagination?: {
+    page: number;
+    pageSize: number;
+    total: number;
+  };
 }
 
 interface DashboardApiResponse {
@@ -123,6 +133,10 @@ export class DashboardService {
     period: DashboardPeriod;
     search?: string;
     viewInId?: number | null;
+    followupPage?: number;
+    followupPageSize?: number;
+    statusPage?: number;
+    statusPageSize?: number;
   }): Observable<DashboardSummary> {
     const params: Record<string, string | number | boolean> = {
       period: options.period,
@@ -132,6 +146,18 @@ export class DashboardService {
     }
     if (options.viewInId !== null && options.viewInId !== undefined) {
       params['viewInId'] = options.viewInId;
+    }
+    if (options.followupPage) {
+      params['followupPage'] = options.followupPage;
+    }
+    if (options.followupPageSize) {
+      params['followupPageSize'] = options.followupPageSize;
+    }
+    if (options.statusPage) {
+      params['statusPage'] = options.statusPage;
+    }
+    if (options.statusPageSize) {
+      params['statusPageSize'] = options.statusPageSize;
     }
 
     return this.api

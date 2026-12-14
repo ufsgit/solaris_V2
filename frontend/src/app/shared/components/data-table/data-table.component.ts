@@ -10,6 +10,8 @@ import {
 } from '@angular/core';
 import { BadgeComponent } from '../badge/badge.component';
 import { LoaderComponent } from '../loader/loader.component';
+import { PageInitionComponent } from '../page-inition/page-inition.component';
+import { RowGliderDirective } from './row-glider.directive';
 
 export interface TableColumn {
   key: string;
@@ -20,7 +22,7 @@ export interface TableColumn {
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [CommonModule, LoaderComponent, BadgeComponent],
+  imports: [CommonModule, LoaderComponent, BadgeComponent, RowGliderDirective, PageInitionComponent],
   encapsulation: ViewEncapsulation.None,
   template: `
     <div class="table-wrapper">
@@ -33,7 +35,7 @@ export interface TableColumn {
           <app-loader [overlay]="true" size="md" [label]="loadingText"></app-loader>
         }
 
-        <div class="table-scroll">
+        <div class="table-scroll" [appRowGlider]="rowGlider">
           @if (columns.length > 0) {
             <table class="data-table">
               <thead>
@@ -101,57 +103,13 @@ export interface TableColumn {
       </div>
 
       @if (showPagination) {
-        <div class="table-pagination">
-          <span class="pagination-summary">
-            Showing <strong>{{ showingStart }}–{{ showingEnd }}</strong> of <strong>{{ total }}</strong>
-          </span>
-          <div class="pagination-controls">
-            <button
-              type="button"
-              class="page-btn"
-              aria-label="First page"
-              [disabled]="page <= 1"
-              (click)="pageChange.emit(1)"
-            >
-              «
-            </button>
-            <button
-              type="button"
-              class="page-btn"
-              [disabled]="page <= 1"
-              (click)="pageChange.emit(page - 1)"
-            >
-              Previous
-            </button>
-            @for (p of pageNumbers; track p) {
-              <button
-                type="button"
-                class="page-btn page-num"
-                [class.active-page]="p === page"
-                (click)="pageChange.emit(p)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="page-btn"
-              [disabled]="page >= totalPages"
-              (click)="pageChange.emit(page + 1)"
-            >
-              Next
-            </button>
-            <button
-              type="button"
-              class="page-btn"
-              aria-label="Last page"
-              [disabled]="page >= totalPages"
-              (click)="pageChange.emit(totalPages)"
-            >
-              »
-            </button>
-          </div>
-        </div>
+        <app-page-inition
+          [page]="page"
+          [limit]="limit"
+          [total]="total"
+          [totalPages]="totalPages"
+          (pageChange)="pageChange.emit($event)"
+        />
       }
     </div>
   `,
@@ -185,6 +143,7 @@ export interface TableColumn {
       }
 
       .table-scroll {
+        position: relative;
         width: 100%;
         padding: 4px 14px 10px;
         overflow-x: auto;
@@ -192,7 +151,33 @@ export interface TableColumn {
         scrollbar-color: var(--color-border-hover) transparent;
       }
 
+      .row-glider {
+        position: absolute;
+        left: 6px;
+        right: 6px;
+        top: 0;
+        height: 0;
+        border-radius: 10px;
+        background: var(--color-primary , #1e63ff);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 0;
+        will-change: transform, height;
+        transition:
+          transform 750ms cubic-bezier(0.16, 1, 0.3, 1),
+          height 750ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 500ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .row-glider {
+          transition: opacity 150ms ease;
+        }
+      }
+
       .table-scroll table {
+        position: relative;
+        z-index: 1;
         width: 100%;
         border-collapse: separate;
         border-spacing: 0 8px;
@@ -243,7 +228,9 @@ export interface TableColumn {
         border-bottom: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
         color: var(--color-text-secondary);
         vertical-align: middle;
-        transition: color 0.18s ease, border-color 0.18s ease;
+        transition:
+          color 650ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 650ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .table-scroll tbody tr:not(.empty-row) td:first-child {
@@ -258,34 +245,34 @@ export interface TableColumn {
         border-bottom-right-radius: 12px;
       }
 
-      .table-scroll tbody tr:not(.empty-row):hover {
-        background: linear-gradient(135deg, #1a6dff 0%, #0047ff 100%) !important;
-        box-shadow: 0 10px 26px rgba(13, 110, 253, 0.35), 0 2px 8px rgba(0, 71, 255, 0.2) !important;
-        transform: translateY(-1px) scale(1.004);
+      .table-scroll tbody tr:not(.empty-row).is-active,
+      .table-scroll tbody tr:not(.empty-row):focus-within {
         position: relative;
-        z-index: 2;
+        z-index: 5;
       }
 
-      .table-scroll tbody tr:not(.empty-row):hover td {
+      .table-scroll tbody tr:not(.empty-row).is-active {
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .table-scroll tbody tr:not(.empty-row).is-active td {
         background: transparent !important;
         border-color: transparent !important;
         color: #ffffff !important;
       }
 
-      .table-scroll tbody tr:not(.empty-row):hover td :is(span, div, p, a, strong, small):not(.avatar):not([class*="pill"]):not([class*="badge"]):not([class*="btn"]):not(button *):not([class*="btn"] *):not([class*="pill"] *):not([class*="badge"] *) {
+      .table-scroll tbody tr:not(.empty-row).is-active td :is(span, div, p, a, strong, small):not(.avatar):not([class*="pill"]):not([class*="badge"]):not([class*="btn"]):not(button *):not([class*="btn"] *):not([class*="pill"] *):not([class*="badge"] *) {
         color: #ffffff !important;
       }
 
-      .table-scroll tbody tr:not(.empty-row):hover td :is([class*="pill"], [class*="badge"]) {
+      .table-scroll tbody tr:not(.empty-row).is-active td :is([class*="pill"], [class*="badge"]) {
         background: rgba(255, 255, 255, 0.92) !important;
         box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
       }
 
       .actions-cell {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 6px;
+        text-align: right !important;
         white-space: nowrap;
       }
 
@@ -408,11 +395,12 @@ export class DataTableComponent {
   @Input() loading = false;
   @Input() loadingText = 'Loading data...';
   @Input() emptyText = 'No records found.';
-  @Input() showPagination = false;
+  @Input() showPagination = true;
   @Input() page = 1;
   @Input() limit = 10;
   @Input() total = 0;
   @Input() totalPages = 1;
+  @Input() rowGlider = true;
 
   @Output() readonly pageChange = new EventEmitter<number>();
 

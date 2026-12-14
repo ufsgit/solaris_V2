@@ -42,6 +42,7 @@ export class StatusComponent implements OnInit {
   private readonly alertService = inject(AlertService);
 
   readonly statuses = signal<StatusItem[]>([]);
+  readonly limit = 10;
   readonly viewTypes = signal<StatusLookupOption[]>([]);
   readonly statusTypes = signal<StatusLookupOption[]>([]);
   readonly departments = signal<StatusLookupOption[]>([]);
@@ -112,6 +113,37 @@ export class StatusComponent implements OnInit {
       );
     });
   });
+
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredStatuses().length / this.limit))
+  );
+
+  readonly pagedStatuses = computed(() => {
+    const start = (this.page() - 1) * this.limit;
+    return this.filteredStatuses().slice(start, start + this.limit);
+  });
+
+  readonly pageNumbers = computed(() => {
+    const total = this.totalPages();
+    const cur = this.page();
+    const pages: number[] = [];
+    for (let i = Math.max(1, cur - 2); i <= Math.min(total, cur + 2); i++) {
+      pages.push(i);
+    }
+    return pages;
+  });
+
+  get showingFrom(): number {
+    return this.filteredStatuses().length === 0 ? 0 : (this.page() - 1) * this.limit + 1;
+  }
+
+  get showingTo(): number {
+    return Math.min(this.filteredStatuses().length, this.page() * this.limit);
+  }
+
+  goToPage(p: number): void {
+    this.page.set(Math.min(this.totalPages(), Math.max(1, p)));
+  }
 
   ngOnInit(): void {
     this.loadLookups();

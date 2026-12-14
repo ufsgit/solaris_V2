@@ -1,43 +1,41 @@
 const { pool } = require('../../../../db');
 
-async function listProcessFlows({ search = '', sourceId = null, enquiryForId = null, page = 1, limit = 50 } = {}) {
+async function listProcessFlows({ search = '', enquiryForId = null, page = 1, limit = 50 } = {}) {
   const offset = (page - 1) * limit;
   const searchTerm = search ? `%${search.trim()}%` : null;
 
   const whereClauses = ['pf.is_deleted = 0'];
   const params = [];
 
-  if (sourceId) {
-    whereClauses.push('pf.source_id = ?');
-    params.push(Number(sourceId));
-  }
   if (enquiryForId) {
     whereClauses.push('pf.enquiry_for_id = ?');
     params.push(Number(enquiryForId));
   }
   if (searchTerm) {
-    whereClauses.push('(pf.process_flow_name LIKE ? OR pf.status_name LIKE ?)');
-    params.push(searchTerm, searchTerm);
+    whereClauses.push(
+      '(pf.task_type_name LIKE ? OR pf.enquiry_for_name LIKE ? OR pf.status_name LIKE ? OR pf.process_flow_string LIKE ?)'
+    );
+    params.push(searchTerm, searchTerm, searchTerm, searchTerm);
   }
 
   const whereSql = whereClauses.join(' AND ');
 
   const [rows] = await pool.query(
-    `SELECT pf.process_flow_id AS id,
-            pf.sort_order AS \`order\`,
-            pf.process_flow_name AS name,
-            pf.source_id AS sourceId,
+    `SELECT pf.flow_id AS id,
+            pf.flow_id AS \`order\`,
+            COALESCE(NULLIF(pf.task_type_name, ''), pf.process_flow_string, CONCAT('Flow #', pf.flow_id)) AS name,
             pf.enquiry_for_id AS enquiryForId,
+            pf.enquiry_for_name AS enquiryFor,
             pf.status_name AS status
-     FROM process_flows pf
+     FROM process_flow pf
      WHERE ${whereSql}
-     ORDER BY pf.sort_order ASC, pf.process_flow_id ASC
+     ORDER BY pf.flow_id DESC
      LIMIT ? OFFSET ?`,
     [...params, limit, offset]
   );
 
   const [countRows] = await pool.query(
-    `SELECT COUNT(*) AS total FROM process_flows pf WHERE ${whereSql}`,
+    `SELECT COUNT(*) AS total FROM process_flow pf WHERE ${whereSql}`,
     params
   );
   const total = Number(countRows?.[0]?.total || 0);
@@ -53,15 +51,390 @@ async function listProcessFlows({ search = '', sourceId = null, enquiryForId = n
   };
 }
 
+async function createProcessFlow(payload = {}) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const processFlowString =
+      payload.processFlowString ||
+      [payload.enquiryForName, payload.taskTypeName, payload.statusName].filter(Boolean).join(' - ') ||
+      'Process Flow';
+
+    const [pfResult] = await conn.query(
+      `INSERT INTO process_flow (
+        process_flow_string,
+        enquiry_for_id,
+        enquiry_for_name,
+        task_type_id,
+        task_type_name,
+        status_id,
+        status_name,
+        update_in_lead_status,
+        lead_status_id,
+        lead_status_name,
+        is_deleted
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      [
+        processFlowString,
+        payload.enquiryForId || null,
+        payload.enquiryForName || '',
+        payload.taskTypeId || null,
+        payload.taskTypeName || '',
+        payload.statusId || null,
+        payload.statusName || '',
+        payload.updateInLeadStatus ? 1 : 0,
+        payload.leadStatusId || null,
+        payload.leadStatusName || '',
+      ]
+    );
+
+    const flowId = pfResult.insertId;
+
+    const customFields = Array.isArray(payload.customFields) ? payload.customFields : [];
+    for (const cf of customFields) {
+      await conn.query(
+        `INSERT INTO process_flow_custom_fields (
+          flow_id,
+          custom_field_id,
+          custom_field_name,
+          custom_field_type,
+          condition_value,
+          is_view_only,
+          is_event,
+          is_data_entry,
+          is_mandatory,
+          is_deleted
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        [
+          flowId,
+          cf.id || null,
+          cf.label || '',
+          cf.fieldType || 'text',
+          cf.value || '',
+          cf.isViewOnly ? 1 : 0,
+          cf.isEvent ? 1 : 0,
+          cf.isDataEntry ? 1 : 0,
+          cf.isMandatory ? 1 : 0,
+        ]
+      );
+    }
+
+    const task = payload.task;
+    if (task && (task.branchId || task.departmentId || task.taskTypeId)) {
+      await conn.query(
+        `INSERT INTO process_flow_task (
+          flow_id,
+          branch_id,
+          branch_name,
+          department_id,
+          department_name,
+          task_type_id,
+          task_name,
+          Show_User,
+          user_id,
+          user_name,
+          is_deleted
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        [
+          flowId,
+          task.branchId || null,
+          task.branchName || '',
+          task.departmentId || null,
+          task.departmentName || '',
+          task.taskTypeId || null,
+          task.taskName || '',
+          task.showUser ? 1 : 0,
+          task.userId || null,
+          task.userName || '',
+        ]
+      );
+    }
+
+    const documents = Array.isArray(payload.documents) ? payload.documents : [];
+    for (const doc of documents) {
+      if (!doc.selected && !doc.mandatory) continue;
+      await conn.query(
+        `INSERT INTO process_flow_documents (
+          flow_id,
+          Document_Type_Id,
+          Document_Name,
+          is_select,
+          is_mandatory,
+          is_deleted
+        ) VALUES (?, ?, ?, ?, ?, 0)`,
+        [
+          flowId,
+          doc.id || null,
+          doc.name || '',
+          doc.selected ? 1 : 0,
+          doc.mandatory ? 1 : 0,
+        ]
+      );
+    }
+
+    await conn.commit();
+    return { flowId };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+async function getProcessFlowById(id) {
+  const [rows] = await pool.query(
+    `SELECT * FROM process_flow WHERE flow_id = ? AND is_deleted = 0 LIMIT 1`,
+    [id]
+  );
+  const flow = rows?.[0];
+  if (!flow) return null;
+
+  const [customFields] = await pool.query(
+    `SELECT custom_field_id AS id,
+            custom_field_name AS label,
+            custom_field_type AS fieldType,
+            condition_value AS value,
+            is_view_only AS isViewOnly,
+            is_event AS isEvent,
+            is_data_entry AS isDataEntry,
+            is_mandatory AS isMandatory
+     FROM process_flow_custom_fields
+     WHERE flow_id = ? AND is_deleted = 0`,
+    [id]
+  );
+
+  const [tasks] = await pool.query(
+    `SELECT branch_id AS branchId,
+            branch_name AS branchName,
+            department_id AS departmentId,
+            department_name AS departmentName,
+            task_type_id AS taskTypeId,
+            task_name AS taskName,
+            Show_User AS showUser,
+            user_id AS userId,
+            user_name AS userName
+     FROM process_flow_task
+     WHERE flow_id = ? AND is_deleted = 0
+     LIMIT 1`,
+    [id]
+  );
+
+  const [documents] = await pool.query(
+    `SELECT Document_Type_Id AS id,
+            Document_Name AS name,
+            is_select AS selected,
+            is_mandatory AS mandatory
+     FROM process_flow_documents
+     WHERE flow_id = ? AND is_deleted = 0`,
+    [id]
+  );
+
+  return {
+    flowId: flow.flow_id,
+    enquiryForId: flow.enquiry_for_id,
+    enquiryForName: flow.enquiry_for_name,
+    taskTypeId: flow.task_type_id,
+    taskTypeName: flow.task_type_name,
+    statusId: flow.status_id,
+    statusName: flow.status_name,
+    updateInLeadStatus: Boolean(flow.update_in_lead_status),
+    leadStatusId: flow.lead_status_id,
+    leadStatusName: flow.lead_status_name,
+    customFields: (customFields || []).map((cf) => ({
+      ...cf,
+      isViewOnly: Boolean(cf.isViewOnly),
+      isEvent: Boolean(cf.isEvent),
+      isDataEntry: Boolean(cf.isDataEntry),
+      isMandatory: Boolean(cf.isMandatory),
+    })),
+    task: tasks?.[0] || null,
+    documents: (documents || []).map((d) => ({
+      ...d,
+      selected: Boolean(d.selected),
+      mandatory: Boolean(d.mandatory),
+    })),
+  };
+}
+
+async function updateProcessFlow(id, payload = {}) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const processFlowString =
+      payload.processFlowString ||
+      [payload.enquiryForName, payload.taskTypeName, payload.statusName].filter(Boolean).join(' - ') ||
+      'Process Flow';
+
+    await conn.query(
+      `UPDATE process_flow SET
+        process_flow_string = ?,
+        enquiry_for_id = ?,
+        enquiry_for_name = ?,
+        task_type_id = ?,
+        task_type_name = ?,
+        status_id = ?,
+        status_name = ?,
+        update_in_lead_status = ?,
+        lead_status_id = ?,
+        lead_status_name = ?
+       WHERE flow_id = ? AND is_deleted = 0`,
+      [
+        processFlowString,
+        payload.enquiryForId || null,
+        payload.enquiryForName || '',
+        payload.taskTypeId || null,
+        payload.taskTypeName || '',
+        payload.statusId || null,
+        payload.statusName || '',
+        payload.updateInLeadStatus ? 1 : 0,
+        payload.leadStatusId || null,
+        payload.leadStatusName || '',
+        id,
+      ]
+    );
+
+    await conn.query(`UPDATE process_flow_custom_fields SET is_deleted = 1 WHERE flow_id = ?`, [id]);
+    const customFields = Array.isArray(payload.customFields) ? payload.customFields : [];
+    for (const cf of customFields) {
+      await conn.query(
+        `INSERT INTO process_flow_custom_fields (
+          flow_id, custom_field_id, custom_field_name, custom_field_type, condition_value,
+          is_view_only, is_event, is_data_entry, is_mandatory, is_deleted
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        [
+          id,
+          cf.id || null,
+          cf.label || '',
+          cf.fieldType || 'text',
+          cf.value || '',
+          cf.isViewOnly ? 1 : 0,
+          cf.isEvent ? 1 : 0,
+          cf.isDataEntry ? 1 : 0,
+          cf.isMandatory ? 1 : 0,
+        ]
+      );
+    }
+
+    await conn.query(`UPDATE process_flow_task SET is_deleted = 1 WHERE flow_id = ?`, [id]);
+    const task = payload.task;
+    if (task && (task.branchId || task.departmentId || task.taskTypeId)) {
+      await conn.query(
+        `INSERT INTO process_flow_task (
+          flow_id, branch_id, branch_name, department_id, department_name,
+          task_type_id, task_name, Show_User, user_id, user_name, is_deleted
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        [
+          id,
+          task.branchId || null,
+          task.branchName || '',
+          task.departmentId || null,
+          task.departmentName || '',
+          task.taskTypeId || null,
+          task.taskName || '',
+          task.showUser ? 1 : 0,
+          task.userId || null,
+          task.userName || '',
+        ]
+      );
+    }
+
+    await conn.query(`UPDATE process_flow_documents SET is_deleted = 1 WHERE flow_id = ?`, [id]);
+    const documents = Array.isArray(payload.documents) ? payload.documents : [];
+    for (const doc of documents) {
+      if (!doc.selected && !doc.mandatory) continue;
+      await conn.query(
+        `INSERT INTO process_flow_documents (
+          flow_id, Document_Type_Id, Document_Name, is_select, is_mandatory, is_deleted
+        ) VALUES (?, ?, ?, ?, ?, 0)`,
+        [id, doc.id || null, doc.name || '', doc.selected ? 1 : 0, doc.mandatory ? 1 : 0]
+      );
+    }
+
+    await conn.commit();
+    return { flowId: id };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 async function deleteProcessFlow(id) {
   const [result] = await pool.query(
-    `UPDATE process_flows SET is_deleted = 1 WHERE process_flow_id = ? AND is_deleted = 0`,
+    `UPDATE process_flow SET is_deleted = 1 WHERE flow_id = ? AND is_deleted = 0`,
     [id]
   );
   return (result?.affectedRows || 0) > 0;
 }
 
+async function listProcessFlowCustomFields({ page = 1, limit = 20 } = {}) {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
+  const offset = (safePage - 1) * safeLimit;
+
+  const [rows] = await pool.query(
+    `SELECT field_id AS fieldId,
+            field_name AS fieldName,
+            field_label AS fieldLabel,
+            field_type AS fieldType,
+            section_id AS sectionId,
+            sort_order AS sortOrder,
+            show_in_process_flow AS showInProcessFlow
+     FROM custom_fields
+     WHERE is_deleted = 0 AND is_active = 1 AND show_in_process_flow = 1
+     ORDER BY sort_order ASC, field_id ASC
+     LIMIT ? OFFSET ?`,
+    [safeLimit, offset]
+  );
+
+  const [countRows] = await pool.query(
+    `SELECT COUNT(*) AS total
+     FROM custom_fields
+     WHERE is_deleted = 0 AND is_active = 1 AND show_in_process_flow = 1`
+  );
+  const total = Number(countRows?.[0]?.total || 0);
+
+  if (rows && rows.length > 0) {
+    const fieldIds = rows.map((r) => r.fieldId).filter(Boolean);
+    if (fieldIds.length > 0) {
+      const [optRows] = await pool.query(
+        `SELECT field_id AS fieldId, option_label AS optionLabel
+         FROM custom_field_options
+         WHERE field_id IN (?) AND is_deleted = 0
+         ORDER BY sort_order ASC, option_id ASC`,
+        [fieldIds]
+      );
+      const optMap = new Map();
+      for (const o of optRows || []) {
+        if (!optMap.has(o.fieldId)) optMap.set(o.fieldId, []);
+        optMap.get(o.fieldId).push(o.optionLabel);
+      }
+      for (const r of rows) {
+        r.options = optMap.get(r.fieldId) || [];
+      }
+    }
+  }
+
+  return {
+    data: rows || [],
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    },
+  };
+}
+
 module.exports = {
   listProcessFlows,
+  listProcessFlowCustomFields,
+  getProcessFlowById,
+  createProcessFlow,
+  updateProcessFlow,
   deleteProcessFlow,
 };

@@ -52,7 +52,7 @@
       </div>
 
       <!-- Users Data Table -->
-      <app-data-table>
+      <app-data-table [showPagination]="false">
         <table class="data-table users-table">
           <thead>
             <tr>
@@ -207,49 +207,15 @@
       </app-data-table>
 
       <!-- Pagination Footer -->
-      <div class="table-footer">
-        <div class="footer-left">
-          <span class="range-label">{{ pageRangeLabel() }}</span>
-          <label class="page-size-control">
-            <span>Rows per page</span>
-            <select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)" aria-label="Rows per page">
-              @for (size of pageSizeOptions; track size) {
-              <option [ngValue]="size">{{ size }}</option>
-              }
-            </select>
-          </label>
-        </div>
-
-        <nav class="pagination-controls" aria-label="User list pagination">
-          <button type="button" class="page-btn icon-only" [disabled]="currentPage() === 1" (click)="goToPage(1)"
-            title="First page" aria-label="First page">
-            «
-          </button>
-          <button type="button" class="page-btn" [disabled]="currentPage() === 1" (click)="goToPage(currentPage() - 1)">
-            ‹ Prev
-          </button>
-
-          @for (item of pageNumbers(); track $index) {
-          @if (item === '...') {
-          <span class="page-ellipsis">…</span>
-          } @else {
-          <button type="button" class="page-btn page-number" [class.active]="item === currentPage()"
-            [attr.aria-current]="item === currentPage() ? 'page' : null" (click)="goToPage(+item)">
-            {{ item }}
-          </button>
-          }
-          }
-
-          <button type="button" class="page-btn" [disabled]="currentPage() >= totalPages()"
-            (click)="goToPage(currentPage() + 1)">
-            Next ›
-          </button>
-          <button type="button" class="page-btn icon-only" [disabled]="currentPage() >= totalPages()"
-            (click)="goToPage(totalPages())" title="Last page" aria-label="Last page">
-            »
-          </button>
-        </nav>
-      </div>
+      <app-page-inition
+        [page]="currentPage()"
+        [limit]="pageSize()"
+        [total]="filteredUsers().length"
+        [totalPages]="totalPages()"
+        [pageSizeOptions]="pageSizeOptions"
+        (pageChange)="goToPage($event)"
+        (pageSizeChange)="onPageSizeChange($event)"
+      />
     </section>
   </main>
 

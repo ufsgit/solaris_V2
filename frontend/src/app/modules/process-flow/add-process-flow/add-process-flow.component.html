@@ -1,0 +1,442 @@
+<div class="um-shell">
+  <app-navbar activeId="process-flow" />
+  <main class="um-content">
+    <section class="page-hero">
+      <div class="hero-title-row">
+        <button type="button" class="secondary-pill-btn" (click)="goBack()">
+          ← Back
+        </button>
+        <h1>{{ editingFlowId() ? 'Edit Process Flow' : 'Add Process Flow' }}</h1>
+      </div>
+    </section>
+
+    <section class="directory-card apf-split-layout">
+      <form class="apf-form apf-left-col" (ngSubmit)="onSubmit()">
+        <div class="apf-row-4">
+          <div class="apf-field">
+            <label>Enquiry For <span class="req">*</span></label>
+            <app-dropdown
+              type="enquiry_for"
+              placeholder="Enquiry For *"
+              [selectedItems]="selectedEnquiryForItems"
+              (selectionChange)="onEnquiryForSelect($event)"
+            />
+          </div>
+
+          <div class="apf-field">
+            <label for="pfTaskType">Task type <span class="req">*</span></label>
+            <select
+              id="pfTaskType"
+              name="selectedTaskTypeId"
+              class="apf-native-select"
+              [(ngModel)]="selectedTaskTypeId"
+            >
+              <option [ngValue]="null">Task type *</option>
+              @for (opt of taskTypeOptions; track opt.id) {
+                <option [ngValue]="opt.id">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="apf-field">
+            <label>Task type status <span class="req">*</span></label>
+            <app-dropdown
+              type="task_status"
+              placeholder="Task type status *"
+              [selectedItems]="selectedTaskTypeStatusItems"
+              (selectionChange)="onTaskTypeStatusSelect($event)"
+            />
+          </div>
+
+          <div class="apf-task-check-wrap">
+            <input
+              type="checkbox"
+              name="updateInLeadCustomer"
+              [(ngModel)]="updateInLeadCustomer"
+              title="Update in lead/customer"
+              aria-label="Update in lead/customer"
+            />
+          </div>
+
+          <div class="apf-field">
+            <label>Update in lead/customer</label>
+            <app-dropdown
+              type="lead_status"
+              placeholder="-- Select --"
+              [disabled]="!updateInLeadCustomer"
+              [selectedItems]="selectedLeadStatusItems"
+              (selectionChange)="onLeadStatusSelect($event)"
+            />
+          </div>
+        </div>
+
+        <div class="apf-field apf-cf-trigger-wrap">
+          <label>Custom Fields</label>
+          <button
+            type="button"
+            class="apf-cf-trigger"
+            (click)="openCustomFieldsModal()"
+          >
+            <span>
+              {{ selectedCustomFieldsCount > 0 ? selectedCustomFieldsCount + ' custom field(s) selected' : 'Select Custom Fields' }}
+            </span>
+            <span class="apf-cf-arrow">▾</span>
+          </button>
+
+          @if (selectedCustomFields.length > 0) {
+            <div class="apf-cf-list" style="margin-top: 12px;">
+              <div class="apf-cf-header" style="padding: 0 16px;">
+                <span></span>
+                <div class="apf-cf-cols-head">
+                  <span>Value</span>
+                  <span>View Only</span>
+                  <span>Event</span>
+                  <span>Data Entry</span>
+                  <span>Mandatory</span>
+                </div>
+              </div>
+              @for (field of selectedCustomFields; track field.id) {
+                <div class="apf-cf-row selected" style="pointer-events: none;">
+                  <div class="apf-cf-left">
+                    <span class="apf-cf-label">{{ field.label }}</span>
+                  </div>
+
+                  <div class="apf-cf-checks">
+                    <input
+                      type="text"
+                      class="apf-cf-val-input"
+                      [value]="field.value || ''"
+                      placeholder="Value"
+                      readonly
+                      tabindex="-1"
+                      aria-label="Value"
+                    />
+                    @if (!field.isDataEntry) {
+                      <input
+                        type="checkbox"
+                        [checked]="field.isViewOnly"
+                        disabled
+                        aria-label="View Only"
+                      />
+                    } @else {
+                      <span></span>
+                    }
+                    <input
+                      type="checkbox"
+                      [checked]="field.isEvent"
+                      disabled
+                      aria-label="Event"
+                    />
+                    @if (!field.isViewOnly) {
+                      <input
+                        type="checkbox"
+                        [checked]="field.isDataEntry"
+                        disabled
+                        aria-label="Data Entry"
+                      />
+                    } @else {
+                      <span></span>
+                    }
+                    <input
+                      type="checkbox"
+                      [checked]="field.isMandatory"
+                      disabled
+                      aria-label="Mandatory"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="apf-create-task-section">
+          <h3 class="apf-section-title">Create task</h3>
+
+          <div class="apf-user-row">
+            <div class="apf-field">
+              <label for="pfCreateTaskType">Task type <span class="req">*</span></label>
+              <select
+                id="pfCreateTaskType"
+                name="selectedCreateTaskTypeId"
+                class="apf-native-select"
+                [(ngModel)]="selectedCreateTaskTypeId"
+              >
+                <option [ngValue]="null">Task type *</option>
+                @for (opt of taskTypeOptions; track opt.id) {
+                  <option [ngValue]="opt.id">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="apf-create-task-row">
+            <div class="apf-field">
+              <label>Company <span class="req">*</span></label>
+              <app-dropdown
+                type="company"
+                placeholder="-- Select Company --"
+                [selectedItems]="selectedCompanyItems"
+                (selectionChange)="onCompanySelect($event)"
+              />
+            </div>
+
+            <div class="apf-field">
+              <label>Branch <span class="req">*</span></label>
+              <app-dropdown
+                type="branch"
+                [parentId]="selectedCompanyId"
+                [requireParent]="true"
+                [disabled]="!selectedCompanyId"
+                placeholder="-- Select Branch --"
+                [selectedItems]="selectedBranchItems"
+                (selectionChange)="onBranchSelect($event)"
+              />
+            </div>
+
+            <div class="apf-field">
+              <label>Department <span class="req">*</span></label>
+              <app-dropdown
+                type="department"
+                [parentId]="selectedBranchId"
+                [requireParent]="true"
+                [disabled]="!selectedBranchId"
+                placeholder="-- Select Department --"
+                [selectedItems]="selectedDepartmentItems"
+                (selectionChange)="onDepartmentSelect($event)"
+              />
+            </div>
+
+            <div class="apf-task-check-wrap">
+              <input
+                type="checkbox"
+                name="showUserField"
+                [(ngModel)]="showUserField"
+                aria-label="Assign to user"
+              />
+            </div>
+
+            <div class="apf-field">
+              <label>User</label>
+              <app-dropdown
+                type="user"
+                [parentId]="selectedDepartmentId"
+                [requireParent]="true"
+                [disabled]="!showUserField || !selectedDepartmentId"
+                placeholder="User"
+                [selectedItems]="selectedUserItems"
+                (selectionChange)="onUserSelect($event)"
+              />
+            </div>
+          </div>
+
+          <div class="apf-task-btn-row">
+            <button type="button" class="primary-pill-btn" (click)="addTaskToFlow()">
+              {{ editingTaskIndex !== null ? 'Update Task' : 'Add Task to Flow' }}
+            </button>
+          </div>
+
+          @if (addedTasks().length > 0) {
+            <div class="apf-added-tasks">
+              <div class="apf-added-tasks-head">
+                <span class="apf-added-tasks-title">Added Tasks</span>
+                <span class="apf-added-tasks-count">
+                  {{ addedTasks().length }} {{ addedTasks().length === 1 ? 'task' : 'tasks' }}
+                </span>
+              </div>
+
+              @for (task of addedTasks(); track $index) {
+                <div class="apf-added-task-card">
+                  <div class="apf-added-task-left">
+                    <span class="apf-task-num">{{ $index + 1 }}</span>
+                    <div>
+                      <div class="apf-task-name">{{ task.taskName || 'Task' }}</div>
+                      <div class="apf-task-meta">
+                        {{ task.branchName || '—' }} | {{ task.departmentName || '—' }}
+                        @if (task.userName) {
+                          <span> | {{ task.userName }}</span>
+                        } @else {
+                          <span> | Round Robin</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <div class="apf-added-task-actions">
+                    <button
+                      type="button"
+                      class="action-chip-btn edit"
+                      (click)="editAddedTask($index)"
+                      title="Edit task"
+                      aria-label="Edit task"
+                    >
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="action-chip-btn danger"
+                      (click)="removeAddedTask($index)"
+                      title="Remove task"
+                      aria-label="Remove task"
+                    >
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </form>
+
+      <aside class="apf-docs-panel">
+        <div class="apf-docs-header">
+          <h3>Documents</h3>
+          <div class="apf-docs-cols">
+            <span>Select</span>
+            <span>Mandatory</span>
+          </div>
+        </div>
+
+        <div class="apf-docs-list" (scroll)="onDocumentsScroll($event)">
+          @if (documents().length === 0) {
+            <p class="apf-docs-empty">No documents found.</p>
+          } @else {
+            @for (doc of documents(); track doc.name) {
+              <div class="apf-doc-row">
+                <span class="apf-doc-name">{{ doc.name }}</span>
+                <div class="apf-doc-checks">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="doc.selected"
+                    [name]="'doc_sel_' + doc.name"
+                    aria-label="Select document"
+                  />
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="doc.mandatory"
+                    [name]="'doc_mand_' + doc.name"
+                    aria-label="Mandatory document"
+                  />
+                </div>
+              </div>
+            }
+          }
+        </div>
+
+        <div class="apf-docs-footer">
+          <button type="button" class="secondary-pill-btn" (click)="goBack()">
+            Cancel
+          </button>
+          <button type="button" class="primary-pill-btn" (click)="onSubmit()">
+            Save
+          </button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  @if (isCustomFieldsModalOpen()) {
+    <div class="overlay-backdrop centered" (click)="closeCustomFieldsModal()" role="presentation">
+      <div class="modal-card apf-cf-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Select Custom Fields">
+        <div class="apf-cf-header">
+          <h2>Select Custom Fields</h2>
+          <div class="apf-cf-cols-head">
+            <span class="col-val">Value</span>
+            <span>View Only</span>
+            <span>Event</span>
+            <span>Data Entry</span>
+            <span>Mandatory</span>
+          </div>
+        </div>
+
+        <div class="apf-cf-list" (scroll)="onCustomFieldsScroll($event)">
+          @for (field of customFields(); track field.id) {
+            <div class="apf-cf-row" [class.selected]="field.selected">
+              <div class="apf-cf-left">
+                <span class="apf-cf-label">{{ field.label }}</span>
+              </div>
+
+              <div class="apf-cf-checks">
+                @if (field.dropdownOptions.length > 0 || field.fieldType === 'dropdown' || field.fieldType === 'select' || field.fieldType === 'radio' || field.fieldType === 'multiselect') {
+                  <app-dropdown
+                    [staticOptions]="field.dropdownOptions"
+                    placeholder="-- Select --"
+                    [selectedItems]="field.selectedValueItems"
+                    (selectionChange)="onFieldDropdownSelect(field, $event)"
+                  />
+                } @else if (field.fieldType === 'checkbox') {
+                  <input
+                    type="checkbox"
+                    [ngModel]="field.value === 'true'"
+                    (ngModelChange)="field.value = $event ? 'true' : 'false'; onFieldControlChange(field)"
+                    [name]="'value_' + field.id"
+                    aria-label="Value"
+                  />
+                } @else {
+                  <input
+                    [type]="field.fieldType === 'number' ? 'number' : field.fieldType === 'date' ? 'date' : 'text'"
+                    class="apf-cf-val-input"
+                    [(ngModel)]="field.value"
+                    (ngModelChange)="onFieldControlChange(field)"
+                    [name]="'value_' + field.id"
+                    placeholder="Value"
+                    aria-label="Value"
+                  />
+                }
+                @if (!field.isDataEntry) {
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="field.isViewOnly"
+                    (ngModelChange)="onFieldControlChange(field, 'viewOnly')"
+                    [name]="'viewOnly_' + field.id"
+                    aria-label="View Only"
+                  />
+                } @else {
+                  <span></span>
+                }
+                <input
+                  type="checkbox"
+                  [(ngModel)]="field.isEvent"
+                  (ngModelChange)="onFieldControlChange(field)"
+                  [name]="'event_' + field.id"
+                  aria-label="Event"
+                />
+                @if (!field.isViewOnly) {
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="field.isDataEntry"
+                    (ngModelChange)="onFieldControlChange(field, 'dataEntry')"
+                    [name]="'dataEntry_' + field.id"
+                    aria-label="Data Entry"
+                  />
+                } @else {
+                  <span></span>
+                }
+                <input
+                  type="checkbox"
+                  [(ngModel)]="field.isMandatory"
+                  (ngModelChange)="onFieldControlChange(field)"
+                  [name]="'mandatory_' + field.id"
+                  aria-label="Mandatory"
+                />
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="apf-cf-footer">
+          <button type="button" class="secondary-pill-btn" (click)="closeCustomFieldsModal()">
+            Cancel
+          </button>
+          <button type="button" class="primary-pill-btn" (click)="applyCustomFieldsModal()">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
