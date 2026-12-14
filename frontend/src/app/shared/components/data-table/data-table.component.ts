@@ -311,10 +311,7 @@ export interface TableColumn {
       }
 
       .actions-cell {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 6px;
+        text-align: right !important;
         white-space: nowrap;
       }
 
