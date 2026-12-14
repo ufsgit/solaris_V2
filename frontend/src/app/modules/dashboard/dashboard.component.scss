@@ -489,7 +489,7 @@
     margin: 14px auto 24px;
     max-width: 1440px;
     width: calc(100% - 28px);
-    background: var(--color-surface-glass, rgba(255, 255, 255, 0.72));
+    background: color-mix(in srgb, var(--color-surface) 72%, transparent);
     backdrop-filter: blur(28px) saturate(185%);
     -webkit-backdrop-filter: blur(28px) saturate(185%);
     border-radius: 20px;
@@ -509,10 +509,10 @@
     gap: 16px;
     padding: 12px 22px;
     margin: 0 -22px 10px;
-    background: rgba(255, 255, 255, 0.55);
+    background: color-mix(in srgb, var(--color-surface) 75%, transparent);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+    border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
     flex-wrap: wrap;
   }
 
@@ -613,7 +613,7 @@
   .m-card,
   .kpi-tile,
   .kpi-mini-card {
-    background: rgba(255, 255, 255, 0.78);
+    background: color-mix(in srgb, var(--color-surface) 78%, transparent);
     backdrop-filter: blur(18px) saturate(175%);
     -webkit-backdrop-filter: blur(18px) saturate(175%);
     border-radius: 16px;
@@ -627,7 +627,7 @@
       background-color 0.2s ease;
 
     &:hover {
-      background: rgba(255, 255, 255, 0.9);
+      background: color-mix(in srgb, var(--color-surface) 90%, transparent);
       box-shadow:
         0 0 0 1px rgba(15, 23, 42, 0.07),
         0 10px 26px rgba(15, 23, 42, 0.07);
@@ -660,18 +660,18 @@
   .nav-pill-btn,
   .nav-icon-btn {
     border-radius: 9px;
-    background: rgba(255, 255, 255, 0.72);
+    background: color-mix(in srgb, var(--color-surface) 72%, transparent);
     border: 1px solid rgba(15, 23, 42, 0.08);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 
     &:hover {
-      background: #ffffff;
+      background: var(--color-surface);
     }
   }
 
   /* macOS NSMenu Popover */
   .period-popover {
-    background: rgba(255, 255, 255, 0.86);
+    background: color-mix(in srgb, var(--color-surface) 86%, transparent);
     backdrop-filter: blur(24px) saturate(190%);
     -webkit-backdrop-filter: blur(24px) saturate(190%);
     border-radius: 12px;
@@ -773,7 +773,7 @@
       justify-content: space-between;
       padding: 10px 14px;
       margin-top: 6px;
-      background: rgba(255, 255, 255, 0.55);
+      background: color-mix(in srgb, var(--color-surface) 55%, transparent);
       backdrop-filter: blur(16px) saturate(180%);
       -webkit-backdrop-filter: blur(16px) saturate(180%);
       border-top: 1px solid rgba(15, 23, 42, 0.06);
@@ -818,7 +818,7 @@
           box-shadow 0.15s ease;
 
         &:hover:not(:disabled):not(.active) {
-          background: rgba(255, 255, 255, 0.7);
+          background: color-mix(in srgb, var(--color-surface) 70%, transparent);
           color: var(--color-text);
         }
 
@@ -955,5 +955,70 @@
     .mac-traffic-lights {
       display: none;
     }
+  }
+}
+
+/* Modern luxury sliding welcome text animation */
+.welcome-heading {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.welcome-prefix {
+  display: inline-block;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateX(-38px);
+}
+
+.welcome-name {
+  display: inline-block;
+  font-family: 'Playfair Display', 'Georgia', serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  opacity: 0;
+  transform: translateX(-38px);
+  background: linear-gradient(120deg, #1d4ed8, #4f46e5, #0ea5e9, #1d4ed8);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.welcome-heading.is-visible .welcome-prefix {
+  animation: welcomeSlideIn 2.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.welcome-heading.is-visible .welcome-name {
+  animation:
+    welcomeSlideIn 3.2s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both,
+    welcomeGradientFlow 8s ease-in-out infinite;
+}
+
+@keyframes welcomeSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-38px);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes welcomeGradientFlow {
+  0%,
+  100% {
+    background-position: 0% center;
+  }
+  50% {
+    background-position: 100% center;
   }
 }

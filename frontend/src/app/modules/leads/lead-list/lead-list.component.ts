@@ -47,11 +47,6 @@ import { ApiService } from '../../../services/api.service';
           <!-- Unified macOS Toolbar -->
           <header class="leads-header-bar mac-toolbar">
             <div class="leads-title-group">
-              <div class="mac-traffic-lights" aria-hidden="true">
-                <span class="mac-dot mac-dot--close"></span>
-                <span class="mac-dot mac-dot--minimize"></span>
-                <span class="mac-dot mac-dot--zoom"></span>
-              </div>
               <h1>Leads</h1>
 
               <div class="view-switcher" role="tablist" aria-label="View mode">

@@ -17,42 +17,6 @@
           (ngModelChange)="onSearchChange()"
         />
       </div>
-
-      <div class="period-select">
-        <button type="button" class="nav-pill-btn" (click)="togglePeriodMenu()">
-          <span>{{ periodLabel() }}</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-        @if (periodMenuOpen()) {
-          <div class="period-popover">
-            @for (opt of periodOptions; track opt.value) {
-              <button
-                type="button"
-                class="popover-opt"
-                [class.selected]="period() === opt.value"
-                (click)="selectPeriod(opt.value)"
-              >
-                {{ opt.label }}
-              </button>
-            }
-          </div>
-        }
-      </div>
-
-      <button
-        type="button"
-        class="nav-icon-btn"
-        [class.spinning]="loading()"
-        title="Refresh dashboard"
-        (click)="loadDashboard()"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-          <polyline points="21 3 21 9 15 9" />
-        </svg>
-      </button>
     </ng-container>
   </app-navbar>
 
@@ -61,14 +25,12 @@
     <!-- Subheader & View Type Filter -->
     <div class="dash-subbar">
       <div class="mac-titlebar-left">
-        <div class="mac-traffic-lights" aria-hidden="true">
-          <span class="tl-dot tl-red"></span>
-          <span class="tl-dot tl-yellow"></span>
-          <span class="tl-dot tl-green"></span>
-        </div>
         <div class="subbar-title">
         @if (activeSection() === 'overview') {
-          <h1>Pipeline Overview</h1>
+          <h1 class="welcome-heading" [class.is-visible]="welcomeReady()">
+            <span class="welcome-prefix">Welcome back,</span>
+            <span class="welcome-name">{{ loggedInUserName() }}</span>
+          </h1>
           <!-- <p>Real-time analytics across leads, follow-ups, statuses, and view types</p> -->
         } @else if (activeSection() === 'statuses') {
           <h1>Status &amp; Taxonomy</h1>
@@ -80,26 +42,6 @@
         </div>
       </div>
 
-      <div class="segmented-tabs" role="tablist" aria-label="Status View Types">
-        <button
-          type="button"
-          class="seg-tab"
-          [class.active]="selectedViewInId() === null"
-          (click)="selectViewType(null)"
-        >
-          All Views
-        </button>
-        @for (vt of summary()?.viewTypes || []; track vt.viewInId) {
-          <button
-            type="button"
-            class="seg-tab"
-            [class.active]="selectedViewInId() === vt.viewInId"
-            (click)="selectViewType(vt.viewInId)"
-          >
-            {{ vt.viewInName }} ({{ vt.leadCount }})
-          </button>
-        }
-      </div>
     </div>
 
     <!-- Loading / Error States -->
