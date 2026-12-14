@@ -75,6 +75,51 @@ export class AuthService {
   readonly currentUser = signal<AuthUser | null>(this.readStoredUser());
   readonly token = signal<string | null>(sessionStorage.getItem(TOKEN_STORAGE_KEY));
 
+  constructor() {
+    this.initThemeOnStartup();
+  }
+
+  private initThemeOnStartup(): void {
+    const cachedThemeRaw =
+      typeof localStorage !== 'undefined' ? localStorage.getItem('solaris_app_config') : null;
+    if (cachedThemeRaw) {
+      try {
+        this.applyThemeConfig(JSON.parse(cachedThemeRaw));
+      } catch {
+        // ignore invalid cached theme
+      }
+    }
+
+    const storedCompanyUrl = this.companyUrl();
+    if (storedCompanyUrl) {
+      const baseUrl = storedCompanyUrl.replace(/\/+$/, '');
+      const apiBase = baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
+      this.http
+        .get<{
+          success: boolean;
+          data?: {
+            primaryColor?: string;
+            primaryHover?: string;
+            primarySoft?: string;
+            primaryBorder?: string;
+            navbarBg?: string;
+            navbarText?: string;
+          } | null;
+        }>(`${apiBase}/shared/companyconfig/app-config`)
+        .subscribe({
+          next: (res) => {
+            const cfg = res?.data;
+            if (!cfg) return;
+            localStorage.setItem('solaris_app_config', JSON.stringify(cfg));
+            this.applyThemeConfig(cfg);
+          },
+          error: () => {
+            // Theme config is optional; keep cached/default CSS tokens
+          },
+        });
+    }
+  }
+
   verifyCompanyCode(code: string): Observable<{ data: CompanyInfo; message?: string }> {
     const trimmed = code.trim();
     const endpoint = `${environment.companyApiUrl}/company/companycode`;
