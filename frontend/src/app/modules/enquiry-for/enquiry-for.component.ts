@@ -6,6 +6,7 @@ import {
   TableColumn,
 } from '../../shared/components/data-table/data-table.component';
 import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
+import { DropdownComponent, SingleDropdownOption } from '../../shared/components/dropdown/dropdown.component';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../services/alert.service';
 import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.service';
@@ -13,7 +14,7 @@ import { EnquiryFor, EnquiryForService } from '../../services/enquiry-for.servic
 @Component({
   selector: 'app-enquiry-for',
   standalone: true,
-  imports: [FormsModule, AppNavbarComponent, DataTableComponent, ActionButtonComponent],
+  imports: [FormsModule, AppNavbarComponent, DataTableComponent, ActionButtonComponent, DropdownComponent],
   templateUrl: './enquiry-for.component.html',
   styleUrl: './enquiry-for.component.scss',
 })
@@ -30,6 +31,15 @@ export class EnquiryForComponent implements OnInit {
   readonly enquiryForItems = signal<EnquiryFor[]>([]);
   readonly searchQuery = signal('');
   readonly defaultFilter = signal<'all' | 'default' | 'non-default'>('all');
+  readonly defaultFilterOptions: SingleDropdownOption[] = [
+    { id: 0, label: 'All' },
+    { id: 1, label: 'Default' },
+    { id: 2, label: 'Non-Default' },
+  ];
+  readonly selectedDefaultFilterItems = computed<SingleDropdownOption[]>(() => {
+    const id = this.defaultFilter() === 'default' ? 1 : this.defaultFilter() === 'non-default' ? 2 : 0;
+    return [this.defaultFilterOptions[id]];
+  });
   readonly currentPage = signal(1);
   readonly pageSize = signal(15);
   readonly totalRecords = signal(0);

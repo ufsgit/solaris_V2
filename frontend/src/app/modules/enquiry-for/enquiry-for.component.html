@@ -33,17 +33,12 @@
           }
         </div>
 
-        <select
-          class="ef-filter-select"
-          [ngModel]="defaultFilter()"
-          (ngModelChange)="onDefaultFilterChange($event)"
-          aria-label="Filter by default"
-          style="height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--color-border, #dbe2ea); background: var(--color-surface, #ffffff); font-size: 0.875rem;"
-        >
-          <option value="all">All</option>
-          <option value="default">Default</option>
-          <option value="non-default">Non-Default</option>
-        </select>
+        <app-dropdown
+          [staticOptions]="defaultFilterOptions"
+          [selectedItems]="selectedDefaultFilterItems()"
+          placeholder="All"
+          (selectionChange)="onDefaultFilterChange($event[0].id === 1 ? 'default' : $event[0].id === 2 ? 'non-default' : 'all')"
+        />
 
         <app-action-button label="Add Enquiry For" variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

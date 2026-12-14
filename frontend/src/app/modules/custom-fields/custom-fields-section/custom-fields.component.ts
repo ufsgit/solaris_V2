@@ -8,6 +8,7 @@ import { CustomFieldSection, SaveSectionPayload } from '../../../models/custom-f
 import { CustomFieldsService } from '../../../services/custom-fields.service';
 import { SectionModalComponent } from './section-modal/section-modal.component';
 import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
+import { DropdownComponent, SingleDropdownOption } from '../../../shared/components/dropdown/dropdown.component';
 import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/confirm-modal.component';
 import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { DataTableComponent, TableColumn } from '../../../shared/components/data-table/data-table.component';
@@ -21,6 +22,7 @@ import { DataTableComponent, TableColumn } from '../../../shared/components/data
     AppNavbarComponent,
     SectionModalComponent,
     DebouncedSearchComponent,
+    DropdownComponent,
     ConfirmModalComponent,
     DataTableComponent,
     ActionButtonComponent,
@@ -39,6 +41,15 @@ export class CustomFieldsComponent implements OnInit {
 
   readonly search = signal('');
   readonly statusFilter = signal<'all' | 'active' | 'inactive'>('all');
+  readonly statusOptions: SingleDropdownOption[] = [
+    { id: 0, label: 'All Status' },
+    { id: 1, label: 'Active' },
+    { id: 2, label: 'Inactive' },
+  ];
+  readonly selectedStatusItems = computed<SingleDropdownOption[]>(() => {
+    const id = this.statusFilter() === 'active' ? 1 : this.statusFilter() === 'inactive' ? 2 : 0;
+    return [this.statusOptions[id]];
+  });
   readonly page = signal(1);
   readonly limit = signal(10);
   readonly total = signal(0);
