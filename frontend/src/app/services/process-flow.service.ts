@@ -74,6 +74,15 @@ export class ProcessFlowService {
     );
   }
 
+  getProcessFlowCustomFields(
+    page = 1,
+    limit = 20
+  ): Observable<ProcessFlowApiResponse<any[]>> {
+    return this.api.get<ProcessFlowApiResponse<any[]>>(
+      `/web/process-flow/custom-fields?page=${page}&limit=${limit}`
+    );
+  }
+
   getProcessFlowById(id: number): Observable<ProcessFlowApiResponse<any>> {
     return this.api.get<ProcessFlowApiResponse<any>>(`/web/process-flow/${id}`);
   }

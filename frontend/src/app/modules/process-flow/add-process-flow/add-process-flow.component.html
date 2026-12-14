@@ -361,7 +361,7 @@
               </div>
 
               <div class="apf-cf-checks">
-                @if (field.hasMultiOptions || field.fieldType === 'dropdown' || field.fieldType === 'select' || field.fieldType === 'radio' || field.fieldType === 'multiselect') {
+                @if (field.dropdownOptions.length > 0 || field.fieldType === 'dropdown' || field.fieldType === 'select' || field.fieldType === 'radio' || field.fieldType === 'multiselect') {
                   <app-dropdown
                     [staticOptions]="field.dropdownOptions"
                     placeholder="-- Select --"

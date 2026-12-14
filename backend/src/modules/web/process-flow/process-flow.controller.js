@@ -94,8 +94,25 @@ async function deleteProcessFlow(req, res) {
   }
 }
 
+async function getProcessFlowCustomFields(req, res) {
+  try {
+    const page = Math.max(1, Number(req.query?.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query?.limit) || 20));
+    const result = await processFlowService.listProcessFlowCustomFields({ page, limit });
+    return res.status(200).json({
+      success: true,
+      data: result.data,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    console.error('Error listing process flow custom fields:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to load custom fields.' });
+  }
+}
+
 module.exports = {
   getProcessFlows,
+  getProcessFlowCustomFields,
   getProcessFlowById,
   createProcessFlow,
   updateProcessFlow,

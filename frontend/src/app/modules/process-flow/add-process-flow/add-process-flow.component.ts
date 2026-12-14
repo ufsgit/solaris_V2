@@ -152,19 +152,31 @@ export class AddProcessFlowComponent implements OnInit {
   loadCustomFields(append = false): void {
     if (this.cfLoading()) return;
     this.cfLoading.set(true);
-    this.customFieldsService
-      .getFields({ page: this.cfPage, limit: this.cfLimit })
+    this.processFlowService
+      .getProcessFlowCustomFields(this.cfPage, this.cfLimit)
       .pipe(finalize(() => this.cfLoading.set(false)))
       .subscribe({
         next: (res) => {
-          const list = (res?.data ?? []).map((f) => {
-            const opts: string[] = ((f as any).options ?? [])
-              .map((o: any) =>
-                typeof o === 'string'
-                  ? o
-                  : (o.optionLabel ?? o.option_label ?? o.label ?? '')
-              )
-              .filter(Boolean);
+          const list = (res?.data ?? [])
+            .filter((f) =>
+              Boolean((f as any).showInProcessFlow ?? (f as any).show_in_process_flow)
+            )
+            .map((f) => {
+            const rawOpts = (f as any).options ?? (f as any).optionsText ?? [];
+            const opts: string[] = Array.isArray(rawOpts)
+              ? rawOpts
+                  .map((o: any) =>
+                    typeof o === 'string'
+                      ? o
+                      : (o.optionLabel ?? o.option_label ?? o.label ?? '')
+                  )
+                  .filter(Boolean)
+              : typeof rawOpts === 'string'
+              ? rawOpts
+                  .split(',')
+                  .map((s: string) => s.trim())
+                  .filter(Boolean)
+              : [];
             return {
               id: f.fieldId,
               label: f.fieldLabel ?? '',

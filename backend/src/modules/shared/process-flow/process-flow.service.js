@@ -371,8 +371,68 @@ async function deleteProcessFlow(id) {
   return (result?.affectedRows || 0) > 0;
 }
 
+async function listProcessFlowCustomFields({ page = 1, limit = 20 } = {}) {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
+  const offset = (safePage - 1) * safeLimit;
+
+  const [rows] = await pool.query(
+    `SELECT field_id AS fieldId,
+            field_name AS fieldName,
+            field_label AS fieldLabel,
+            field_type AS fieldType,
+            section_id AS sectionId,
+            sort_order AS sortOrder,
+            show_in_process_flow AS showInProcessFlow
+     FROM custom_fields
+     WHERE is_deleted = 0 AND is_active = 1 AND show_in_process_flow = 1
+     ORDER BY sort_order ASC, field_id ASC
+     LIMIT ? OFFSET ?`,
+    [safeLimit, offset]
+  );
+
+  const [countRows] = await pool.query(
+    `SELECT COUNT(*) AS total
+     FROM custom_fields
+     WHERE is_deleted = 0 AND is_active = 1 AND show_in_process_flow = 1`
+  );
+  const total = Number(countRows?.[0]?.total || 0);
+
+  if (rows && rows.length > 0) {
+    const fieldIds = rows.map((r) => r.fieldId).filter(Boolean);
+    if (fieldIds.length > 0) {
+      const [optRows] = await pool.query(
+        `SELECT field_id AS fieldId, option_label AS optionLabel
+         FROM custom_field_options
+         WHERE field_id IN (?) AND is_deleted = 0
+         ORDER BY sort_order ASC, option_id ASC`,
+        [fieldIds]
+      );
+      const optMap = new Map();
+      for (const o of optRows || []) {
+        if (!optMap.has(o.fieldId)) optMap.set(o.fieldId, []);
+        optMap.get(o.fieldId).push(o.optionLabel);
+      }
+      for (const r of rows) {
+        r.options = optMap.get(r.fieldId) || [];
+      }
+    }
+  }
+
+  return {
+    data: rows || [],
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    },
+  };
+}
+
 module.exports = {
   listProcessFlows,
+  listProcessFlowCustomFields,
   getProcessFlowById,
   createProcessFlow,
   updateProcessFlow,
