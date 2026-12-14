@@ -254,7 +254,7 @@ export interface AppNavItem {
       overflow-y: auto;
       padding-right: 2px;
       scrollbar-width: thin;
-      scrollbar-color: var(--color-border, #cbd5e1) transparent;
+      scrollbar-color: #64748b transparent;
     }
 
     .nav-dropdown-list::-webkit-scrollbar {
@@ -266,12 +266,12 @@ export interface AppNavItem {
     }
 
     .nav-dropdown-list::-webkit-scrollbar-thumb {
-      background: var(--color-border, #cbd5e1);
+      background: #64748b;
       border-radius: 999px;
     }
 
     .nav-dropdown-list::-webkit-scrollbar-thumb:hover {
-      background: var(--color-text-muted, #94a3b8);
+      background: #475569;
     }
 
     .nav-dropdown-menu.open {

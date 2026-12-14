@@ -22,6 +22,7 @@ async function getSections({ search = '', isActive = null, page = 1, limit = 10 
       sectionId: r.sectionId,
       sectionName: r.sectionName,
       sortOrder: r.sortOrder,
+      isDeletable: r.isDeletable === undefined ? true : Boolean(r.isDeletable),
       isActive: Boolean(r.isActive),
     })),
     pagination: {

@@ -51,6 +51,8 @@
             size="sm"
             label="Delete"
             [fullWidth]="false"
+            [disabled]="row.isDeletable === 0 || row.isDeletable === false"
+            [title]="row.isDeletable === 0 || row.isDeletable === false ? 'System section cannot be deleted' : 'Delete section'"
             (pressed)="deleteSection(row)"
           ></app-action-button>
           <app-action-button
