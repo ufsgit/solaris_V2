@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
-import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
+import { ProcessFlowService } from '../../services/process-flow.service';
 import {
   DataTableComponent,
   TableColumn,
@@ -28,7 +30,6 @@ export interface ProcessFlowItem {
   imports: [
     CommonModule,
     FormsModule,
-    ActionButtonComponent,
     AppNavbarComponent,
     DataTableComponent,
     DropdownComponent,
@@ -36,7 +37,10 @@ export interface ProcessFlowItem {
   templateUrl: './process-flow.component.html',
   styleUrl: './process-flow.component.scss',
 })
-export class ProcessFlowComponent {
+export class ProcessFlowComponent implements OnInit {
+  private readonly router = inject(Router);
+  private readonly processFlowService = inject(ProcessFlowService);
+
   readonly columns: TableColumn[] = [
     { key: 'order', label: '#' },
     { key: 'name', label: 'Process Flow' },
@@ -49,6 +53,8 @@ export class ProcessFlowComponent {
   readonly searchQuery = signal('');
   readonly selectedSource = signal('All');
   readonly selectedEnquiryFor = signal('All');
+  readonly page = signal(1);
+  readonly limit = 10;
   selectedSourceItems: SingleDropdownOption[] = [];
   selectedEnquiryForItems: SingleDropdownOption[] = [];
 
@@ -90,7 +96,48 @@ export class ProcessFlowComponent {
     this.selectedEnquiryFor.set(items[0]?.label || 'All');
   }
 
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredItems().length / this.limit))
+  );
+
+  readonly pagedItems = computed(() => {
+    const start = (this.page() - 1) * this.limit;
+    return this.filteredItems().slice(start, start + this.limit);
+  });
+
+  goToPage(p: number): void {
+    this.page.set(Math.min(this.totalPages(), Math.max(1, p)));
+  }
+
+  ngOnInit(): void {
+    this.loadProcessFlows();
+  }
+
+  loadProcessFlows(): void {
+    this.loading.set(true);
+    this.processFlowService
+      .getProcessFlows({ page: this.page(), limit: this.limit })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.items.set(res?.data ?? []);
+        },
+      });
+  }
+
+  goToAdd(): void {
+    void this.router.navigate(['/process-flow/add']);
+  }
+
+  editItem(row: ProcessFlowItem): void {
+    void this.router.navigate(['/process-flow/edit', row.id]);
+  }
+
   deleteItem(row: ProcessFlowItem): void {
-    this.items.update((list) => list.filter((i) => i.id !== row.id));
+    this.processFlowService.deleteProcessFlow(row.id).subscribe({
+      next: () => {
+        this.items.update((list) => list.filter((i) => i.id !== row.id));
+      },
+    });
   }
 }

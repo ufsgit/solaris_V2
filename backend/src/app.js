@@ -25,6 +25,8 @@ const webCustomSectionsRoutes = require('./modules/web/custom-fields/custom-sect
 const webCustomFieldsRoutes = require('./modules/web/custom-fields/custom-fields/custom-fields.routes');
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 const webProcessFlowRoutes = require('./modules/web/process-flow/process-flow.routes');
+const webDocumentsRoutes = require('./modules/web/documents/documents.routes');
+const webDocumentCategoryRoutes = require('./modules/web/document-category/document-category.routes');
 const webBranchesRoutes = require('./modules/web/branches/branches.routes');
 const webDropdownRoutes = require('./modules/web/dropdown/dropdown.routes');
 const webSourceRoutes = require('./modules/web/source/source.routes');
@@ -169,6 +171,8 @@ app.use('/api/web/companies', webCompaniesRoutes);
 app.use('/api/web/enquiry-for', webEnquiryForRoutes);
 app.use('/api/web/departments', webDepartmentsRoutes);
 app.use('/api/web/process-flow', webProcessFlowRoutes);
+app.use('/api/web/documents', webDocumentsRoutes);
+app.use('/api/web/document-category', webDocumentCategoryRoutes);
 app.use('/api/web/branches', webBranchesRoutes);
 app.use('/api/web/dropdown', webDropdownRoutes);
 app.use('/api/web/status', webStatusRoutes);

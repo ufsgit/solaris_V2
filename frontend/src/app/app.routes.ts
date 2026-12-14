@@ -155,6 +155,34 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'process-flow/add',
+    loadComponent: () =>
+      import('./modules/process-flow/add-process-flow/add-process-flow.component').then(
+        (m) => m.AddProcessFlowComponent
+      ),
+  },
+  {
+    path: 'process-flow/edit/:id',
+    loadComponent: () =>
+      import('./modules/process-flow/add-process-flow/add-process-flow.component').then(
+        (m) => m.AddProcessFlowComponent
+      ),
+  },
+  {
+    path: 'documents',
+    loadComponent: () =>
+      import('./modules/documents/documents.component').then(
+        (m) => m.DocumentsComponent
+      ),
+  },
+  {
+    path: 'document-category',
+    loadComponent: () =>
+      import('./modules/document-category/document-category.component').then(
+        (m) => m.DocumentCategoryComponent
+      ),
+  },
+  {
     path: 'custom-fields',
     loadComponent: () =>
       import('./modules/custom-fields/custom-fields/custom-fields.component').then(

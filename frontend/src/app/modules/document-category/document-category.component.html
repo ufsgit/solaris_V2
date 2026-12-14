@@ -1,0 +1,156 @@
+<div class="um-shell">
+  <app-navbar activeId="document-category" />
+  <main class="um-content">
+    <section class="page-hero">
+      <div class="hero-title-row">
+        <h1>Document Category</h1>
+        <span class="user-count-badge">
+          {{ filteredItems().length }} {{ filteredItems().length === 1 ? 'category' : 'categories' }}
+        </span>
+      </div>
+
+      <div class="hero-actions">
+        <button type="button" class="primary-pill-btn" (click)="openAddModal()">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+          <span>New Document Category</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="directory-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="pagedItems()"
+        [loading]="loading()"
+        emptyText="No document categories found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit"
+        [total]="filteredItems().length"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="toolbar-top">
+          <div class="filter-controls">
+            <div class="search-field">
+              <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Search document category..."
+                [ngModel]="searchQuery()"
+                (ngModelChange)="searchQuery.set($event)"
+                aria-label="Search document category"
+              />
+              @if (searchQuery()) {
+                <button
+                  type="button"
+                  class="clear-search-btn"
+                  (click)="searchQuery.set('')"
+                  aria-label="Clear search"
+                >
+                  ×
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <ng-template #actions let-row>
+          <div class="row-actions">
+            <button
+              type="button"
+              class="action-chip-btn edit"
+              (click)="openEditModal(row)"
+              title="Edit document category"
+              aria-label="Edit document category"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+              </svg>
+              <span>Edit</span>
+            </button>
+            <button
+              type="button"
+              class="action-chip-btn danger"
+              (click)="confirmDelete(row)"
+              title="Delete document category"
+              aria-label="Delete document category"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+              </svg>
+              <span>Delete</span>
+            </button>
+          </div>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  @if (isModalOpen()) {
+    <div class="overlay-backdrop centered" (click)="closeModal()" role="presentation">
+      <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <div>
+            <h2>{{ editingItem() ? 'Edit Document Category' : 'Add Document Category' }}</h2>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="closeModal()" aria-label="Close modal">×</button>
+        </div>
+
+        <form class="dc-modal-form" (ngSubmit)="saveCategory()">
+          <div class="dc-field-group">
+            <label for="docCatName">Document Category Name <span style="color: #dc2626;">*</span></label>
+            <input
+              id="docCatName"
+              name="formName"
+              type="text"
+              [(ngModel)]="formName"
+              placeholder="e.g. KYC"
+              required
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="dc-modal-footer">
+            <button type="button" class="secondary-pill-btn" (click)="closeModal()" [disabled]="saving()">
+              Cancel
+            </button>
+            <button type="submit" class="primary-pill-btn" [disabled]="saving()">
+              {{ saving() ? 'Saving...' : 'Save' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (itemPendingDelete(); as target) {
+    <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
+      <div class="modal-card confirm-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <div>
+            <h2>Delete Document Category</h2>
+          </div>
+          <button type="button" class="modal-close-btn" (click)="cancelDelete()" aria-label="Close modal">×</button>
+        </div>
+        <div class="dc-modal-form">
+          <p style="margin: 0; color: #334155;">
+            Are you sure you want to delete <strong>{{ target.name }}</strong>?
+          </p>
+        </div>
+        <div class="dc-modal-footer" style="padding: 0 28px 24px;">
+          <button type="button" class="secondary-pill-btn" (click)="cancelDelete()" [disabled]="saving()">
+            Cancel
+          </button>
+          <button type="button" class="danger-pill-btn" (click)="deleteConfirmed()" [disabled]="saving()">
+            {{ saving() ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
