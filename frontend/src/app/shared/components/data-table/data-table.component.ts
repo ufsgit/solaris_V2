@@ -201,15 +201,15 @@ export interface TableColumn {
         top: 0;
         height: 0;
         border-radius: 10px;
-        background: #1e63ff;
+        background: var(--color-primary , #1e63ff);
         opacity: 0;
         pointer-events: none;
         z-index: 0;
         will-change: transform, height;
         transition:
-          transform 560ms cubic-bezier(0.16, 1, 0.3, 1),
-          height 560ms cubic-bezier(0.16, 1, 0.3, 1),
-          opacity 400ms cubic-bezier(0.16, 1, 0.3, 1);
+          transform 750ms cubic-bezier(0.16, 1, 0.3, 1),
+          height 750ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 500ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -264,8 +264,6 @@ export interface TableColumn {
       }
 
       .table-scroll tbody td {
-        position: relative;
-        z-index: 1;
         padding: 0.9rem 1.15rem;
         text-align: left;
         background: transparent;
@@ -274,8 +272,8 @@ export interface TableColumn {
         color: var(--color-text-secondary);
         vertical-align: middle;
         transition:
-          color 500ms cubic-bezier(0.16, 1, 0.3, 1),
-          border-color 500ms cubic-bezier(0.16, 1, 0.3, 1);
+          color 650ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 650ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .table-scroll tbody tr:not(.empty-row) td:first-child {
@@ -288,6 +286,12 @@ export interface TableColumn {
         border-right: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
         border-top-right-radius: 12px;
         border-bottom-right-radius: 12px;
+      }
+
+      .table-scroll tbody tr:not(.empty-row).is-active,
+      .table-scroll tbody tr:not(.empty-row):focus-within {
+        position: relative;
+        z-index: 5;
       }
 
       .table-scroll tbody tr:not(.empty-row).is-active {
