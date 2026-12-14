@@ -156,7 +156,7 @@ export class EfMappingModalComponent implements OnChanges {
   get customFieldOptions(): SingleDropdownOption[] {
     return this.allFields.map((f) => ({
       id: Number(f.fieldId),
-      label: `${f.fieldLabel} (${f.fieldName})`,
+      label: `${f.sectionName ? f.sectionName + ' - ' : ''}${f.fieldLabel} (${f.fieldName})`,
     }));
   }
 

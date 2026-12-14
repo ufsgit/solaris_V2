@@ -283,7 +283,6 @@ export class EfCustomFieldsComponent implements OnInit {
   filterEf: DropdownOption[] = [];
 
   ngOnInit(): void {
-    this.loadAllFields();
     this.loadMappings();
   }
 
@@ -346,6 +345,9 @@ export class EfCustomFieldsComponent implements OnInit {
   }
 
   openAddModal(): void {
+    if (this.allFields().length === 0) {
+      this.loadAllFields();
+    }
     this.editingRow.set(null);
     this.modalOpen.set(true);
   }

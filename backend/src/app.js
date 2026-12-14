@@ -23,6 +23,7 @@ const webEnquiryForRoutes = require('./modules/web/enquiry-for/enquiry-for.route
 const webStatusRoutes = require('./modules/web/status/status.routes');
 const webCustomSectionsRoutes = require('./modules/web/custom-fields/custom-sections/custom-sections.routes');
 const webCustomFieldsRoutes = require('./modules/web/custom-fields/custom-fields/custom-fields.routes');
+const webEfMappingsRoutes = require('./modules/web/ef-mappings/ef-mappings.routes');
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 const webProcessFlowRoutes = require('./modules/web/process-flow/process-flow.routes');
 const webDocumentsRoutes = require('./modules/web/documents/documents.routes');
@@ -178,6 +179,7 @@ app.use('/api/web/dropdown', webDropdownRoutes);
 app.use('/api/web/status', webStatusRoutes);
 app.use('/api/web/custom-fields', webCustomSectionsRoutes);
 app.use('/api/web/custom-fields', webCustomFieldsRoutes);
+app.use('/api/web/custom-fields/ef-mappings', webEfMappingsRoutes);
 app.use('/api/web/source', webSourceRoutes);
 app.use('/api/web/campaign', webCampaignRoutes);
 app.use('/api/web/campaign-custom-fields', webCampaignCustomFieldsRoutes);
