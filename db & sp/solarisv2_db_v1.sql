@@ -472,7 +472,7 @@ CREATE TABLE `custom_field_sections` (
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`section_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -481,7 +481,7 @@ CREATE TABLE `custom_field_sections` (
 
 LOCK TABLES `custom_field_sections` WRITE;
 /*!40000 ALTER TABLE `custom_field_sections` DISABLE KEYS */;
-INSERT INTO `custom_field_sections` VALUES (1,'Basic Details',1,0,1,0),(2,'Address',2,0,1,0),(3,'Priority',3,0,1,0);
+INSERT INTO `custom_field_sections` VALUES (1,'Basic Details',1,0,1,0),(2,'Address',2,0,1,0),(3,'Priority',3,0,1,0),(4,'test dis',0,1,1,0),(5,'testnodis',0,1,0,0);
 /*!40000 ALTER TABLE `custom_field_sections` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -600,6 +600,31 @@ INSERT INTO `departments` VALUES (1,'Department 1',1,'Company 1',1,'Branch 1',NU
 UNLOCK TABLES;
 
 --
+-- Table structure for table `document_category`
+--
+
+DROP TABLE IF EXISTS `document_category`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `document_category` (
+  `Document_Category_Id` int NOT NULL AUTO_INCREMENT,
+  `Document_Category_Name` varchar(255) NOT NULL,
+  `is_active` tinyint DEFAULT '1',
+  `is_deleted` tinyint DEFAULT '0',
+  PRIMARY KEY (`Document_Category_Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `document_category`
+--
+
+LOCK TABLES `document_category` WRITE;
+/*!40000 ALTER TABLE `document_category` DISABLE KEYS */;
+/*!40000 ALTER TABLE `document_category` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `document_types`
 --
 
@@ -609,11 +634,13 @@ DROP TABLE IF EXISTS `document_types`;
 CREATE TABLE `document_types` (
   `document_type_id` int NOT NULL AUTO_INCREMENT,
   `document_type_name` varchar(150) NOT NULL,
+  `document_category_id` int DEFAULT NULL,
+  `document_category_name` varchar(255) DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`document_type_id`),
   UNIQUE KEY `uq_document_type_name` (`document_type_name`)
-) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -622,7 +649,6 @@ CREATE TABLE `document_types` (
 
 LOCK TABLES `document_types` WRITE;
 /*!40000 ALTER TABLE `document_types` DISABLE KEYS */;
-INSERT INTO `document_types` VALUES (1,'DocType 1',1,0),(2,'DocType 2',1,0),(3,'DocType 3',1,0),(4,'DocType 4',1,0),(5,'DocType 5',1,0),(6,'DocType 6',1,0),(7,'DocType 7',1,0),(8,'DocType 8',1,0),(9,'DocType 9',1,0),(10,'DocType 10',1,0),(11,'DocType 11',1,0),(12,'DocType 12',1,0),(13,'DocType 13',1,0),(14,'DocType 14',1,0),(15,'DocType 15',1,0),(16,'DocType 16',1,0),(17,'DocType 17',1,0),(18,'DocType 18',1,0),(19,'DocType 19',1,0),(20,'DocType 20',1,0);
 /*!40000 ALTER TABLE `document_types` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -674,7 +700,7 @@ CREATE TABLE `enquiry_for` (
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`enquiry_for_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -683,7 +709,7 @@ CREATE TABLE `enquiry_for` (
 
 LOCK TABLES `enquiry_for` WRITE;
 /*!40000 ALTER TABLE `enquiry_for` DISABLE KEYS */;
-INSERT INTO `enquiry_for` VALUES (1,'General Enquiry',1,1,0);
+INSERT INTO `enquiry_for` VALUES (1,'General Enquiry',1,1,0),(2,'testmarkerd',1,1,0),(3,'notdistest',0,1,0);
 /*!40000 ALTER TABLE `enquiry_for` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1041,6 +1067,137 @@ INSERT INTO `priorities` VALUES (1,'Priority 1',1,0),(2,'Priority 2',1,0),(3,'Pr
 UNLOCK TABLES;
 
 --
+-- Table structure for table `process_flow`
+--
+
+DROP TABLE IF EXISTS `process_flow`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `process_flow` (
+  `flow_id` int NOT NULL AUTO_INCREMENT,
+  `process_flow_string` text,
+  `enquiry_for_id` int DEFAULT NULL,
+  `enquiry_for_name` varchar(500) DEFAULT NULL,
+  `task_type_id` int NOT NULL,
+  `task_type_name` varchar(500) DEFAULT NULL,
+  `status_id` int NOT NULL,
+  `status_name` varchar(500) DEFAULT NULL,
+  `update_in_lead_status` tinyint DEFAULT '0',
+  `lead_status_id` int DEFAULT NULL,
+  `lead_status_name` varchar(500) DEFAULT NULL,
+  `template_id` varchar(255) DEFAULT NULL,
+  `msg_template_id` varchar(255) DEFAULT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`flow_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `process_flow`
+--
+
+LOCK TABLES `process_flow` WRITE;
+/*!40000 ALTER TABLE `process_flow` DISABLE KEYS */;
+/*!40000 ALTER TABLE `process_flow` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `process_flow_custom_fields`
+--
+
+DROP TABLE IF EXISTS `process_flow_custom_fields`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `process_flow_custom_fields` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `flow_id` int NOT NULL,
+  `custom_field_id` int NOT NULL,
+  `custom_field_name` varchar(150) DEFAULT NULL,
+  `custom_field_type` varchar(50) DEFAULT NULL,
+  `condition_value` varchar(500) DEFAULT NULL,
+  `is_view_only` tinyint(1) NOT NULL DEFAULT '0',
+  `is_event` tinyint(1) NOT NULL DEFAULT '0',
+  `is_data_entry` tinyint(1) NOT NULL DEFAULT '0',
+  `is_mandatory` tinyint(1) NOT NULL DEFAULT '0',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`id`),
+  KEY `idx_flow_id` (`flow_id`),
+  KEY `idx_custom_field_id` (`custom_field_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `process_flow_custom_fields`
+--
+
+LOCK TABLES `process_flow_custom_fields` WRITE;
+/*!40000 ALTER TABLE `process_flow_custom_fields` DISABLE KEYS */;
+/*!40000 ALTER TABLE `process_flow_custom_fields` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `process_flow_documents`
+--
+
+DROP TABLE IF EXISTS `process_flow_documents`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `process_flow_documents` (
+  `Process_Flow_Documents_Id` int NOT NULL AUTO_INCREMENT,
+  `flow_id` int DEFAULT NULL,
+  `Document_Type_Id` int DEFAULT NULL,
+  `Document_Name` varchar(255) DEFAULT NULL,
+  `is_select` tinyint(1) NOT NULL DEFAULT '0',
+  `is_mandatory` tinyint(1) NOT NULL DEFAULT '0',
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`Process_Flow_Documents_Id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `process_flow_documents`
+--
+
+LOCK TABLES `process_flow_documents` WRITE;
+/*!40000 ALTER TABLE `process_flow_documents` DISABLE KEYS */;
+/*!40000 ALTER TABLE `process_flow_documents` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `process_flow_task`
+--
+
+DROP TABLE IF EXISTS `process_flow_task`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `process_flow_task` (
+  `flow_task_id` int NOT NULL AUTO_INCREMENT,
+  `flow_id` int NOT NULL,
+  `branch_id` int NOT NULL,
+  `branch_name` varchar(255) DEFAULT NULL,
+  `department_id` int NOT NULL,
+  `department_name` varchar(255) DEFAULT NULL,
+  `task_type_id` int NOT NULL,
+  `task_name` varchar(255) DEFAULT NULL,
+  `Show_User` tinyint DEFAULT '0',
+  `user_id` int DEFAULT NULL,
+  `user_name` varchar(255) DEFAULT NULL,
+  `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
+  PRIMARY KEY (`flow_task_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `process_flow_task`
+--
+
+LOCK TABLES `process_flow_task` WRITE;
+/*!40000 ALTER TABLE `process_flow_task` DISABLE KEYS */;
+/*!40000 ALTER TABLE `process_flow_task` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `social_accounts`
 --
 
@@ -1065,7 +1222,7 @@ CREATE TABLE `social_accounts` (
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`social_account_id`),
   KEY `idx_social_campaign` (`campaign_id`,`platform`,`is_deleted`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1074,6 +1231,7 @@ CREATE TABLE `social_accounts` (
 
 LOCK TABLES `social_accounts` WRITE;
 /*!40000 ALTER TABLE `social_accounts` DISABLE KEYS */;
+INSERT INTO `social_accounts` VALUES (1,1,'facebook','Wlink',NULL,NULL,'1139806642546903','enc:v1:facf5ea026af4bf07cc63727:0096c7f7d2e23c22296d7f43ff4d9667:59eb8345354e0667bfc0a91083f7872ccdc378c313411dd33cfe3309bef72bf456b2a9521f43aefe6c51ea3a72685fb1f4308332d04894b67b0aef5f8bf64d4e28d82e183bebbd165e1f55af3fa65435444002a15563b767b816ef51641980ab2d2bad00d8f0165fd31cd8c1b41e1e10809cfd890ca046cb23ed8f85ac6f65a8d81e5322f39b9c0eff1a40c620aa0028dfe9e1ac1d417e1db51ed43535f373e71ccaee729cd1a27d00b770d9937198d13ce19456db08d7705eb45bf47b8fd9f44787974dc33c0c7004effa3d6f99ef9c6026864be1af969d92046365d57a095fe2a516ebd1ba','solaris_webhook_verify_token',NULL,'1852904155750142',1,0,'2026-12-08 09:15:15','2026-12-11 09:35:12'),(2,1,'facebook','CRM integration',NULL,NULL,'1496033766928204','enc:v1:81f07deec7edb5ba5aaa2374:58633b1a7e17ff99ec846908c9c46284:f2392fdfbb9cc064eb81e3ef94a4b73c9cd1d897898be28dd69a36aff21325f760e827499813b60d430579ac6839d98ffe88d5207c270c71b211b2cd11823a165b9ace13e192b4410a36a062d5436dc11bc56ba71b3dbf75f66263bd7cb1e37085458387c60f1fbb44b59fde8312210e7d33995340c72b61963cca00b43e34dfcd59b1656f16c88f5517603f931307bd6244b6db9cdec3362feeedeffad9f0dd128374b4d15a86b1259a3117a5029d0f9b956ce6e55da8dce8c691f996740e053faf6d6ecdd745','solaris_y2x74z22_mxejn0ox',NULL,NULL,0,1,'2026-12-08 10:15:43','2026-12-09 04:03:36'),(3,1,'whatsapp','Solaris Whatsapp','+1-555-143-2269','1476835902184700',NULL,'enc:v1:a813fc113bafcf03d08e2b58:1caee3f9f4dbb14e63605be9681e5663:581c227304fe7d3075e2063dd1ac727b4b22e1b16554daa7c148343b106b1f412a4a2291137d24e54a838dac33863f60a430915b2d96f85acd5691e4d605c24cc8f1cb61439f278d20fc9a93dd4980b9b9ffb4e172e4b9fe395ca6966ad2a166775eea5a0ae967727b3861651fd301665fdc7027b7f3fea10377eaa5a5b5c94e4eaa2bff90ed7a909eba33872c36a5ed2cc52dd2f53d90903518aa1e8360b335aa940bf52a0d8d4b454fd2c285eefb7c7ef197d254f43c5bb9918e37954ed30b368c1d20e58f5f','solaris_g8sz1h24_mxemwiih','1865754481383263',NULL,1,0,'2026-12-09 04:06:14','2026-12-09 04:06:14'),(4,1,'facebook','CRM integration',NULL,NULL,'1496033766928204','enc:v1:3861cd63cc16bc88fe6d14f5:a9239776a7ab5424c3f6da7382e1c997:e723c897ab25504db1366a8aea34dcc04a63b3f97bc335f7dc5a6870b8a3e48eff96455ce349c05737e6da5f1c3e27a8f05b986099d8ede84bdab080595649796fdcffb379c650e19d3183c7d97557840c2380986b158958b1677fbcf5cd524bf1d89fb17c12a86f1e393e3d49523a16300c2070f49727b8da6c2967e47aa70e1947d4763bf1877deccca7401b9e6902c2d2e0a98b3d8d76226b728cb5e08aeddb069e76f6ca0de348d1ae6b59e334ca15efeb41e7d4a1423886f379841e26df3bf30c4a9f6c3d440c','solaris_i4q7ndta_mxfpxf7d',NULL,'1847603809842392',0,0,'2026-12-11 09:18:05','2026-12-11 09:35:16');
 /*!40000 ALTER TABLE `social_accounts` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1385,4 +1543,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-12 19:24:48
+-- Dump completed on 2026-12-14 13:53:12
