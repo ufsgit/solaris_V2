@@ -14,6 +14,7 @@ import {
 } from '../../../shared/components/dropdown/dropdown.component';
 import { DebouncedSearchComponent } from '../../../shared/components/debounced-search/debounced-search.component';
 import { DataTableComponent } from '../../../shared/components/data-table/data-table.component';
+import { PageInitionComponent } from '../../../shared/components/page-inition/page-inition.component';
 import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { FollowUpModalComponent } from '../follow-up-modal/follow-up-modal.component';
 import { Lead, LeadPriority } from '../lead.model';
@@ -33,6 +34,7 @@ import { ApiService } from '../../../services/api.service';
     CalendarViewComponent,
     ConfirmModalComponent,
     DropdownComponent,
+    PageInitionComponent,
     DataTableComponent,
     ActionButtonComponent,
   ],
@@ -40,11 +42,16 @@ import { ApiService } from '../../../services/api.service';
     <div class="um-shell leads-shell">
       <app-navbar activeId="leads" />
       <main class="leads-main">
-        <!-- Main Luxury Directory Card -->
-        <section class="leads-card">
-          <!-- Unified Header + Filter Bar -->
-          <header class="leads-header-bar">
+        <!-- Main macOS Window Card -->
+        <section class="leads-card mac-window">
+          <!-- Unified macOS Toolbar -->
+          <header class="leads-header-bar mac-toolbar">
             <div class="leads-title-group">
+              <div class="mac-traffic-lights" aria-hidden="true">
+                <span class="mac-dot mac-dot--close"></span>
+                <span class="mac-dot mac-dot--minimize"></span>
+                <span class="mac-dot mac-dot--zoom"></span>
+              </div>
               <h1>Leads</h1>
 
               <div class="view-switcher" role="tablist" aria-label="View mode">
@@ -341,86 +348,15 @@ import { ApiService } from '../../../services/api.service';
           </div>
 
           <!-- Pagination Footer -->
-          <div class="table-footer">
-            <div class="footer-left">
-              <span class="range-label">
-                @if (pagination().total === 0) {
-                  Showing 0 leads
-                } @else {
-                  Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ pagination().total }} leads
-                }
-              </span>
-              <label class="page-size-control">
-                <span>Rows per page</span>
-                <select
-                  [ngModel]="pageSize()"
-                  (ngModelChange)="onPageSizeChange($event)"
-                  aria-label="Rows per page"
-                >
-                  @for (size of pageSizeOptions; track size) {
-                    <option [ngValue]="size">{{ size }}</option>
-                  }
-                </select>
-              </label>
-            </div>
-
-            <nav class="pagination-controls" aria-label="Lead list pagination">
-              <button
-                type="button"
-                class="page-btn icon-only"
-                [disabled]="currentPage() <= 1 || loading()"
-                (click)="goToPage(1)"
-                title="First page"
-                aria-label="First page"
-              >
-                «
-              </button>
-              <button
-                type="button"
-                class="page-btn"
-                [disabled]="currentPage() <= 1 || loading()"
-                (click)="goToPage(currentPage() - 1)"
-              >
-                ‹ Prev
-              </button>
-
-              @for (item of pageNumbers(); track $index) {
-                @if (item === '...') {
-                  <span class="page-ellipsis">…</span>
-                } @else {
-                  <button
-                    type="button"
-                    class="page-btn page-number"
-                    [class.active]="item === currentPage()"
-                    [attr.aria-current]="item === currentPage() ? 'page' : null"
-                    [disabled]="loading()"
-                    (click)="goToPage(+item)"
-                  >
-                    {{ item }}
-                  </button>
-                }
-              }
-
-              <button
-                type="button"
-                class="page-btn"
-                [disabled]="currentPage() >= pagination().totalPages || loading()"
-                (click)="goToPage(currentPage() + 1)"
-              >
-                Next ›
-              </button>
-              <button
-                type="button"
-                class="page-btn icon-only"
-                [disabled]="currentPage() >= pagination().totalPages || loading()"
-                (click)="goToPage(pagination().totalPages)"
-                title="Last page"
-                aria-label="Last page"
-              >
-                »
-              </button>
-            </nav>
-          </div>
+          <app-page-inition
+            [page]="currentPage()"
+            [limit]="pageSize()"
+            [total]="pagination().total"
+            [totalPages]="pagination().totalPages"
+            [pageSizeOptions]="pageSizeOptions"
+            (pageChange)="goToPage($event)"
+            (pageSizeChange)="onPageSizeChange($event)"
+          />
           }
         </section>
       </main>
@@ -469,11 +405,28 @@ import { ApiService } from '../../../services/api.service';
         min-height: 0;
         display: flex;
         flex-direction: column;
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
-        border-radius: var(--radius-lg);
-        box-shadow: var(--shadow-card);
+        background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid color-mix(in srgb, var(--color-border) 85%, rgba(255, 255, 255, 0.4));
+        border-radius: 16px;
+        box-shadow:
+          0 20px 50px -12px rgba(15, 23, 42, 0.16),
+          0 4px 16px -4px rgba(15, 23, 42, 0.08),
+          inset 0 1px 0 rgba(255, 255, 255, 0.6);
         overflow: visible;
+        animation: macWindowEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      @keyframes macWindowEnter {
+        from {
+          opacity: 0;
+          transform: scale(0.975) translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
       }
 
       .leads-header-bar {
@@ -484,11 +437,47 @@ import { ApiService } from '../../../services/api.service';
         justify-content: space-between;
         gap: 14px;
         flex-wrap: wrap;
-        padding: 10px 20px;
+        padding: 11px 18px;
         border-bottom: 1px solid var(--color-border);
-        border-top-left-radius: var(--radius-lg);
-        border-top-right-radius: var(--radius-lg);
-        background: var(--color-surface);
+        border-top-left-radius: 16px;
+        border-top-right-radius: 16px;
+        background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+      }
+
+      .mac-traffic-lights {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-right: 8px;
+        padding: 4px 6px;
+        border-radius: 999px;
+      }
+
+      .mac-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        display: inline-block;
+        transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+        box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+      }
+
+      .mac-traffic-lights:hover .mac-dot {
+        transform: scale(1.12);
+      }
+
+      .mac-dot--close {
+        background: #ff5f57;
+      }
+
+      .mac-dot--minimize {
+        background: #febc2e;
+      }
+
+      .mac-dot--zoom {
+        background: #28c840;
       }
 
       .leads-title-group {
@@ -499,9 +488,9 @@ import { ApiService } from '../../../services/api.service';
 
       .leads-title-group h1 {
         margin: 0;
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: -0.025em;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
         color: var(--color-text);
       }
 
@@ -510,17 +499,18 @@ import { ApiService } from '../../../services/api.service';
         align-items: center;
         gap: 2px;
         padding: 3px;
-        margin-left: 6px;
-        border-radius: var(--radius-pill);
-        background: var(--color-surface-subtle);
+        margin-left: 8px;
+        border-radius: 9px;
+        background: color-mix(in srgb, var(--color-surface-subtle) 90%, rgba(0, 0, 0, 0.04));
         border: 1px solid var(--color-border);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
       }
 
       .view-switch-btn {
         height: 26px;
         padding: 0 11px;
         border: none;
-        border-radius: var(--radius-pill);
+        border-radius: 7px;
         background: transparent;
         color: var(--color-text-muted);
         font-size: 12px;
@@ -529,7 +519,15 @@ import { ApiService } from '../../../services/api.service';
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        transition:
+          background 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+          color 0.2s ease,
+          transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
+          box-shadow 0.22s ease;
+      }
+
+      .view-switch-btn:active {
+        transform: scale(0.96);
       }
 
       .view-switch-btn svg {
@@ -542,9 +540,11 @@ import { ApiService } from '../../../services/api.service';
       }
 
       .view-switch-btn.active {
-        background: var(--color-primary);
-        color: var(--color-on-primary);
-        box-shadow: 0 2px 8px var(--color-primary-ring);
+        background: var(--color-surface);
+        color: var(--color-text);
+        box-shadow:
+          0 1px 3px rgba(0, 0, 0, 0.1),
+          0 1px 1px rgba(0, 0, 0, 0.06);
       }
 
       .leads-total-pill {

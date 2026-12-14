@@ -150,7 +150,15 @@ function bucketExpression(column, granularity) {
  * Aggregates KPIs, counts, time-series, and breakdowns from
  * leads, lead_followups, status, status_types, and status_view_types.
  */
-async function getDashboardSummary({ period: rawPeriod = '30d', search = '', viewInId = null } = {}) {
+async function getDashboardSummary({
+  period: rawPeriod = '30d',
+  search = '',
+  viewInId = null,
+  followupPage = 1,
+  followupPageSize = 8,
+  statusPage = 1,
+  statusPageSize = 8,
+} = {}) {
   const period = normalizePeriod(rawPeriod);
   const trimmedSearch = typeof search === 'string' ? search.trim() : '';
   const parsedViewInId = viewInId ? Number(viewInId) : null;
@@ -402,7 +410,19 @@ async function getDashboardSummary({ period: rawPeriod = '30d', search = '', vie
     leadFilter.params
   );
 
-  // 9. Recent follow-up activity from lead_followups
+  // 9. Recent follow-up activity from lead_followups (server-side paginated)
+  const safePage = Math.max(1, Number(followupPage) || 1);
+  const safePageSize = Math.min(50, Math.max(1, Number(followupPageSize) || 8));
+  const offset = (safePage - 1) * safePageSize;
+
+  const [followupTotalRows] = await pool.query(
+    `SELECT COUNT(*) AS total
+     FROM lead_followups lf
+     WHERE ${followupFilter.whereSql}`,
+    followupFilter.params
+  );
+  const followupTotal = Number(followupTotalRows[0]?.total) || 0;
+
   const [recentFollowups] = await pool.query(
     `SELECT
        lf.follow_up_id,
@@ -424,8 +444,8 @@ async function getDashboardSummary({ period: rawPeriod = '30d', search = '', vie
      FROM lead_followups lf
      WHERE ${followupFilter.whereSql}
      ORDER BY lf.entry_date_time DESC, lf.follow_up_id DESC
-     LIMIT 8`,
-    followupFilter.params
+     LIMIT ? OFFSET ?`,
+    [...followupFilter.params, safePageSize, offset]
   );
 
   const lk = leadKpiRows[0] || {};
@@ -443,6 +463,11 @@ async function getDashboardSummary({ period: rawPeriod = '30d', search = '', vie
       : totalLeads > 0
       ? Math.round((wonLeads / totalLeads) * 100)
       : 0;
+
+  const safeStatusPage = Math.max(1, Number(statusPage) || 1);
+  const safeStatusPageSize = Math.min(50, Math.max(1, Number(statusPageSize) || 8));
+  const statusOffset = (safeStatusPage - 1) * safeStatusPageSize;
+  const pagedStatusRows = statusRows.slice(statusOffset, statusOffset + safeStatusPageSize);
 
   return {
     period,
@@ -469,7 +494,7 @@ async function getDashboardSummary({ period: rawPeriod = '30d', search = '', vie
       totalStatusTypes: Number(mc.total_status_types) || 0,
       totalViewTypes: Number(mc.total_view_types) || 0,
     },
-    statuses: statusRows.map((r) => ({
+    statuses: pagedStatusRows.map((r) => ({
       statusId: r.status_id,
       statusName: r.status_name,
       color: r.color,
@@ -533,6 +558,16 @@ async function getDashboardSummary({ period: rawPeriod = '30d', search = '', vie
       reminderSent: Boolean(r.reminder_sent),
       transferStatusName: r.transfer_status_name,
     })),
+    followupPagination: {
+      page: safePage,
+      pageSize: safePageSize,
+      total: followupTotal,
+    },
+    statusPagination: {
+      page: safeStatusPage,
+      pageSize: safeStatusPageSize,
+      total: statusRows.length,
+    },
   };
 }
 

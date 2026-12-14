@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { BadgeComponent } from '../badge/badge.component';
 import { LoaderComponent } from '../loader/loader.component';
+import { PageInitionComponent } from '../page-inition/page-inition.component';
 import { RowGliderDirective } from './row-glider.directive';
 
 export interface TableColumn {
@@ -21,7 +22,7 @@ export interface TableColumn {
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [CommonModule, LoaderComponent, BadgeComponent, RowGliderDirective],
+  imports: [CommonModule, LoaderComponent, BadgeComponent, RowGliderDirective, PageInitionComponent],
   encapsulation: ViewEncapsulation.None,
   template: `
     <div class="table-wrapper">
@@ -102,57 +103,13 @@ export interface TableColumn {
       </div>
 
       @if (showPagination) {
-        <div class="table-pagination">
-          <span class="pagination-summary">
-            Showing <strong>{{ showingStart }}–{{ showingEnd }}</strong> of <strong>{{ total }}</strong>
-          </span>
-          <div class="pagination-controls">
-            <button
-              type="button"
-              class="page-btn"
-              aria-label="First page"
-              [disabled]="page <= 1"
-              (click)="pageChange.emit(1)"
-            >
-              «
-            </button>
-            <button
-              type="button"
-              class="page-btn"
-              [disabled]="page <= 1"
-              (click)="pageChange.emit(page - 1)"
-            >
-              Previous
-            </button>
-            @for (p of pageNumbers; track p) {
-              <button
-                type="button"
-                class="page-btn page-num"
-                [class.active-page]="p === page"
-                (click)="pageChange.emit(p)"
-              >
-                {{ p }}
-              </button>
-            }
-            <button
-              type="button"
-              class="page-btn"
-              [disabled]="page >= totalPages"
-              (click)="pageChange.emit(page + 1)"
-            >
-              Next
-            </button>
-            <button
-              type="button"
-              class="page-btn"
-              aria-label="Last page"
-              [disabled]="page >= totalPages"
-              (click)="pageChange.emit(totalPages)"
-            >
-              »
-            </button>
-          </div>
-        </div>
+        <app-page-inition
+          [page]="page"
+          [limit]="limit"
+          [total]="total"
+          [totalPages]="totalPages"
+          (pageChange)="pageChange.emit($event)"
+        />
       }
     </div>
   `,
@@ -438,7 +395,7 @@ export class DataTableComponent {
   @Input() loading = false;
   @Input() loadingText = 'Loading data...';
   @Input() emptyText = 'No records found.';
-  @Input() showPagination = false;
+  @Input() showPagination = true;
   @Input() page = 1;
   @Input() limit = 10;
   @Input() total = 0;

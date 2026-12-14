@@ -10,8 +10,24 @@ async function getSummary(req, res) {
     const period = typeof req.query?.period === 'string' ? req.query.period.trim() : '30d';
     const search = typeof req.query?.search === 'string' ? req.query.search.trim() : '';
     const viewInId = req.query?.viewInId ? Number(req.query.viewInId) : null;
+    const followupPage = req.query?.followupPage ? Math.max(1, Number(req.query.followupPage) || 1) : 1;
+    const followupPageSize = req.query?.followupPageSize
+      ? Math.min(50, Math.max(1, Number(req.query.followupPageSize) || 8))
+      : 8;
+    const statusPage = req.query?.statusPage ? Math.max(1, Number(req.query.statusPage) || 1) : 1;
+    const statusPageSize = req.query?.statusPageSize
+      ? Math.min(50, Math.max(1, Number(req.query.statusPageSize) || 8))
+      : 8;
 
-    const data = await getDashboardSummary({ period, search, viewInId });
+    const data = await getDashboardSummary({
+      period,
+      search,
+      viewInId,
+      followupPage,
+      followupPageSize,
+      statusPage,
+      statusPageSize,
+    });
 
     return res.status(200).json({
       success: true,
