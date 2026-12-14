@@ -14,41 +14,99 @@ function mapRow(row) {
 }
 
 /**
- * Lists campaign custom field mappings via sp_campaign_custom_fields_list.
+ * Lists campaign custom field mappings via direct parameterized SQL.
  */
 async function getMappings({ campaignId = null, sectionSearch = '' } = {}) {
-  const [results] = await pool.query('CALL sp_campaign_custom_fields_list(?, ?)', [
-    campaignId ? Number(campaignId) : null,
-    sectionSearch ? sectionSearch.trim() : '',
-  ]);
-  const rows = results[0] || [];
+  const conditions = ['ccf.is_deleted = 0'];
+  const params = [];
+
+  if (campaignId) {
+    conditions.push('ccf.campaign_id = ?');
+    params.push(Number(campaignId));
+  }
+  if (sectionSearch && sectionSearch.trim()) {
+    conditions.push('cfs.section_name LIKE ?');
+    params.push(`%${sectionSearch.trim()}%`);
+  }
+
+  const [rows] = await pool.query(
+    `SELECT
+       ccf.campaign_custom_field_id,
+       ccf.campaign_id,
+       ccf.campaign_name,
+       ccf.field_id,
+       cf.field_name,
+       cf.section_id,
+       COALESCE(cfs.section_name, '') AS section_name
+     FROM campaign_custom_fields ccf
+     INNER JOIN custom_fields cf
+       ON cf.field_id = ccf.field_id AND cf.is_deleted = 0
+     LEFT JOIN custom_field_sections cfs
+       ON cfs.section_id = cf.section_id AND cfs.is_deleted = 0
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY ccf.campaign_custom_field_id DESC`,
+    params
+  );
+
   return rows.map(mapRow);
 }
 
 /**
- * Assigns a custom field to a campaign via sp_campaign_custom_field_create.
+ * Assigns a custom field to a campaign via direct parameterized SQL.
  */
 async function createMapping({ campaignId, campaignName, fieldId }) {
-  const [results] = await pool.query('CALL sp_campaign_custom_field_create(?, ?, ?)', [
-    Number(campaignId),
-    String(campaignName || '').trim(),
-    Number(fieldId),
-  ]);
-  const row = results[0]?.[0] || null;
-  if (row?.duplicate) {
+  const cid = Number(campaignId);
+  const fid = Number(fieldId);
+
+  const [existing] = await pool.query(
+    `SELECT campaign_custom_field_id
+     FROM campaign_custom_fields
+     WHERE campaign_id = ? AND field_id = ? AND is_deleted = 0
+     LIMIT 1`,
+    [cid, fid]
+  );
+
+  if (existing.length > 0) {
     const err = new Error('This custom field is already assigned to the selected campaign.');
     err.statusCode = 409;
     throw err;
   }
-  return mapRow(row);
+
+  const [result] = await pool.query(
+    `INSERT INTO campaign_custom_fields (campaign_id, campaign_name, field_id, is_deleted)
+     VALUES (?, ?, ?, 0)`,
+    [cid, String(campaignName || '').trim(), fid]
+  );
+
+  const [rows] = await pool.query(
+    `SELECT
+       ccf.campaign_custom_field_id,
+       ccf.campaign_id,
+       ccf.campaign_name,
+       ccf.field_id,
+       cf.field_name,
+       cf.section_id,
+       COALESCE(cfs.section_name, '') AS section_name
+     FROM campaign_custom_fields ccf
+     INNER JOIN custom_fields cf ON cf.field_id = ccf.field_id
+     LEFT JOIN custom_field_sections cfs ON cfs.section_id = cf.section_id
+     WHERE ccf.campaign_custom_field_id = ?
+     LIMIT 1`,
+    [result.insertId]
+  );
+
+  return mapRow(rows[0] || null);
 }
 
 /**
- * Deletes a campaign custom field mapping via sp_campaign_custom_field_delete.
+ * Soft-deletes a campaign custom field mapping via direct parameterized SQL.
  */
 async function deleteMapping(id) {
-  const [results] = await pool.query('CALL sp_campaign_custom_field_delete(?)', [Number(id)]);
-  return Number(results[0]?.[0]?.affected_rows || 0) > 0;
+  const [result] = await pool.query(
+    'UPDATE campaign_custom_fields SET is_deleted = 1 WHERE campaign_custom_field_id = ? AND is_deleted = 0',
+    [Number(id)]
+  );
+  return result.affectedRows > 0;
 }
 
 module.exports = {

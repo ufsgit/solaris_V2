@@ -1,4 +1,5 @@
 const { pool } = require('../../../../db');
+const { withTransaction } = require('../../../utils/sp.util');
 
 function mapCampaignRow(row) {
   if (!row) return null;
@@ -18,23 +19,52 @@ function mapCampaignRow(row) {
   };
 }
 
+const CAMPAIGN_SELECT = `
+  SELECT
+    campaign_id, campaign_name,
+    source_id, source_name,
+    branch_id, branch_name,
+    department_id, department_name,
+    user_id, user_name,
+    is_active
+  FROM campaigns
+`;
+
 /**
- * Lists non-deleted campaigns via stored procedure sp_campaigns_list.
+ * Lists non-deleted campaigns via direct parameterized SQL.
  */
 async function getCampaigns({ search = '', isActive = null, page = 1, limit = 10 } = {}) {
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
-  const activeFlag = isActive === null || isActive === undefined ? null : Number(isActive) ? 1 : 0;
+  const offset = (safePage - 1) * safeLimit;
 
-  const [results] = await pool.query('CALL sp_campaigns_list(?, ?, ?, ?)', [
-    search ? search.trim() : '',
-    activeFlag,
-    safePage,
-    safeLimit,
-  ]);
+  const conditions = ['is_deleted = 0'];
+  const params = [];
 
-  const rows = results[0] || [];
-  const total = Number(results[1]?.[0]?.total || 0);
+  if (isActive !== null && isActive !== undefined) {
+    conditions.push('is_active = ?');
+    params.push(Number(isActive) ? 1 : 0);
+  }
+  if (search && search.trim()) {
+    conditions.push('campaign_name LIKE ?');
+    params.push(`%${search.trim()}%`);
+  }
+
+  const whereClause = conditions.join(' AND ');
+
+  const [[countRow]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM campaigns WHERE ${whereClause}`,
+    params
+  );
+  const total = Number(countRow?.total || 0);
+
+  const [rows] = await pool.query(
+    `${CAMPAIGN_SELECT}
+     WHERE ${whereClause}
+     ORDER BY campaign_id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, safeLimit, offset]
+  );
 
   return {
     data: rows.map(mapCampaignRow),
@@ -48,11 +78,18 @@ async function getCampaigns({ search = '', isActive = null, page = 1, limit = 10
 }
 
 /**
- * Creates a campaign via stored procedure sp_campaign_create.
+ * Creates a campaign via direct parameterized SQL.
  */
 async function createCampaign(payload) {
-  const [results] = await pool.query(
-    'CALL sp_campaign_create(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  const [result] = await pool.query(
+    `INSERT INTO campaigns (
+       campaign_name,
+       source_id, source_name,
+       branch_id, branch_name,
+       department_id, department_name,
+       user_id, user_name,
+       is_active, is_deleted
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
     [
       String(payload.campaignName || '').trim(),
       payload.sourceId ? Number(payload.sourceId) : null,
@@ -67,17 +104,33 @@ async function createCampaign(payload) {
     ]
   );
 
-  return mapCampaignRow(results[0]?.[0] || null);
+  const [rows] = await pool.query(
+    `${CAMPAIGN_SELECT} WHERE campaign_id = ? LIMIT 1`,
+    [result.insertId]
+  );
+  return mapCampaignRow(rows[0] || null);
 }
 
 /**
- * Updates a campaign via stored procedure sp_campaign_update.
+ * Updates a campaign via direct parameterized SQL.
  */
 async function updateCampaign(campaignId, payload) {
-  const [results] = await pool.query(
-    'CALL sp_campaign_update(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  const id = Number(campaignId);
+  const [result] = await pool.query(
+    `UPDATE campaigns
+     SET
+       campaign_name = ?,
+       source_id = ?,
+       source_name = ?,
+       branch_id = ?,
+       branch_name = ?,
+       department_id = ?,
+       department_name = ?,
+       user_id = ?,
+       user_name = ?,
+       is_active = ?
+     WHERE campaign_id = ? AND is_deleted = 0`,
     [
-      Number(campaignId),
       String(payload.campaignName || '').trim(),
       payload.sourceId ? Number(payload.sourceId) : null,
       payload.sourceName ? String(payload.sourceName).trim() : null,
@@ -88,32 +141,102 @@ async function updateCampaign(campaignId, payload) {
       payload.userId ? Number(payload.userId) : null,
       payload.userId && payload.userName ? String(payload.userName).trim() : null,
       payload.isActive === undefined ? 1 : payload.isActive ? 1 : 0,
+      id,
     ]
   );
 
-  return mapCampaignRow(results[0]?.[0] || null);
+  if (result.affectedRows === 0) return null;
+
+  const [rows] = await pool.query(
+    `${CAMPAIGN_SELECT} WHERE campaign_id = ? AND is_deleted = 0 LIMIT 1`,
+    [id]
+  );
+  return mapCampaignRow(rows[0] || null);
 }
 
 /**
- * Soft-deletes a campaign via stored procedure sp_campaign_delete.
+ * Soft-deletes a campaign via direct parameterized SQL.
  */
 async function deleteCampaign(campaignId) {
-  const [results] = await pool.query('CALL sp_campaign_delete(?)', [Number(campaignId)]);
-  return Number(results[0]?.[0]?.affected_rows || 0) > 0;
+  const [result] = await pool.query(
+    'UPDATE campaigns SET is_deleted = 1, is_active = 0 WHERE campaign_id = ? AND is_deleted = 0',
+    [Number(campaignId)]
+  );
+  return result.affectedRows > 0;
 }
 
 /**
- * Resolves the next assignee for a campaign (fixed user or round-robin via sp_campaign_next_assignee).
+ * Resolves the next assignee for a campaign (fixed user or round-robin) in Node.
  */
 async function getNextAssignee(campaignId) {
-  const [results] = await pool.query('CALL sp_campaign_next_assignee(?)', [Number(campaignId)]);
-  const row = results[0]?.[0] || null;
-  if (!row) return null;
-  return {
-    userId: row.user_id ?? null,
-    userName: row.user_name || '',
-    assignmentMode: row.assignment_mode || 'round_robin',
-  };
+  const id = Number(campaignId);
+  return withTransaction(async (conn) => {
+    const [[campaign]] = await conn.query(
+      `SELECT user_id, user_name, department_id, branch_id, last_assigned_user_id
+       FROM campaigns
+       WHERE campaign_id = ? AND is_deleted = 0 AND is_active = 1
+       LIMIT 1`,
+      [id]
+    );
+    if (!campaign) return null;
+
+    if (campaign.user_id) {
+      return {
+        userId: campaign.user_id,
+        userName: campaign.user_name || '',
+        assignmentMode: 'fixed',
+      };
+    }
+
+    const conditions = ['is_deleted = 0', 'is_active = 1'];
+    const baseParams = [];
+    if (campaign.department_id) {
+      conditions.push('department_id = ?');
+      baseParams.push(campaign.department_id);
+    }
+    if (campaign.branch_id) {
+      conditions.push('branch_id = ?');
+      baseParams.push(campaign.branch_id);
+    }
+
+    let nextUser = null;
+    if (campaign.last_assigned_user_id) {
+      const [afterRows] = await conn.query(
+        `SELECT user_id, user_name
+         FROM users
+         WHERE ${conditions.join(' AND ')} AND user_id > ?
+         ORDER BY user_id ASC
+         LIMIT 1`,
+        [...baseParams, campaign.last_assigned_user_id]
+      );
+      nextUser = afterRows[0] || null;
+    }
+
+    if (!nextUser) {
+      const [wrapRows] = await conn.query(
+        `SELECT user_id, user_name
+         FROM users
+         WHERE ${conditions.join(' AND ')}
+         ORDER BY user_id ASC
+         LIMIT 1`,
+        baseParams
+      );
+      nextUser = wrapRows[0] || null;
+    }
+
+    if (!nextUser) return null;
+
+    await conn.query(
+      'UPDATE campaigns SET last_assigned_user_id = ? WHERE campaign_id = ?',
+      [nextUser.user_id, id]
+    );
+
+    return {
+      userId: nextUser.user_id,
+      userName: nextUser.user_name || '',
+      assignmentMode: 'round_robin',
+    };
+  });
 }
 
 module.exports = {
