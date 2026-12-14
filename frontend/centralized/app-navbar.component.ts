@@ -414,6 +414,9 @@ export class AppNavbarComponent {
         { id: 'reports-pending', label: 'Pending', route: '/reports/pending' },
         { id: 'reports-today', label: 'Today', route: '/reports/today' },
         { id: 'reports-upcoming', label: 'Upcoming', route: '/reports/upcoming' },
+        { id: 'reports-source', label: 'Source Report', route: '/reports/source' },
+        { id: 'reports-lead-creation', label: 'Lead Creation Report', route: '/reports/lead-creation' },
+        { id: 'reports-status', label: 'Status Report', route: '/reports/status' },
       ],
     },
   ];

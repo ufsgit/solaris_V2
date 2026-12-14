@@ -239,5 +239,26 @@ export const routes: Routes = [
         (m) => m.UpcomingReportComponent
       ),
   },
+  {
+    path: 'reports/source',
+    loadComponent: () =>
+      import('./modules/reports/source-report/source-report.component').then(
+        (m) => m.SourceReportComponent
+      ),
+  },
+  {
+    path: 'reports/lead-creation',
+    loadComponent: () =>
+      import('./modules/reports/lead-creation-report/lead-creation-report.component').then(
+        (m) => m.LeadCreationReportComponent
+      ),
+  },
+  {
+    path: 'reports/status',
+    loadComponent: () =>
+      import('./modules/reports/status-report/status-report.component').then(
+        (m) => m.StatusReportComponent
+      ),
+  },
   { path: '**', redirectTo: 'company-code' },
 ];
