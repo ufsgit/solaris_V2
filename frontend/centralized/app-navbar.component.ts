@@ -407,6 +407,15 @@ export class AppNavbarComponent {
         { id: 'lead-import', label: 'Import Leads', route: '/leads/import' },
       ],
     },
+    {
+      id: 'reports',
+      label: 'Reports',
+      children: [
+        { id: 'reports-pending', label: 'Pending', route: '/reports/pending' },
+        { id: 'reports-today', label: 'Today', route: '/reports/today' },
+        { id: 'reports-upcoming', label: 'Upcoming', route: '/reports/upcoming' },
+      ],
+    },
   ];
   @Input() activeId = '';
   @Output() readonly navSelect = new EventEmitter<AppNavItem>();

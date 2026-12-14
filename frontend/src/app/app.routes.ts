@@ -217,5 +217,27 @@ export const routes: Routes = [
   // Friendly aliases matching /chatbots and /chatbots/:id/flow
   { path: 'chatbots', redirectTo: 'chatbot', pathMatch: 'full' },
   { path: 'chatbots/:id/flow', redirectTo: 'chatbot/:id/flow', pathMatch: 'full' },
+  { path: 'reports', redirectTo: 'reports/pending', pathMatch: 'full' },
+  {
+    path: 'reports/pending',
+    loadComponent: () =>
+      import('./modules/reports/pending-report/pending-report.component').then(
+        (m) => m.PendingReportComponent
+      ),
+  },
+  {
+    path: 'reports/today',
+    loadComponent: () =>
+      import('./modules/reports/today-report/today-report.component').then(
+        (m) => m.TodayReportComponent
+      ),
+  },
+  {
+    path: 'reports/upcoming',
+    loadComponent: () =>
+      import('./modules/reports/upcoming-report/upcoming-report.component').then(
+        (m) => m.UpcomingReportComponent
+      ),
+  },
   { path: '**', redirectTo: 'company-code' },
 ];
