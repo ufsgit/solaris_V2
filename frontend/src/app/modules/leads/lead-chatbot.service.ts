@@ -42,8 +42,10 @@ export interface LeadChatThreadResponse {
 export class LeadChatbotService {
   private readonly api = inject(ApiService);
 
-  getUnreadMap(): Observable<ApiResponse<Record<number, LeadUnreadSummary>>> {
-    return this.api.get<ApiResponse<Record<number, LeadUnreadSummary>>>('/web/lead-chatbot/unread-map');
+  getUnreadMap(): Observable<ApiResponse<Record<number, LeadUnreadSummary | undefined>>> {
+    return this.api.get<ApiResponse<Record<number, LeadUnreadSummary | undefined>>>(
+      '/web/lead-chatbot/unread-map'
+    );
   }
 
   getLeadMessages(

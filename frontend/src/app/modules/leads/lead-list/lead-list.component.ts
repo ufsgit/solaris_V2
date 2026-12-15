@@ -285,7 +285,7 @@ import { ApiService } from '../../../services/api.service';
                               />
                             </svg>
                             @if ((unreadMap()[lead.id]?.totalUnread || 0) > 0) {
-                              <span class="lead-chat-badge">{{ unreadMap()[lead.id].totalUnread }}</span>
+                              <span class="lead-chat-badge">{{ unreadMap()[lead.id]?.totalUnread }}</span>
                             }
                           </button>
 
@@ -1366,7 +1366,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
   readonly openActionLeadId = signal<number | null>(null);
   readonly leadPendingDelete = signal<Lead | null>(null);
   readonly deletingLead = signal(false);
-  readonly unreadMap = signal<Record<number, LeadUnreadSummary>>({});
+  readonly unreadMap = signal<Record<number, LeadUnreadSummary | undefined>>({});
   readonly chatDrawerLead = signal<Lead | null>(null);
   readonly chatDrawerConversationId = signal<number | null>(null);
   readonly messagePopups = signal<
