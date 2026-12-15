@@ -158,7 +158,6 @@ interface RosePetal {
               <div class="rpt-panel-head">
                 <div class="rpt-panel-titles">
                   <h2>Nightingale Polar Channel Rose</h2>
-                  <span>Arc angle reflects share · Petal radius reflects lead magnitude</span>
                 </div>
                 <span class="rpt-interactive-hint">Click petal to inspect leads</span>
               </div>
@@ -255,7 +254,6 @@ interface RosePetal {
               <div class="rpt-panel-head">
                 <div class="rpt-panel-titles">
                   <h2>Channel Outcome &amp; Conversion Matrix</h2>
-                  <span>Active pipeline vs converted vs lost composition per acquisition source</span>
                 </div>
                 <div class="rpt-filter-chips">
                   <span class="rpt-pill-badge">● Active</span>
@@ -335,7 +333,6 @@ interface RosePetal {
             <div class="rpt-panel-head">
               <div class="rpt-panel-titles">
                 <h2>Channel Acquisition Velocity Wave</h2>
-                <span>Smooth cubic-bezier intake pulse across lead creation dates</span>
               </div>
               <span class="rpt-interactive-hint">Hover points to inspect daily channel mix</span>
             </div>
@@ -450,18 +447,6 @@ interface RosePetal {
                   [value]="search()"
                   (searchChange)="onSearchChange($event)"
                 />
-
-                <select
-                  class="rpt-sort-select"
-                  [ngModel]="sort()"
-                  (ngModelChange)="onSortChange($event)"
-                  aria-label="Sort channels"
-                >
-                  <option value="volume">Sort: Highest Volume</option>
-                  <option value="winRate">Sort: Highest Conversion</option>
-                  <option value="followups">Sort: Follow-up Depth</option>
-                  <option value="recent">Sort: Latest Activity</option>
-                </select>
               </div>
             </div>
 
@@ -622,7 +607,6 @@ export class SourceReportComponent implements OnInit {
   readonly fromDate = signal('');
   readonly toDate = signal('');
   readonly search = signal('');
-  readonly sort = signal('volume');
   readonly page = signal(1);
   readonly limit = signal(6);
 
@@ -769,12 +753,6 @@ export class SourceReportComponent implements OnInit {
     this.reloadAll();
   }
 
-  onSortChange(val: string): void {
-    this.sort.set(val);
-    this.page.set(1);
-    this.reloadAll();
-  }
-
   onLimitChange(sz: number): void {
     this.limit.set(Number(sz) || 6);
     this.page.set(1);
@@ -797,7 +775,6 @@ export class SourceReportComponent implements OnInit {
         fromDate: this.period() === 'custom' ? this.fromDate() || undefined : undefined,
         toDate: this.period() === 'custom' ? this.toDate() || undefined : undefined,
         search: this.search(),
-        sort: this.sort(),
         page: this.page(),
         limit: this.limit(),
       })

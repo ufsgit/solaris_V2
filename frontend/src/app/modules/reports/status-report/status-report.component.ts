@@ -235,7 +235,6 @@ interface BubbleNode {
               <div class="rpt-panel-head">
                 <div class="rpt-panel-titles">
                   <h2>180° Pipeline Outcome Arch Gauge</h2>
-                  <span>Live balance across Open, Won, Completed, and Loss status types</span>
                 </div>
                 <span class="rpt-interactive-hint">Click bucket to inspect leads</span>
               </div>
@@ -308,7 +307,6 @@ interface BubbleNode {
               <div class="rpt-panel-head">
                 <div class="rpt-panel-titles">
                   <h2>Levitating Stage Gravity Cluster</h2>
-                  <span>Sphere area scales with stage volume — hover to spotlight, click to drill down</span>
                 </div>
                 <span class="rpt-interactive-hint">Golden-angle spiral cluster</span>
               </div>
@@ -386,19 +384,6 @@ interface BubbleNode {
               </div>
 
               <div class="rpt-deck-controls">
-                <div class="rpt-filter-chips">
-                  @for (f of outcomeFilters; track f.value) {
-                    <button
-                      type="button"
-                      class="rpt-chip-btn"
-                      [class.active]="statusTypeFilter() === f.value"
-                      (click)="setStatusTypeFilter(f.value)"
-                    >
-                      {{ f.label }}
-                    </button>
-                  }
-                </div>
-
                 <app-debounced-search
                   placeholder="Search status stage..."
                   [value]="search()"

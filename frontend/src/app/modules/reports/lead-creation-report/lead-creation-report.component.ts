@@ -276,7 +276,6 @@ interface OrbitRingItem {
               <div class="rpt-panel-head">
                 <div class="rpt-panel-titles">
                   <h2>Concentric Creator Activity Orbits</h2>
-                  <span>270° radial sweep comparing top lead generators</span>
                 </div>
                 <span class="rpt-interactive-hint">Click ring or user to inspect leads</span>
               </div>
@@ -356,7 +355,6 @@ interface OrbitRingItem {
               <div class="rpt-panel-head">
                 <div class="rpt-panel-titles">
                   <h2>Creation Timestamp Rhythm Matrix</h2>
-                  <span>Weekday × time-of-day density derived from leads.created_at</span>
                 </div>
                 <span class="rpt-interactive-hint">Peak intensity highlighted</span>
               </div>
@@ -398,18 +396,6 @@ interface OrbitRingItem {
                   [value]="search()"
                   (searchChange)="onSearchChange($event)"
                 />
-
-                <select
-                  class="rpt-sort-select"
-                  [ngModel]="sort()"
-                  (ngModelChange)="onSortChange($event)"
-                  aria-label="Sort team members"
-                >
-                  <option value="created">Sort: Most Leads Created</option>
-                  <option value="won">Sort: Most Converted</option>
-                  <option value="followups">Sort: Most Follow-ups</option>
-                  <option value="recent">Sort: Most Recent Creation</option>
-                </select>
               </div>
             </div>
 
@@ -587,7 +573,6 @@ export class LeadCreationReportComponent implements OnInit {
   readonly fromDate = signal('');
   readonly toDate = signal('');
   readonly search = signal('');
-  readonly sort = signal('created');
   readonly page = signal(1);
   readonly limit = signal(6);
 
@@ -743,12 +728,6 @@ export class LeadCreationReportComponent implements OnInit {
     this.reloadAll();
   }
 
-  onSortChange(val: string): void {
-    this.sort.set(val);
-    this.page.set(1);
-    this.reloadAll();
-  }
-
   onLimitChange(sz: number): void {
     this.limit.set(Number(sz) || 6);
     this.page.set(1);
@@ -771,7 +750,6 @@ export class LeadCreationReportComponent implements OnInit {
         fromDate: this.period() === 'custom' ? this.fromDate() || undefined : undefined,
         toDate: this.period() === 'custom' ? this.toDate() || undefined : undefined,
         search: this.search(),
-        sort: this.sort(),
         page: this.page(),
         limit: this.limit(),
       })
