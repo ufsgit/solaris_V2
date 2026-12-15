@@ -115,7 +115,17 @@ export interface TableColumn {
   `,
   styles: [
     `
+      :host {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+
       .table-wrapper {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: calc(100vh - 190px);
         background: color-mix(in srgb, var(--color-surface) 62%, transparent);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
@@ -124,6 +134,10 @@ export interface TableColumn {
         box-shadow: 0 8px 32px rgba(15, 23, 42, 0.06);
         overflow: hidden;
         transition: box-shadow 0.24s ease, border-color 0.24s ease;
+      }
+
+      app-page-inition {
+        margin-top: auto;
       }
 
       .table-toolbar {
