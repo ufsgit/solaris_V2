@@ -146,7 +146,6 @@ export class StatusComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadLookups();
     this.loadStatuses();
   }
 
@@ -223,14 +222,19 @@ export class StatusComponent implements OnInit {
     this.formModel = {
       statusName: item.statusName,
       isFollow: item.isFollow,
+      isRemark: Boolean((item as any).isRemark),
       color: item.color || '#007bff',
       sequence: item.sequence,
-      isTransfer: item.isTransfer,
+      isTransfer: Number(item.isTransfer) || 0,
+      transferId: (item as any).transferId ?? item.transDepartmentId ?? null,
+      transferName: (item as any).transferName ?? item.transDepartmentName ?? '',
       transDepartmentId: item.transDepartmentId,
       statusTypeId: item.statusTypeId,
+      statusTypeName: item.statusTypeName,
       viewInId: item.viewInId,
+      viewInName: item.viewInName,
       isActive: item.isActive,
-    };
+    } as any;
     this.isModalOpen.set(true);
   }
 
@@ -241,9 +245,11 @@ export class StatusComponent implements OnInit {
   }
 
   onTransferToggle(checked: boolean): void {
-    this.formModel.isTransfer = checked;
+    (this.formModel as any).isTransfer = checked ? 1 : 0;
     if (!checked) {
       this.formModel.transDepartmentId = null;
+      (this.formModel as any).transferId = null;
+      (this.formModel as any).transferName = '';
     }
   }
 
@@ -258,19 +264,30 @@ export class StatusComponent implements OnInit {
       return;
     }
 
-    const payload: SaveStatusPayload = {
+    const transferType = Number((this.formModel as any).isTransfer) || 0;
+    const payload = {
       statusName: trimmedName,
       isFollow: Boolean(this.formModel.isFollow),
+      isRemark: Boolean((this.formModel as any).isRemark),
       color: this.formModel.color || '#007bff',
       sequence: Number(this.formModel.sequence) || 0,
-      isTransfer: Boolean(this.formModel.isTransfer),
-      transDepartmentId: this.formModel.isTransfer
-        ? this.formModel.transDepartmentId
-        : null,
+      isTransfer: transferType,
+      transferId:
+        transferType > 0 && transferType !== 4
+          ? ((this.formModel as any).transferId ?? this.formModel.transDepartmentId ?? null)
+          : null,
+      transferName:
+        transferType > 0 && transferType !== 4
+          ? ((this.formModel as any).transferName ?? '')
+          : '',
+      transDepartmentId:
+        transferType === 1
+          ? ((this.formModel as any).transferId ?? this.formModel.transDepartmentId ?? null)
+          : null,
       statusTypeId: this.formModel.statusTypeId || null,
       viewInId: Number(this.formModel.viewInId),
       isActive: Boolean(this.formModel.isActive),
-    };
+    } as unknown as SaveStatusPayload;
 
     const editingId = this.editingStatusId();
     this.saving.set(true);

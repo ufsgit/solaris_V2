@@ -225,7 +225,7 @@ async function getDashboardSummary({
        s.sequence,
        s.is_follow,
        s.is_transfer,
-       s.trans_department_name,
+       NULL AS trans_department_name,
        s.status_type_id,
        s.status_type_name,
        s.view_in_id,

@@ -211,25 +211,15 @@
             />
           </div>
 
-          <!-- Follow Up -->
-          <div class="field-group">
-            <label>Follow Up <span class="req">*</span></label>
-            <app-dropdown
-              [staticOptions]="yesNoOptions"
-              placeholder="Select"
-              [selectedItems]="[{ id: formModel.isFollow ? 1 : 0, label: formModel.isFollow ? 'Yes' : 'No' }]"
-              (selectionChange)="formModel.isFollow = $event[0].id === 1"
-            />
-          </div>
-
           <!-- Status Type -->
           <div class="field-group">
             <label>Status Type</label>
             <app-dropdown
-              [staticOptions]="statusTypeDropdownOptions()"
-              placeholder="None"
-              [selectedItems]="formModel.statusTypeId ? [{ id: formModel.statusTypeId, label: 'Selected' }] : []"
-              (selectionChange)="formModel.statusTypeId = $event[0].id"
+              type="status_type"
+              placeholder="Normal"
+              defaultOptionLabel="Normal"
+              [selectedItems]="formModel.statusTypeId ? [{ id: formModel.statusTypeId, label: $any(formModel).statusTypeName || 'Selected' }] : [{ id: 0, label: 'Normal' }]"
+              (selectionChange)="formModel.statusTypeId = ($event[0].id && $event[0].id > 0) ? $event[0].id : null"
             />
           </div>
 
@@ -237,7 +227,7 @@
           <div class="field-group">
             <label>View In <span class="req">*</span></label>
             <app-dropdown
-              [staticOptions]="viewTypeDropdownOptions()"
+              type="status_view_type"
               placeholder="Select View In"
               [selectedItems]="formModel.viewInId ? [{ id: formModel.viewInId, label: 'Selected' }] : []"
               (selectionChange)="formModel.viewInId = $event[0].id"
@@ -284,11 +274,10 @@
           <label class="checkbox-item">
             <input
               type="checkbox"
-              name="isTransfer"
-              [ngModel]="formModel.isTransfer"
-              (ngModelChange)="onTransferToggle($event)"
+              name="isFollow"
+              [(ngModel)]="formModel.isFollow"
             />
-            <span>Transfer</span>
+            <span>Follow Up</span>
           </label>
 
           <label class="checkbox-item">
@@ -299,19 +288,57 @@
             />
             <span>Active</span>
           </label>
+
+          <label class="checkbox-item">
+            <input
+              type="checkbox"
+              name="isRemark"
+              [(ngModel)]="$any(formModel).isRemark"
+            />
+            <span>Remark</span>
+          </label>
+
+          <label class="checkbox-item">
+            <input
+              type="checkbox"
+              name="isTransfer"
+              [ngModel]="!!formModel.isTransfer"
+              (ngModelChange)="onTransferToggle($event)"
+            />
+            <span>Transfer</span>
+          </label>
         </div>
 
-        <!-- Transfer Department (shown when Transfer is checked) -->
+        <!-- Transfer Type & Target (shown when Transfer is checked) -->
         @if (formModel.isTransfer) {
           <div class="field-group">
-            <label>Transfer Department</label>
-            <app-dropdown
-              type="department"
-              placeholder="Select department"
-              [selectedItems]="formModel.transDepartmentId ? [{ id: formModel.transDepartmentId, label: 'Selected' }] : []"
-              (selectionChange)="formModel.transDepartmentId = $event[0].id"
-            />
+            <label>Transfer Type</label>
+            <select
+              class="field-input"
+              name="transferType"
+              [ngModel]="+$any(formModel).isTransfer || 1"
+              (ngModelChange)="$any(formModel).isTransfer = +$event; $any(formModel).transferId = null; $any(formModel).transferName = ''; formModel.transDepartmentId = null"
+            >
+              <option [value]="1">Department</option>
+              <option [value]="2">Branch</option>
+              <option [value]="3">Company</option>
+              <option [value]="4">All (Company / Branch / Dept / Emp)</option>
+            </select>
           </div>
+
+          @if (+$any(formModel).isTransfer !== 4) {
+            <div class="field-group">
+              <label>
+                {{ +$any(formModel).isTransfer === 2 ? 'Transfer Branch' : +$any(formModel).isTransfer === 3 ? 'Transfer Company' : 'Transfer Department' }}
+              </label>
+              <app-dropdown
+                [type]="+$any(formModel).isTransfer === 2 ? 'branch' : +$any(formModel).isTransfer === 3 ? 'company' : 'department'"
+                [placeholder]="+$any(formModel).isTransfer === 2 ? 'Select branch' : +$any(formModel).isTransfer === 3 ? 'Select company' : 'Select department'"
+                [selectedItems]="$any(formModel).transferId ? [{ id: $any(formModel).transferId, label: $any(formModel).transferName || 'Selected' }] : []"
+                (selectionChange)="$any(formModel).transferId = $event[0].id; $any(formModel).transferName = $event[0].label; formModel.transDepartmentId = $event[0].id"
+              />
+            </div>
+          }
         }
 
         <div class="modal-footer">

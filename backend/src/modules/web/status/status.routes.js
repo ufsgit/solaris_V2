@@ -4,7 +4,6 @@ const statusController = require('./status.controller');
 const router = express.Router();
 
 router.get('/', statusController.getStatuses);
-router.get('/lookups', statusController.getLookups);
 router.get('/:id', statusController.getStatusById);
 router.post('/', statusController.createStatus);
 router.put('/:id', statusController.updateStatus);

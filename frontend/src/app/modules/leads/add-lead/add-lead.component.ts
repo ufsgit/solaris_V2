@@ -277,57 +277,69 @@ import { LeadService } from '../lead.service';
                 </div>
 
                 @if (statusName) {
-                  @if (!statusIsTransfer()) {
+                  @if (statusTransferType() === 3 || statusTransferType() === 4) {
                     <div class="field-item">
                       <label>COMPANY *</label>
-                      <app-dropdown
-                        type="company"
-                        placeholder="-- Select Company --"
-                        [selectedItems]="selectedCompany"
-                        (selectionChange)="onCompanySelect($event)"
-                      />
-                    </div>
-
-                    <div class="field-item">
-                      <label>BRANCH *</label>
-                      <app-dropdown
-                        type="branch"
-                        [parentId]="selectedCompany.length ? selectedCompany[0].id : null"
-                        [disabled]="selectedCompany.length === 0"
-                        placeholder="-- Select Branch --"
-                        [selectedItems]="selectedBranch"
-                        (selectionChange)="onBranchSelect($event)"
-                      />
+                      @if (statusTransferType() === 3 && lockedTransferId()) {
+                        <input type="text" [value]="companyName" readonly />
+                      } @else {
+                        <app-dropdown
+                          type="company"
+                          placeholder="-- Select Company --"
+                          [selectedItems]="selectedCompany"
+                          (selectionChange)="onCompanySelect($event)"
+                        />
+                      }
                     </div>
                   }
 
-                  <div class="field-item">
-                    <label>DEPARTMENT *</label>
-                    @if (statusIsTransfer() && lockedTransferDeptId()) {
-                      <input type="text" [value]="departmentName" readonly />
-                    } @else {
-                      <app-dropdown
-                        type="department"
-                        [parentId]="statusIsTransfer() ? null : (selectedBranch.length ? selectedBranch[0].id : null)"
-                        [disabled]="!statusIsTransfer() && selectedBranch.length === 0"
-                        placeholder="-- Select Department --"
-                        [selectedItems]="selectedDepartment"
-                        (selectionChange)="onDepartmentSelect($event)"
-                      />
-                    }
-                  </div>
+                  @if (statusTransferType() === 2 || statusTransferType() === 3 || statusTransferType() === 4) {
+                    <div class="field-item">
+                      <label>BRANCH *</label>
+                      @if (statusTransferType() === 2 && lockedTransferId()) {
+                        <input type="text" [value]="branchName" readonly />
+                      } @else {
+                        <app-dropdown
+                          type="branch"
+                          [parentId]="selectedCompany.length ? selectedCompany[0].id : null"
+                          [disabled]="selectedCompany.length === 0"
+                          placeholder="-- Select Branch --"
+                          [selectedItems]="selectedBranch"
+                          (selectionChange)="onBranchSelect($event)"
+                        />
+                      }
+                    </div>
+                  }
 
-                  <div class="field-item">
-                    <label>EMPLOYEE *</label>
-                    <app-dropdown
-                      type="user"
-                      [parentId]="lockedTransferDeptId() ?? (selectedDepartment.length ? selectedDepartment[0].id : null)"
-                      [disabled]="!lockedTransferDeptId() && selectedDepartment.length === 0"
-                      placeholder="-- Select Employee --"
-                      [selectedItems]="selectedEmployee"
-                      (selectionChange)="onEmployeeSelect($event)"
-                    />
-                  </div>
+                  @if (statusTransferType() >= 1) {
+                    <div class="field-item">
+                      <label>DEPARTMENT *</label>
+                      @if (statusTransferType() === 1 && lockedTransferId()) {
+                        <input type="text" [value]="departmentName" readonly />
+                      } @else {
+                        <app-dropdown
+                          type="department"
+                          [parentId]="selectedBranch.length ? selectedBranch[0].id : null"
+                          [disabled]="selectedBranch.length === 0"
+                          placeholder="-- Select Department --"
+                          [selectedItems]="selectedDepartment"
+                          (selectionChange)="onDepartmentSelect($event)"
+                        />
+                      }
+                    </div>
+
+                    <div class="field-item">
+                      <label>EMPLOYEE *</label>
+                      <app-dropdown
+                        type="user"
+                        [parentId]="selectedDepartment.length ? selectedDepartment[0].id : null"
+                        [disabled]="selectedDepartment.length === 0"
+                        placeholder="-- Select Employee --"
+                        [selectedItems]="selectedEmployee"
+                        (selectionChange)="onEmployeeSelect($event)"
+                      />
+                    </div>
+                  }
 
                   @if (statusIsFollow()) {
                     <div class="field-item">
@@ -341,16 +353,18 @@ import { LeadService } from '../lead.service';
                     </div>
                   }
 
-                  <div class="field-item full-span">
-                    <label for="loss_reason">REMARK / NOTE</label>
-                    <textarea
-                      id="loss_reason"
-                      name="loss_reason"
-                      rows="3"
-                      placeholder="Enter remark or note..."
-                      [(ngModel)]="lossReason"
-                    ></textarea>
-                  </div>
+                  @if (statusIsRemark()) {
+                    <div class="field-item full-span">
+                      <label for="loss_reason">REMARK / NOTE</label>
+                      <textarea
+                        id="loss_reason"
+                        name="loss_reason"
+                        rows="3"
+                        placeholder="Enter remark or note..."
+                        [(ngModel)]="lossReason"
+                      ></textarea>
+                    </div>
+                  }
                 }
               </div>
             }
@@ -665,9 +679,10 @@ export class AddLeadComponent implements OnInit {
   selectedEnquiryItems: DropdownOption[] = [];
   readonly customFieldSections = signal<any[]>([]);
   readonly statusAssignmentOpen = signal(true);
-  readonly statusIsTransfer = signal(false);
+  readonly statusTransferType = signal<number>(0);
   readonly statusIsFollow = signal(false);
-  readonly lockedTransferDeptId = signal<number | null>(null);
+  readonly statusIsRemark = signal(false);
+  readonly lockedTransferId = signal<number | null>(null);
 
   selectedCountryCode: DropdownOption[] = [];
   selectedSource: DropdownOption[] = [];
@@ -709,9 +724,10 @@ export class AddLeadComponent implements OnInit {
 
   onStatusChange(statusName: string): void {
     if (!statusName) {
-      this.statusIsTransfer.set(false);
+      this.statusTransferType.set(0);
       this.statusIsFollow.set(false);
-      this.lockedTransferDeptId.set(null);
+      this.statusIsRemark.set(false);
+      this.lockedTransferId.set(null);
       return;
     }
     this.api
@@ -722,29 +738,50 @@ export class AddLeadComponent implements OnInit {
             (s) => String(s.statusName || s.status_name).toLowerCase() === statusName.toLowerCase()
           );
           if (!match) return;
-          const isTransfer = Boolean(match.isTransfer ?? match.is_transfer);
+          const transferType = Number(match.isTransfer ?? match.is_transfer) || 0;
           const isFollow = Boolean(match.isFollow ?? match.is_follow);
-          const transDeptId = Number(match.transDepartmentId ?? match.trans_department_id) || null;
-          const transDeptName = match.transDepartmentName ?? match.trans_department_name ?? '';
+          const isRemark = Boolean(match.isRemark ?? match.is_remark);
+          const transferId =
+            Number(
+              match.transferId ??
+                match.transfer_id ??
+                match.transDepartmentId ??
+                match.trans_department_id
+            ) || null;
+          const transferName =
+            match.transferName ??
+            match.transfer_name ??
+            match.transDepartmentName ??
+            match.trans_department_name ??
+            '';
 
-          this.statusIsTransfer.set(isTransfer);
+          this.statusTransferType.set(transferType);
           this.statusIsFollow.set(isFollow);
+          this.statusIsRemark.set(isRemark);
+          this.lockedTransferId.set(transferId);
 
-          if (isTransfer && transDeptId) {
-            this.lockedTransferDeptId.set(transDeptId);
-            this.departmentName = transDeptName;
-            this.selectedDepartment = [{ id: transDeptId, label: transDeptName }];
-          } else {
-            this.lockedTransferDeptId.set(null);
-            this.selectedDepartment = [];
-            this.departmentName = '';
-          }
+          if (!isFollow) this.followUpDate = '';
+          if (!isRemark) this.lossReason = '';
+
           this.selectedCompany = [];
           this.companyName = '';
           this.selectedBranch = [];
           this.branchName = '';
+          this.selectedDepartment = [];
+          this.departmentName = '';
           this.selectedEmployee = [];
           this.assignedToName = '';
+
+          if (transferType === 1 && transferId) {
+            this.departmentName = transferName;
+            this.selectedDepartment = [{ id: transferId, label: transferName }];
+          } else if (transferType === 2 && transferId) {
+            this.branchName = transferName;
+            this.selectedBranch = [{ id: transferId, label: transferName }];
+          } else if (transferType === 3 && transferId) {
+            this.companyName = transferName;
+            this.selectedCompany = [{ id: transferId, label: transferName }];
+          }
         },
       });
   }
@@ -832,6 +869,7 @@ export class AddLeadComponent implements OnInit {
   onEnquirySelectionChange(items: DropdownOption[]): void {
     this.selectedEnquiryItems = items;
     this.enquiryForName = items.map((i) => i.label).join(', ');
+    this.loadCustomFieldsForEnquiries(items);
   }
 
   loadCustomFieldsForEnquiries(items: DropdownOption[]): void {

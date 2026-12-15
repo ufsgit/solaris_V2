@@ -310,6 +310,7 @@ export class DropdownComponent implements OnInit, OnChanges {
   @Input() placeholder = '-- Select --';
   @Input() limit = 20;
   @Input() disabled = false;
+  @Input() defaultOptionLabel?: string;
   @Input() clearable = false;
   @Input() selectedItems: SingleDropdownOption[] = [];
 
@@ -333,6 +334,13 @@ export class DropdownComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['type'] && !changes['type'].firstChange) {
+      this.options.set([]);
+      this.page.set(1);
+      this.totalPages.set(1);
+      this.searchText = '';
+      this.open.set(false);
+    }
     if (changes['parentId'] && !changes['parentId'].firstChange) {
       this.options.set([]);
       this.page.set(1);
@@ -414,7 +422,11 @@ export class DropdownComponent implements OnInit, OnChanges {
       .subscribe({
         next: (res) => {
           const incoming = res?.data ?? [];
-          const nextOptions = append ? [...this.options(), ...incoming] : incoming;
+          const list =
+            !append && this.defaultOptionLabel && !this.searchText.trim()
+              ? [{ id: 0, label: this.defaultOptionLabel }, ...incoming]
+              : incoming;
+          const nextOptions = append ? [...this.options(), ...list] : list;
           this.options.set(nextOptions);
           this.totalPages.set(res?.pagination?.totalPages ?? 1);
           if (this.selectedItems.length > 0) {

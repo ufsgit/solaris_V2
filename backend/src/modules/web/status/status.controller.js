@@ -15,16 +15,6 @@ async function getStatuses(req, res) {
   }
 }
 
-async function getLookups(req, res) {
-  try {
-    const lookups = await statusService.getLookups();
-    return res.status(200).json({ success: true, data: lookups });
-  } catch (error) {
-    console.error('Error fetching status lookups:', error.message);
-    return res.status(500).json({ success: false, message: 'Failed to load status lookups.' });
-  }
-}
-
 async function getStatusById(req, res) {
   const statusId = Number(req.params.id);
   if (!Number.isInteger(statusId) || statusId <= 0) {
@@ -136,7 +126,6 @@ async function deleteStatus(req, res) {
 
 module.exports = {
   getStatuses,
-  getLookups,
   getStatusById,
   createStatus,
   updateStatus,

@@ -5,11 +5,14 @@ function mapStatusRow(row) {
     statusId: row.status_id,
     statusName: row.status_name || '',
     isFollow: Boolean(row.is_follow),
+    isRemark: Boolean(row.is_remark),
     color: row.color || '#007bff',
     sequence: Number(row.sequence) || 0,
-    isTransfer: Boolean(row.is_transfer),
-    transDepartmentId: row.trans_department_id ?? null,
-    transDepartmentName: row.trans_department_name || '',
+    isTransfer: Number(row.is_transfer) || 0,
+    transferId: row.transfer_id ?? null,
+    transferName: row.transfer_name || '',
+    transDepartmentId: row.transfer_id ?? null,
+    transDepartmentName: row.transfer_name || '',
     statusTypeId: row.status_type_id ?? null,
     statusTypeName: row.status_type_name || '',
     viewInId: row.view_in_id,
@@ -40,7 +43,7 @@ async function listStatuses(filters = {}) {
 
   if (filters.search && String(filters.search).trim()) {
     const term = `%${String(filters.search).trim()}%`;
-    conditions.push('(s.status_name LIKE ? OR s.view_in_name LIKE ? OR s.status_type_name LIKE ? OR s.trans_department_name LIKE ?)');
+    conditions.push('(s.status_name LIKE ? OR s.view_in_name LIKE ? OR s.status_type_name LIKE ? OR s.transfer_name LIKE ?)');
     params.push(term, term, term, term);
   }
 
@@ -49,11 +52,12 @@ async function listStatuses(filters = {}) {
       s.status_id,
       s.status_name,
       s.is_follow,
+      s.is_remark,
       s.color,
       s.sequence,
       s.is_transfer,
-      s.trans_department_id,
-      COALESCE(d.department_name, s.trans_department_name) AS trans_department_name,
+      s.transfer_id,
+      COALESCE(d.department_name, s.transfer_name) AS transfer_name,
       s.status_type_id,
       COALESCE(st.status_type_name, s.status_type_name) AS status_type_name,
       s.view_in_id,
@@ -61,7 +65,7 @@ async function listStatuses(filters = {}) {
       s.is_active,
       s.is_deleted
     FROM status s
-    LEFT JOIN departments d ON d.department_id = s.trans_department_id
+    LEFT JOIN departments d ON d.department_id = s.transfer_id AND s.is_transfer = 1
     LEFT JOIN status_types st ON st.status_type_id = s.status_type_id
     LEFT JOIN status_view_types svt ON svt.view_in_id = s.view_in_id
     WHERE ${conditions.join(' AND ')}
@@ -78,11 +82,12 @@ async function getStatusById(statusId) {
       s.status_id,
       s.status_name,
       s.is_follow,
+      s.is_remark,
       s.color,
       s.sequence,
       s.is_transfer,
-      s.trans_department_id,
-      COALESCE(d.department_name, s.trans_department_name) AS trans_department_name,
+      s.transfer_id,
+      COALESCE(d.department_name, s.transfer_name) AS transfer_name,
       s.status_type_id,
       COALESCE(st.status_type_name, s.status_type_name) AS status_type_name,
       s.view_in_id,
@@ -90,7 +95,7 @@ async function getStatusById(statusId) {
       s.is_active,
       s.is_deleted
     FROM status s
-    LEFT JOIN departments d ON d.department_id = s.trans_department_id
+    LEFT JOIN departments d ON d.department_id = s.transfer_id AND s.is_transfer = 1
     LEFT JOIN status_types st ON st.status_type_id = s.status_type_id
     LEFT JOIN status_view_types svt ON svt.view_in_id = s.view_in_id
     WHERE s.status_id = ? AND s.is_deleted = 0
@@ -99,20 +104,6 @@ async function getStatusById(statusId) {
   );
 
   return rows.length ? mapStatusRow(rows[0]) : null;
-}
-
-async function getLookups() {
-  const [[statusTypes], [viewTypes], [departments]] = await Promise.all([
-    pool.query('SELECT status_type_id AS id, status_type_name AS name FROM status_types ORDER BY status_type_id ASC'),
-    pool.query('SELECT view_in_id AS id, view_in_name AS name FROM status_view_types ORDER BY view_in_id ASC'),
-    pool.query('SELECT department_id AS id, department_name AS name FROM departments WHERE is_deleted = 0 AND is_active = 1 ORDER BY department_name ASC'),
-  ]);
-
-  return {
-    statusTypes,
-    viewTypes,
-    departments,
-  };
 }
 
 async function resolveStatusReferences(payload) {
@@ -198,26 +189,28 @@ async function createStatus(payload) {
     `INSERT INTO status (
       status_name,
       is_follow,
+      is_remark,
       color,
       sequence,
       is_transfer,
-      trans_department_id,
-      trans_department_name,
+      transfer_id,
+      transfer_name,
       status_type_id,
       status_type_name,
       view_in_id,
       view_in_name,
       is_active,
       is_deleted
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
     [
       statusName,
       isFollow,
+      payload.isRemark ? 1 : 0,
       color,
       sequence,
-      refs.isTransfer,
-      refs.transDepartmentId,
-      refs.transDepartmentName,
+      Number(payload.isTransfer) || 0,
+      payload.transferId ? Number(payload.transferId) : null,
+      payload.transferName ? String(payload.transferName).trim() : null,
       refs.statusTypeId,
       refs.statusTypeName,
       refs.viewInId,
@@ -250,11 +243,12 @@ async function updateStatus(statusId, payload) {
     `UPDATE status SET
       status_name = ?,
       is_follow = ?,
+      is_remark = ?,
       color = ?,
       sequence = ?,
       is_transfer = ?,
-      trans_department_id = ?,
-      trans_department_name = ?,
+      transfer_id = ?,
+      transfer_name = ?,
       status_type_id = ?,
       status_type_name = ?,
       view_in_id = ?,
@@ -264,11 +258,12 @@ async function updateStatus(statusId, payload) {
     [
       statusName,
       isFollow,
+      payload.isRemark ? 1 : 0,
       color,
       sequence,
-      refs.isTransfer,
-      refs.transDepartmentId,
-      refs.transDepartmentName,
+      Number(payload.isTransfer) || 0,
+      payload.transferId ? Number(payload.transferId) : null,
+      payload.transferName ? String(payload.transferName).trim() : null,
       refs.statusTypeId,
       refs.statusTypeName,
       refs.viewInId,
@@ -304,7 +299,6 @@ async function deleteStatus(statusId) {
 module.exports = {
   listStatuses,
   getStatusById,
-  getLookups,
   createStatus,
   updateStatus,
   toggleStatusActive,

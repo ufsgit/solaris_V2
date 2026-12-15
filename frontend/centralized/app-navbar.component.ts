@@ -74,7 +74,7 @@ export interface AppNavItem {
                     class="nav-dropdown-menu"
                     [class.open]="openDropdownId === item.id"
                     role="menu"
-                    [attr.aria-hidden]="openDropdownId !== item.id"
+                    [inert]="openDropdownId !== item.id"
                   >
                     <div class="nav-dropdown-header">{{ item.label }}</div>
                     <div class="nav-dropdown-list">
