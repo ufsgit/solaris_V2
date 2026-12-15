@@ -264,7 +264,12 @@ async function editLead(req, res) {
       });
     }
 
-    const data = await updateLead(leadId, payload);
+    const data = await updateLead(leadId, {
+      ...payload,
+      createdByUserId: payload.createdByUserId || req.user?.userId || req.user?.id,
+      createdByUserName:
+        payload.createdByUserName || req.user?.userName || req.user?.username || '',
+    });
     if (!data) {
       return res.status(404).json({
         success: false,

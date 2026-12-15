@@ -15,6 +15,7 @@ const sharedFollowupRoutes = require('./modules/shared/followup/followup.routes'
 
 // Web routes
 const webAuthRoutes = require('./modules/web/auth/auth.routes');
+const authMiddleware = require('./middleware/auth.middleware');
 const webDashboardRoutes = require('./modules/web/dashboard/dashboard.routes');
 const webUsersRoutes = require('./modules/web/users/users.routes');
 const webLeadsRoutes = require('./modules/web/leads/leads.routes');
@@ -166,6 +167,7 @@ app.use('/api/shared/lead-import', sharedLeadImportRoutes);
 app.use('/api/shared/followup', sharedFollowupRoutes);
 
 // Web routes
+app.use('/api', authMiddleware);
 app.use('/api/web/auth', webAuthRoutes);
 app.use('/api/web/dashboard', webDashboardRoutes);
 app.use('/api/web/leads', webLeadsRoutes);

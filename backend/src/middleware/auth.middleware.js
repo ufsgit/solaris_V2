@@ -1,84 +1,74 @@
-const { verifyToken } = require('../modules/shared/auth/auth.service');
+const jwt = require('jsonwebtoken');
 
-const ADMIN_ROLES = new Set(['superadmin', 'admin']);
+const PUBLIC_API_PREFIXES = [
+  '/web/auth',
+  '/mobile/auth',
+  '/shared/app-config',
+  '/health',
+];
 
-function isAdminRole(role) {
-  return ADMIN_ROLES.has(String(role || '').toLowerCase());
-}
+function authMiddleware(req, res, next) {
+  if (req.method === 'OPTIONS') {
+    return next();
+  }
 
-/**
- * Verifies Bearer JWT token and attaches tenant-scoped user identity to req.user.
- */
-function requireAuth(req, res, next) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  const reqPath = req.path || '';
+  if (PUBLIC_API_PREFIXES.some((prefix) => reqPath.startsWith(prefix))) {
+    return next();
+  }
 
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication required.',
+    });
+  }
+
+  const token = authHeader.slice(7).trim();
   if (!token) {
     return res.status(401).json({
       success: false,
-      message: 'Authentication token is required.',
+      message: 'Authentication required.',
     });
   }
 
   try {
-    const decoded = verifyToken(token);
-    const userId = Number(decoded?.userId ?? decoded?.sub);
-    const companyId = Number(decoded?.companyId);
-
-    if (!userId || !companyId) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid authentication token payload.',
-      });
-    }
-
-    req.user = {
-      userId,
-      username: decoded.username || '',
-      companyId,
-      companyCode: decoded.companyCode || '',
-      role: String(decoded.role || 'agent').toLowerCase(),
-      userTypeId: decoded.userTypeId ? Number(decoded.userTypeId) : null,
-    };
-
+    const secret = process.env.JWT_SECRET || 'solaris-secret-key';
+    const decoded = jwt.verify(token, secret);
+    req.user = decoded;
     return next();
-  } catch (err) {
+  } catch (error) {
     return res.status(401).json({
       success: false,
-      message: err.name === 'TokenExpiredError' ? 'Session expired. Please log in again.' : 'Invalid authentication token.',
+      message: 'Invalid or expired token.',
     });
   }
 }
 
-/**
- * Allows only requests whose normalized role is in allowedRoles.
- */
-function requireRole(...allowedRoles) {
-  const normalized = new Set(allowedRoles.map((r) => String(r).toLowerCase()));
-  return (req, res, next) => {
-    if (!req.user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required.',
-      });
-    }
-    if (!normalized.has(req.user.role)) {
-      return res.status(403).json({
-        success: false,
-        message: 'You do not have permission to access this resource.',
-      });
-    }
+function requireAdmin(req, res, next) {
+  const role = String(req.user?.role || '').toLowerCase();
+  const userTypeId = Number(req.user?.userTypeId);
+  if (role === 'admin' || userTypeId === 1) {
     return next();
-  };
+  }
+  return res.status(403).json({
+    success: false,
+    message: 'Admin access required.',
+  });
 }
 
-const requireAdmin = requireRole('superadmin', 'admin');
-const requireInboxAccess = requireRole('superadmin', 'admin', 'agent', 'staff');
+function requireInboxAccess(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      message: 'Authentication required.',
+    });
+  }
+  return next();
+}
 
-module.exports = {
-  requireAuth,
-  requireRole,
-  requireAdmin,
-  requireInboxAccess,
-  isAdminRole,
-};
+module.exports = authMiddleware;
+module.exports.requireAuth = authMiddleware;
+module.exports.requireAdmin = requireAdmin;
+module.exports.requireInboxAccess = requireInboxAccess;
