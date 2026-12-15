@@ -11,8 +11,9 @@ import { LeadDocumentsTabComponent } from './tabs/lead-documents-tab/lead-docume
 import { LeadProfileTabComponent } from './tabs/lead-profile-tab/lead-profile-tab.component';
 import { LeadTasksTabComponent } from './tabs/lead-tasks-tab/lead-tasks-tab.component';
 import { LeadTimelineTabComponent } from './tabs/lead-timeline-tab/lead-timeline-tab.component';
+import { LeadChatTabComponent } from './tabs/lead-chat-tab/lead-chat-tab.component';
 
-export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
+export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks' | 'chat';
 
 @Component({
   selector: 'app-lead-detail',
@@ -25,6 +26,7 @@ export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
     LeadTimelineTabComponent,
     LeadDocumentsTabComponent,
     LeadTasksTabComponent,
+    LeadChatTabComponent,
   ],
   template: `
     <app-navbar activeId="leads" />
@@ -126,6 +128,18 @@ export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
                 <span class="tab-count">1</span>
               }
             </button>
+
+            <button
+              type="button"
+              class="tab-item"
+              [class.active]="activeTab() === 'chat'"
+              (click)="activeTab.set('chat')"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <span>Chat</span>
+            </button>
           </nav>
         </header>
 
@@ -142,6 +156,12 @@ export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
             }
             @case ('tasks') {
               <app-lead-tasks-tab [lead]="current"></app-lead-tasks-tab>
+            }
+            @case ('chat') {
+              <app-lead-chat-tab
+                [leadId]="current.id"
+                [initialConversationId]="initialConversationId()"
+              ></app-lead-chat-tab>
             }
           }
         </main>
@@ -287,7 +307,7 @@ export type LeadDetailTab = 'profile' | 'timeline' | 'documents' | 'tasks';
       }
       .tabs-bar {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         border-top: 1px solid #f1f5f9;
         padding: 0 1.75rem;
       }
@@ -403,6 +423,7 @@ export class LeadDetailComponent implements OnInit {
   private readonly alertService = inject(AlertService);
 
   readonly activeTab = signal<LeadDetailTab>('profile');
+  readonly initialConversationId = signal<number | null>(null);
   readonly lead = signal<Lead | undefined>(undefined);
   readonly confirmDeleteOpen = signal(false);
   readonly deleting = signal(false);
@@ -412,6 +433,15 @@ export class LeadDetailComponent implements OnInit {
     if (!Number.isInteger(id) || id <= 0) {
       void this.router.navigate(['/leads']);
       return;
+    }
+
+    const tabParam = this.route.snapshot.queryParamMap.get('tab');
+    if (tabParam === 'chat' || tabParam === 'profile' || tabParam === 'timeline' || tabParam === 'documents' || tabParam === 'tasks') {
+      this.activeTab.set(tabParam);
+    }
+    const convParam = Number(this.route.snapshot.queryParamMap.get('conversationId'));
+    if (Number.isInteger(convParam) && convParam > 0) {
+      this.initialConversationId.set(convParam);
     }
 
     this.leadService.fetchLeadById(id).subscribe({

@@ -81,6 +81,7 @@
             <tr>
               <th>Account Name</th>
               <th>Platform</th>
+              <th>Campaign</th>
               <th>Phone / Lookup ID</th>
               <th>Verify Token</th>
               <th>Status</th>
@@ -98,6 +99,9 @@
                 </td>
                 <td>
                   <span class="cb-channel-pill" [class]="'ch-' + acc.platform">{{ acc.platform }}</span>
+                </td>
+                <td>
+                  {{ acc.campaignName || '—' }}
                 </td>
                 <td>
                   <code>{{ acc.platform === 'whatsapp' ? (acc.phoneId || '—') : (acc.accountId || '—') }}</code>
@@ -152,14 +156,14 @@
   <!-- Create / Edit Account Modal -->
   @if (formOpen()) {
     <div class="cb-modal-backdrop" (click)="closeModal()">
-      <div class="cb-modal" (click)="$event.stopPropagation()">
+      <div class="cb-modal cb-modal-full" (click)="$event.stopPropagation()">
         <div class="cb-modal-head">
           <h3>{{ editingId() ? 'Edit Channel Account' : 'Connect Channel Account' }}</h3>
           <button type="button" class="cb-icon-close" (click)="closeModal()">&times;</button>
         </div>
 
         <form class="cb-form" (ngSubmit)="saveAccount()">
-          <div class="cb-form-grid">
+          <div class="cb-form-grid-3">
             <label class="cb-field">
               <span>Platform *</span>
               <app-chatbot-select
@@ -179,6 +183,21 @@
                 placeholder="e.g. Solaris Main WhatsApp"
                 required
               />
+            </label>
+
+            <label class="cb-field">
+              <span>Campaign *</span>
+              <app-chatbot-select
+                size="md"
+                [options]="campaignOptions()"
+                [value]="formCampaignId"
+                placeholder="Select a campaign..."
+                [disabled]="campaignOptions().length === 0"
+                (valueChange)="formCampaignId = $event"
+              />
+              @if (campaigns().length === 0) {
+                <small class="cb-hint">No active campaigns found. Create an active campaign in Campaigns first.</small>
+              }
             </label>
           </div>
 
@@ -216,32 +235,34 @@
             </label>
           }
 
-          <label class="cb-field">
-            <span>Access Token {{ editingId() ? '(leave blank to keep existing)' : '*' }}</span>
-            <input
-              type="password"
-              name="token"
-              [(ngModel)]="formToken"
-              placeholder="Paste permanent Meta access token"
-              autocomplete="off"
-            />
-            <small class="cb-hint">Encrypted at rest in MySQL via AES-256-GCM.</small>
-          </label>
-
-          <label class="cb-field">
-            <span>Webhook Verify Token</span>
-            <div class="cb-inline-input">
+          <div class="cb-form-grid">
+            <label class="cb-field">
+              <span>Access Token {{ editingId() ? '(leave blank to keep existing)' : '*' }}</span>
               <input
-                type="text"
-                name="verifyToken"
-                [(ngModel)]="formVerifyToken"
-                placeholder="Verify token matching Meta App webhook"
+                type="password"
+                name="token"
+                [(ngModel)]="formToken"
+                placeholder="Paste permanent Meta access token"
+                autocomplete="off"
               />
-              <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="regenerateVerifyToken()">
-                Generate
-              </button>
-            </div>
-          </label>
+              <small class="cb-hint">Encrypted at rest in MySQL via AES-256-GCM.</small>
+            </label>
+
+            <label class="cb-field">
+              <span>Webhook Verify Token</span>
+              <div class="cb-inline-input">
+                <input
+                  type="text"
+                  name="verifyToken"
+                  [(ngModel)]="formVerifyToken"
+                  placeholder="Verify token matching Meta App webhook"
+                />
+                <button type="button" class="cb-btn cb-btn-sm cb-btn-ghost" (click)="regenerateVerifyToken()">
+                  Generate
+                </button>
+              </div>
+            </label>
+          </div>
 
           <div class="cb-form-grid">
             <label class="cb-field">

@@ -82,6 +82,24 @@ function parseInboundWebhook(payload) {
 }
 
 /**
+ * Fetches a Facebook Messenger user's display name via Graph API.
+ */
+async function fetchSenderName(socialAccount, senderPsid) {
+  if (!socialAccount?.token || !senderPsid) return null;
+  try {
+    const url = `https://graph.facebook.com/${getGraphVersion()}/${encodeURIComponent(senderPsid)}`;
+    const resp = await axios.get(url, {
+      params: { fields: 'name', access_token: socialAccount.token },
+      timeout: 4000,
+    });
+    const name = typeof resp.data?.name === 'string' ? resp.data.name.trim() : '';
+    return name || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Builds Facebook Messenger Button Template payload (up to 3 clickable postback buttons).
  */
 function buildButtonTemplateMessage(text, buttons = []) {
@@ -167,4 +185,5 @@ async function sendMessage(socialAccount, recipientPsid, payload = {}) {
 module.exports = {
   parseInboundWebhook,
   sendMessage,
+  fetchSenderName,
 };

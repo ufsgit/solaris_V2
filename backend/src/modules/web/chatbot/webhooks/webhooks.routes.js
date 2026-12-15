@@ -6,6 +6,9 @@ const router = express.Router();
 
 router.use(webhookLimiter);
 
+router.get('/meta', controller.verifyMeta);
+router.post('/meta', controller.receiveMeta);
+
 router.get('/whatsapp', controller.verifyWhatsApp);
 router.post('/whatsapp', controller.receiveWhatsApp);
 

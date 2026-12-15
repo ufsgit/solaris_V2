@@ -87,6 +87,11 @@ function emitConversationUpdated(companyId, payload) {
   ioInstance.to(getCompanyRoom(companyId)).emit('conversation:updated', payload);
 }
 
+function emitLeadCreated(companyId, payload) {
+  if (!ioInstance || !companyId) return;
+  ioInstance.to(getCompanyRoom(companyId)).emit('lead:created', payload);
+}
+
 async function closeSocket() {
   if (!ioInstance) return;
   await new Promise((resolve) => {
@@ -101,5 +106,6 @@ module.exports = {
   getCompanyRoom,
   emitNewMessage,
   emitConversationUpdated,
+  emitLeadCreated,
   closeSocket,
 };

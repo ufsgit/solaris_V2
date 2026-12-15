@@ -63,8 +63,11 @@ function generateWidgetToken() {
  * Returns true if META_APP_SECRET is not configured (dev convenience) or signature matches.
  */
 function verifyMetaSignature(rawBody, signatureHeader) {
-  const appSecret = process.env.META_APP_SECRET;
-  if (!appSecret) {
+  const secrets = [process.env.META_APP_SECRET, process.env.WLINK_APP_SECRET]
+    .map((s) => (typeof s === 'string' ? s.trim() : ''))
+    .filter(Boolean);
+
+  if (secrets.length === 0) {
     return true;
   }
   if (!rawBody || !signatureHeader || !signatureHeader.startsWith('sha256=')) {
@@ -72,18 +75,19 @@ function verifyMetaSignature(rawBody, signatureHeader) {
   }
 
   const providedSig = signatureHeader.slice('sha256='.length);
-  const expectedSig = crypto
-    .createHmac('sha256', appSecret)
-    .update(rawBody)
-    .digest('hex');
-
   const providedBuf = Buffer.from(providedSig, 'hex');
-  const expectedBuf = Buffer.from(expectedSig, 'hex');
 
-  if (providedBuf.length !== expectedBuf.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+  return secrets.some((appSecret) => {
+    const expectedSig = crypto
+      .createHmac('sha256', appSecret)
+      .update(rawBody)
+      .digest('hex');
+    const expectedBuf = Buffer.from(expectedSig, 'hex');
+    return (
+      providedBuf.length === expectedBuf.length &&
+      crypto.timingSafeEqual(providedBuf, expectedBuf)
+    );
+  });
 }
 
 module.exports = {

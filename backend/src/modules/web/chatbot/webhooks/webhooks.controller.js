@@ -48,6 +48,69 @@ function createVerifyHandler(platform) {
   };
 }
 
+async function processWebhookForPlatform(platform, body) {
+  const adapter = getAdapter(platform);
+  if (!adapter) return;
+
+  try {
+    const parsed = adapter.parseInboundWebhook(body || {});
+
+    // Handle WhatsApp delivery/read status updates
+    if (Array.isArray(parsed.statuses)) {
+      for (const st of parsed.statuses) {
+        const allowedStatuses = new Set(['sent', 'delivered', 'read', 'failed']);
+        if (st.waMessageId && allowedStatuses.has(st.status)) {
+          await pool.query(
+            'UPDATE messages SET status = ? WHERE wa_message_id = ?',
+            [st.status, st.waMessageId]
+          );
+        }
+      }
+    }
+
+    // Handle inbound customer messages
+    if (Array.isArray(parsed.messages)) {
+      for (const msg of parsed.messages) {
+        const socialAccount = await resolveWebhookAccount(platform, msg.lookupId);
+        if (!socialAccount) {
+          console.warn(
+            `No active ${platform} social_account matched lookupId=${msg.lookupId}`
+          );
+          continue;
+        }
+
+        await processIncomingMessage({
+          companyId: socialAccount.company_id || 1,
+          channel: platform,
+          socialAccount,
+          senderId: msg.senderId,
+          senderName: msg.senderName,
+          messageText: msg.messageText,
+          mediaUrl: msg.mediaUrl,
+          messageType: msg.messageType,
+          waMessageId: msg.waMessageId,
+          metadata: msg.metadata,
+        });
+      }
+    }
+  } catch (err) {
+    console.error(`Error processing ${platform} webhook:`, err);
+  }
+}
+
+function mapMetaObjectToPlatform(objectType) {
+  switch (String(objectType || '').toLowerCase()) {
+    case 'whatsapp_business_account':
+      return 'whatsapp';
+    case 'page':
+      return 'facebook';
+    case 'instagram':
+      return 'instagram';
+    default:
+      return null;
+  }
+}
+
 /**
  * POST /api/webhooks/:platform — Meta inbound messages & delivery statuses.
  */
@@ -63,58 +126,34 @@ function createReceiveHandler(platform) {
 
     // Acknowledge immediately so Meta does not retry due to timeout
     res.status(200).send('EVENT_RECEIVED');
-
-    const adapter = getAdapter(platform);
-    if (!adapter) return;
-
-    try {
-      const parsed = adapter.parseInboundWebhook(req.body || {});
-
-      // Handle WhatsApp delivery/read status updates
-      if (Array.isArray(parsed.statuses)) {
-        for (const st of parsed.statuses) {
-          const allowedStatuses = new Set(['sent', 'delivered', 'read', 'failed']);
-          if (st.waMessageId && allowedStatuses.has(st.status)) {
-            await pool.query(
-              'UPDATE messages SET status = ? WHERE wa_message_id = ?',
-              [st.status, st.waMessageId]
-            );
-          }
-        }
-      }
-
-      // Handle inbound customer messages
-      if (Array.isArray(parsed.messages)) {
-        for (const msg of parsed.messages) {
-          const socialAccount = await resolveWebhookAccount(platform, msg.lookupId);
-          if (!socialAccount) {
-            console.warn(
-              `No active ${platform} social_account matched lookupId=${msg.lookupId}`
-            );
-            continue;
-          }
-
-          await processIncomingMessage({
-            companyId: socialAccount.company_id || 1,
-            channel: platform,
-            socialAccount,
-            senderId: msg.senderId,
-            senderName: msg.senderName,
-            messageText: msg.messageText,
-            mediaUrl: msg.mediaUrl,
-            messageType: msg.messageType,
-            waMessageId: msg.waMessageId,
-            metadata: msg.metadata,
-          });
-        }
-      }
-    } catch (err) {
-      console.error(`Error processing ${platform} webhook:`, err);
-    }
+    await processWebhookForPlatform(platform, req.body || {});
   };
 }
 
+/**
+ * POST /api/webhooks/meta — Unified Meta webhook endpoint dispatching by body.object.
+ */
+async function receiveMeta(req, res) {
+  const sigHeader = req.headers['x-hub-signature-256'];
+  if (!verifyMetaSignature(req.rawBody, sigHeader)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Invalid webhook signature.',
+    });
+  }
+
+  res.status(200).send('EVENT_RECEIVED');
+  const platform = mapMetaObjectToPlatform(req.body?.object);
+  if (!platform) {
+    console.warn(`Unhandled Meta webhook object=${req.body?.object}`);
+    return;
+  }
+  await processWebhookForPlatform(platform, req.body || {});
+}
+
 module.exports = {
+  verifyMeta: createVerifyHandler('meta'),
+  receiveMeta,
   verifyWhatsApp: createVerifyHandler('whatsapp'),
   receiveWhatsApp: createReceiveHandler('whatsapp'),
   verifyFacebook: createVerifyHandler('facebook'),

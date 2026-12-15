@@ -1,9 +1,10 @@
 const { pool } = require('../../../../../db');
-const { parseJsonField, withTransaction } = require('../../../../utils/sp.util');
-const { emitNewMessage, emitConversationUpdated } = require('../../../../config/socket');
+const { callSp, parseJsonField, withTransaction } = require('../../../../utils/sp.util');
+const { emitNewMessage, emitConversationUpdated, emitLeadCreated } = require('../../../../config/socket');
 const { saveOutboundMessage } = require('../inbox/inbox.service');
 const { sendChannelMessage } = require('../webhooks/adapters/channel.dispatcher');
 const whatsappAdapter = require('../webhooks/adapters/whatsapp.adapter');
+const facebookAdapter = require('../webhooks/adapters/facebook.adapter');
 const instagramAdapter = require('../webhooks/adapters/instagram.adapter');
 const {
   DEFAULT_FALLBACK_TEXT,
@@ -13,148 +14,34 @@ const {
   runFlowStep,
 } = require('./flow.runner');
 
-async function findOrCreateLead(companyId, phone, defaultName, optInSource) {
-  const safePhone = String(phone || '').slice(0, 20);
-  const [existing] = await pool.query(
-    'SELECT * FROM leads WHERE company_id = ? AND phone = ? AND is_deleted = 0 LIMIT 1',
-    [companyId, safePhone]
-  );
-  if (existing.length > 0) return existing[0];
-
-  const [[companyRow]] = await pool.query(
-    'SELECT company_name FROM companies WHERE company_id = ? LIMIT 1',
-    [companyId]
-  );
-  const [[userRow]] = await pool.query(
-    `SELECT user_id, user_name FROM users
-     WHERE is_deleted = 0
-     ORDER BY (company_id = ?) DESC, user_id ASC
-     LIMIT 1`,
-    [companyId]
-  );
-
-  const [insertRes] = await pool.query(
-    `INSERT INTO leads (
-       lead_name, phone, company_id, company_name,
-       status_id, status_name, color,
-       created_by_user_id, created_by_user_name, is_deleted
-     ) VALUES (?, ?, ?, ?, 4, 'none', '#007bff', ?, ?, 0)`,
-    [
-      defaultName,
-      safePhone,
-      companyId,
-      companyRow?.company_name || null,
-      userRow?.user_id || 1,
-      userRow?.user_name || 'Admin',
-    ]
-  );
-
-  const [created] = await pool.query('SELECT * FROM leads WHERE lead_id = ? LIMIT 1', [
-    insertRes.insertId,
-  ]);
-  return created[0] || null;
-}
-
-async function findOrReopenConversation({
-  leadId,
+async function syncInboundWithSp({
+  companyId,
   channel,
   socialAccountId,
   widgetId,
-}) {
-  const [active] = await pool.query(
-    `SELECT * FROM conversations
-     WHERE lead_id = ? AND channel = ? AND status IN ('open', 'pending')
-     ORDER BY last_message_at DESC
-     LIMIT 1`,
-    [leadId, channel]
-  );
-  if (active.length > 0) return active[0];
-
-  const [resolved] = await pool.query(
-    `SELECT conversation_id FROM conversations
-     WHERE lead_id = ? AND channel = ? AND status = 'resolved'
-     ORDER BY last_message_at DESC
-     LIMIT 1`,
-    [leadId, channel]
-  );
-
-  let conversationId;
-  if (resolved.length > 0) {
-    conversationId = resolved[0].conversation_id;
-    await pool.query(
-      `UPDATE conversations
-       SET status = 'open',
-           social_account_id = IFNULL(?, social_account_id),
-           widget_id = IFNULL(?, widget_id)
-       WHERE conversation_id = ?`,
-      [socialAccountId, widgetId, conversationId]
-    );
-  } else {
-    const [insertRes] = await pool.query(
-      `INSERT INTO conversations (lead_id, channel, status, social_account_id, widget_id)
-       VALUES (?, ?, 'open', ?, ?)`,
-      [leadId, channel, socialAccountId, widgetId]
-    );
-    conversationId = insertRes.insertId;
-  }
-
-  const [rows] = await pool.query('SELECT * FROM conversations WHERE conversation_id = ? LIMIT 1', [
-    conversationId,
-  ]);
-  return rows[0] || null;
-}
-
-async function saveInboundMessage({
-  conversationId,
+  phone,
+  leadName,
   content,
   mediaUrl,
   messageType,
   waMessageId,
   metadata,
 }) {
-  const trimmedWaId =
-    typeof waMessageId === 'string' && waMessageId.trim() ? waMessageId.trim() : null;
-
-  if (trimmedWaId) {
-    const [dups] = await pool.query(
-      'SELECT message_id FROM messages WHERE wa_message_id = ? LIMIT 1',
-      [trimmedWaId]
-    );
-    if (dups.length > 0) {
-      return { is_duplicate: 1, message_id: dups[0].message_id };
-    }
-  }
-
-  return withTransaction(async (conn) => {
-    const msgType = messageType || 'text';
-    const [insertRes] = await conn.query(
-      `INSERT INTO messages (
-         conversation_id, direction, sender_type, sent_by,
-         content, media_url, message_type, status, wa_message_id, metadata
-       ) VALUES (?, 'inbound', 'customer', NULL, ?, ?, ?, 'delivered', ?, ?)`,
-      [
-        conversationId,
-        content,
-        mediaUrl,
-        msgType,
-        trimmedWaId,
-        metadata ? JSON.stringify(metadata) : null,
-      ]
-    );
-
-    const preview = String(content || `[${msgType}]`).slice(0, 255);
-    await conn.query(
-      `UPDATE conversations
-       SET last_message_at = CURRENT_TIMESTAMP,
-           last_inbound_at = CURRENT_TIMESTAMP,
-           last_message_preview = ?,
-           unread_count = unread_count + 1
-       WHERE conversation_id = ?`,
-      [preview, conversationId]
-    );
-
-    return { is_duplicate: 0, message_id: insertRes.insertId };
-  });
+  const safePhone = String(phone || '').slice(0, 20);
+  const { firstRow } = await callSp('sp_lead_chatbot_inbound_sync', [
+    companyId,
+    channel,
+    socialAccountId || null,
+    widgetId || null,
+    safePhone,
+    leadName || safePhone,
+    content || '',
+    mediaUrl || null,
+    messageType || 'text',
+    waMessageId || null,
+    metadata ? JSON.stringify(metadata) : null,
+  ]);
+  return firstRow || null;
 }
 
 async function getLatestSession(companyId, leadId, channel, conversationId) {
@@ -275,34 +162,22 @@ async function processIncomingMessage({
   if (channel === 'instagram' && !resolvedText && !mediaUrl && socialAccount && waMessageId) {
     resolvedText = await instagramAdapter.fetchMissingText(socialAccount, waMessageId);
   }
-
-  // Step 2a: Normalize phone / sender ID and find or create lead
-  const normalizedPhone = normalizeContactPhone(senderId, channel);
-  const defaultName = senderName || buildDefaultContactName(channel, normalizedPhone);
-  const optInSource = ['whatsapp', 'facebook', 'instagram', 'website'].includes(channel)
-    ? channel
-    : 'manual';
-
-  const lead = await findOrCreateLead(companyId, normalizedPhone, defaultName, optInSource);
-  if (!lead) {
-    throw new Error('Failed to find or create lead.');
+  let resolvedSenderName = senderName;
+  if (channel === 'facebook' && !resolvedSenderName && socialAccount && senderId) {
+    resolvedSenderName = await facebookAdapter.fetchSenderName(socialAccount, senderId);
   }
 
-  // Step 2b: Find open conversation, else reopen latest resolved, else create new
-  const conversation = await findOrReopenConversation({
-    leadId: lead.lead_id,
+  // Step 2 & 3: Sync inbound chat via SP (find/create lead + conversation + message)
+  const normalizedPhone = normalizeContactPhone(senderId, channel);
+  const defaultName = resolvedSenderName || buildDefaultContactName(channel, normalizedPhone);
+
+  const syncRow = await syncInboundWithSp({
+    companyId,
     channel,
     socialAccountId: socialAccount?.social_account_id || null,
     widgetId: widget?.widget_id || null,
-  });
-
-  if (!conversation) {
-    throw new Error('Failed to resolve conversation.');
-  }
-
-  // Step 3: Save inbound message (with duplicate wa_message_id check) & emit Socket.IO event
-  const inboundSave = await saveInboundMessage({
-    conversationId: conversation.conversation_id,
+    phone: normalizedPhone,
+    leadName: defaultName,
     content: resolvedText,
     mediaUrl,
     messageType: messageType || 'text',
@@ -310,25 +185,57 @@ async function processIncomingMessage({
     metadata,
   });
 
-  if (inboundSave?.is_duplicate === 1) {
+  if (!syncRow || !syncRow.lead_id || !syncRow.conversation_id) {
+    throw new Error('Failed to sync inbound chatbot lead and conversation.');
+  }
+
+  if (Number(syncRow.is_duplicate) === 1) {
     return {
       duplicate: true,
       handledBy: 'duplicate',
-      conversationId: conversation.conversation_id,
+      conversationId: syncRow.conversation_id,
       reply: null,
       buttons: [],
     };
   }
 
+  const [[leadRows], [convRows]] = await Promise.all([
+    pool.query('SELECT * FROM leads WHERE lead_id = ? LIMIT 1', [syncRow.lead_id]),
+    pool.query('SELECT * FROM conversations WHERE conversation_id = ? LIMIT 1', [
+      syncRow.conversation_id,
+    ]),
+  ]);
+
+  const lead = leadRows[0] || null;
+  const conversation = convRows[0] || null;
+  if (!lead || !conversation) {
+    throw new Error('Failed to load synced lead or conversation.');
+  }
+
+  const isNewLead = Number(syncRow.is_new_lead) === 1;
+  if (isNewLead) {
+    emitLeadCreated(companyId, {
+      leadId: lead.lead_id,
+      leadName: lead.lead_name,
+      phone: lead.phone,
+      channel,
+      conversationId: conversation.conversation_id,
+      assignedTo: lead.assigned_to ?? null,
+      createdAt: lead.created_at,
+    });
+  }
+
   emitNewMessage(companyId, {
     conversationId: conversation.conversation_id,
-    messageId: inboundSave?.message_id || null,
+    messageId: syncRow.message_id || null,
     direction: 'inbound',
     senderType: 'customer',
     content: resolvedText,
     mediaUrl,
     messageType: messageType || 'text',
     channel,
+    leadId: lead.lead_id,
+    isNewLead,
     contactId: lead.lead_id,
     contactName: lead.lead_name,
     sentAt: new Date().toISOString(),
@@ -336,8 +243,10 @@ async function processIncomingMessage({
 
   emitConversationUpdated(companyId, {
     conversationId: conversation.conversation_id,
+    leadId: lead.lead_id,
     status: conversation.status,
     assignedTo: conversation.assigned_to,
+    unreadCount: conversation.unread_count,
     channel,
     lastMessagePreview: resolvedText.slice(0, 255),
     lastMessageAt: new Date().toISOString(),

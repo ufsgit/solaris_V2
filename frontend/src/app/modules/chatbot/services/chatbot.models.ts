@@ -104,6 +104,8 @@ export interface ChatbotAnalytics {
 export interface SocialAccount {
   socialAccountId: number;
   companyId: number;
+  campaignId?: number | null;
+  campaignName?: string | null;
   platform: SocialPlatform;
   accountName: string;
   phoneNumber?: string | null;
@@ -118,6 +120,7 @@ export interface SocialAccount {
 }
 
 export interface SocialAccountPayload {
+  campaignId: number;
   platform: SocialPlatform;
   accountName: string;
   phoneNumber?: string;
@@ -244,6 +247,8 @@ export interface SocketMessageEvent {
   status?: 'sent' | 'delivered' | 'read' | 'failed';
   metadata?: ChatMessage['metadata'];
   channel: ChatChannel;
+  leadId?: number;
+  isNewLead?: boolean;
   contactId?: number;
   contactName?: string;
   sentAt: string;
@@ -251,6 +256,7 @@ export interface SocketMessageEvent {
 
 export interface SocketConversationEvent {
   conversationId: number;
+  leadId?: number;
   status?: ConversationStatus;
   assignedTo?: number | null;
   assignedToName?: string | null;
@@ -259,4 +265,14 @@ export interface SocketConversationEvent {
   lastMessagePreview?: string;
   lastMessageAt?: string;
   transferredToHuman?: boolean;
+}
+
+export interface SocketLeadCreatedEvent {
+  leadId: number;
+  leadName: string;
+  phone: string;
+  channel: ChatChannel;
+  conversationId: number;
+  assignedTo?: number | null;
+  createdAt?: string;
 }

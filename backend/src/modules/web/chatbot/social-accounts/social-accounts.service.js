@@ -5,6 +5,7 @@ function mapAccountRow(row) {
   return {
     socialAccountId: row.social_account_id,
     campaignId: row.campaign_id ?? null,
+    campaignName: row.campaign_name || null,
     platform: row.platform,
     accountName: row.account_name,
     phoneNumber: row.phone_number,
@@ -20,22 +21,23 @@ function mapAccountRow(row) {
 }
 
 async function listSocialAccounts(_companyId, platform = null) {
-  const conditions = ['is_deleted = 0'];
+  const conditions = ['sa.is_deleted = 0'];
   const params = [];
 
   if (platform) {
-    conditions.push('platform = ?');
+    conditions.push('sa.platform = ?');
     params.push(platform);
   }
 
   const [rows] = await pool.query(
     `SELECT
-       social_account_id, campaign_id, platform, account_name, phone_number,
-       phone_id, account_id, verify_token, waba_id, app_id,
-       is_active, created_at, updated_at
-     FROM social_accounts
+       sa.social_account_id, sa.campaign_id, c.campaign_name, sa.platform, sa.account_name,
+       sa.phone_number, sa.phone_id, sa.account_id, sa.verify_token, sa.waba_id, sa.app_id,
+       sa.is_active, sa.created_at, sa.updated_at
+     FROM social_accounts sa
+     LEFT JOIN campaigns c ON c.campaign_id = sa.campaign_id AND c.is_deleted = 0
      WHERE ${conditions.join(' AND ')}
-     ORDER BY created_at DESC`,
+     ORDER BY sa.created_at DESC`,
     params
   );
 
@@ -48,6 +50,18 @@ async function saveSocialAccount(companyId, socialAccountId, payload) {
   const accountName = String(payload.accountName || '').trim();
   const campaignId = payload.campaignId ? Number(payload.campaignId) : null;
   let savedId = socialAccountId ? Number(socialAccountId) : null;
+
+  if (campaignId) {
+    const [campaignRows] = await pool.query(
+      'SELECT campaign_id FROM campaigns WHERE campaign_id = ? AND is_deleted = 0 LIMIT 1',
+      [campaignId]
+    );
+    if (campaignRows.length === 0) {
+      const err = new Error('Selected campaign was not found.');
+      err.statusCode = 400;
+      throw err;
+    }
+  }
 
   if (!savedId) {
     const [result] = await pool.query(
@@ -135,6 +149,14 @@ async function deleteSocialAccount(_companyId, socialAccountId) {
   return { status: 'SUCCESS', affected_rows: result.affectedRows, message: 'Social account deleted.' };
 }
 
+function resolveTokenWithFallback(storedValue) {
+  const decrypted = decryptToken(storedValue);
+  if (decrypted && !String(decrypted).startsWith('enc:v1:')) {
+    return decrypted;
+  }
+  return process.env.META_SYSTEM_USER_TOKEN || decrypted;
+}
+
 /**
  * Resolves an active Meta channel account for an inbound webhook and decrypts its token.
  */
@@ -157,24 +179,29 @@ async function resolveWebhookAccount(platform, lookupId) {
   if (!account) return null;
   return {
     ...account,
-    token: decryptToken(account.token),
+    token: resolveTokenWithFallback(account.token),
   };
 }
 
 /**
- * Validates a Meta GET webhook hub.verify_token against social_accounts or env META_VERIFY_TOKEN.
+ * Validates a Meta GET webhook hub.verify_token against social_accounts or env verify tokens.
  */
 async function verifyWebhookChallengeToken(platform, verifyToken) {
   if (!verifyToken) return false;
-  if (process.env.META_VERIFY_TOKEN && verifyToken === process.env.META_VERIFY_TOKEN) {
+  if (
+    (process.env.META_VERIFY_TOKEN && verifyToken === process.env.META_VERIFY_TOKEN) ||
+    (process.env.META_WEBHOOK_VERIFY_TOKEN && verifyToken === process.env.META_WEBHOOK_VERIFY_TOKEN)
+  ) {
     return true;
   }
+  const isUnified = !platform || platform === 'meta';
   const [rows] = await pool.query(
     `SELECT social_account_id
      FROM social_accounts
-     WHERE platform = ? AND verify_token = ? AND is_active = 1 AND is_deleted = 0
+     WHERE ${isUnified ? '1 = 1' : 'platform = ?'}
+       AND verify_token = ? AND is_active = 1 AND is_deleted = 0
      LIMIT 1`,
-    [platform, verifyToken]
+    isUnified ? [verifyToken] : [platform, verifyToken]
   );
   return rows.length > 0;
 }
@@ -191,7 +218,7 @@ async function getAccountForOutbound(_companyId, platform, socialAccountId = nul
       [socialAccountId]
     );
     if (rows.length > 0) {
-      return { ...rows[0], token: decryptToken(rows[0].token) };
+      return { ...rows[0], token: resolveTokenWithFallback(rows[0].token) };
     }
   }
 
@@ -203,7 +230,7 @@ async function getAccountForOutbound(_companyId, platform, socialAccountId = nul
     [platform]
   );
   if (fallbackRows.length === 0) return null;
-  return { ...fallbackRows[0], token: decryptToken(fallbackRows[0].token) };
+  return { ...fallbackRows[0], token: resolveTokenWithFallback(fallbackRows[0].token) };
 }
 
 module.exports = {

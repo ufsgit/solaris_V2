@@ -2,7 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
+import { AuthService } from '../../../services/auth.service';
+import { ChatbotSocketService } from '../../chatbot/services/chatbot-socket.service';
+import { ChatChannel, SocketMessageEvent } from '../../chatbot/services/chatbot.models';
+import { LeadChatbotService, LeadUnreadSummary } from '../lead-chatbot.service';
+import { LeadChatTabComponent } from '../lead-detail/tabs/lead-chat-tab/lead-chat-tab.component';
 import {
   CalendarEventItem,
   CalendarViewComponent,
@@ -37,6 +43,7 @@ import { ApiService } from '../../../services/api.service';
     PageInitionComponent,
     DataTableComponent,
     ActionButtonComponent,
+    LeadChatTabComponent,
   ],
   template: `
     <div class="um-shell leads-shell">
@@ -261,7 +268,28 @@ import { ApiService } from '../../../services/api.service';
                       </td>
 
                       <td class="actions-cell" (click)="$event.stopPropagation()">
-                        <div class="action-menu-wrap" [class.is-open]="openActionLeadId() === lead.id">
+                        <div class="lead-row-actions">
+                          <button
+                            type="button"
+                            class="action-icon-btn lead-chat-trigger"
+                            [class.has-unread]="(unreadMap()[lead.id]?.totalUnread || 0) > 0"
+                            title="Open Lead Chat"
+                            aria-label="Open Lead Chat"
+                            (click)="openLeadChatDrawer(lead)"
+                          >
+                            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                              <path
+                                fill-rule="evenodd"
+                                d="M2 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8.414l-3.707 3.707A1 1 0 0 1 3 18v-3a3 3 0 0 1-1-2.236V5Z"
+                                clip-rule="evenodd"
+                              />
+                            </svg>
+                            @if ((unreadMap()[lead.id]?.totalUnread || 0) > 0) {
+                              <span class="lead-chat-badge">{{ unreadMap()[lead.id].totalUnread }}</span>
+                            }
+                          </button>
+
+                          <div class="action-menu-wrap" [class.is-open]="openActionLeadId() === lead.id">
                           <button
                             type="button"
                             class="action-icon-btn action-menu-trigger"
@@ -333,6 +361,7 @@ import { ApiService } from '../../../services/api.service';
                             </button>
                           </div>
                         </div>
+                        </div>
                       </td>
                     </tr>
                   }
@@ -372,6 +401,56 @@ import { ApiService } from '../../../services/api.service';
         (confirm)="confirmDeleteLead()"
         (cancel)="cancelDeleteLead()"
       />
+
+      <!-- In-Page Lead Chat Drawer -->
+      @if (chatDrawerLead(); as chatLead) {
+        <div class="lead-chat-backdrop" (click)="closeLeadChatDrawer()">
+          <div class="lead-chat-drawer" (click)="$event.stopPropagation()">
+            <div class="lead-chat-drawer-head">
+              <div class="lead-chat-identity">
+                <div class="lead-chat-avatar">{{ getInitials(chatLead.leadName) }}</div>
+                <div>
+                  <h3>{{ chatLead.leadName }}</h3>
+                  <span class="user-sub">{{ formatPhone(chatLead) }}</span>
+                </div>
+              </div>
+              <button type="button" class="lead-chat-close" (click)="closeLeadChatDrawer()" aria-label="Close chat">
+                &times;
+              </button>
+            </div>
+            <div class="lead-chat-drawer-body">
+              <app-lead-chat-tab
+                [leadId]="chatLead.id"
+                [initialConversationId]="chatDrawerConversationId()"
+              />
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Live New Message Popups -->
+      @if (messagePopups().length > 0) {
+        <div class="lead-msg-popup-stack" aria-live="polite">
+          @for (popup of messagePopups(); track popup.id) {
+            <div class="lead-msg-popup" (click)="openChatFromPopup(popup)">
+              <div class="lead-msg-popup-head">
+                <span class="lead-msg-popup-channel" [class]="'ch-' + popup.channel">{{ popup.channel }}</span>
+                <strong class="lead-msg-popup-name">{{ popup.senderName }}</strong>
+                <button
+                  type="button"
+                  class="lead-msg-popup-close"
+                  aria-label="Dismiss notification"
+                  (click)="dismissPopup(popup.id, $event)"
+                >
+                  &times;
+                </button>
+              </div>
+              <div class="lead-msg-popup-body">{{ popup.preview }}</div>
+              <div class="lead-msg-popup-cta">Click to open chat</div>
+            </div>
+          }
+        </div>
+      }
     </div>
   `,
   styles: [
@@ -1035,12 +1114,232 @@ import { ApiService } from '../../../services/api.service';
           min-width: 100%;
         }
       }
+
+      .lead-row-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .lead-chat-trigger {
+        position: relative;
+      }
+
+      .lead-chat-trigger.has-unread {
+        border-color: var(--color-primary-border);
+        color: var(--color-primary);
+        background: var(--color-primary-soft);
+      }
+
+      .lead-chat-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--color-primary);
+        color: #ffffff;
+        font-size: 9.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+      }
+
+      .lead-chat-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+        z-index: 1050;
+      }
+
+      .lead-chat-drawer {
+        width: 94vw;
+        max-width: 1320px;
+        height: 90vh;
+        max-height: 92vh;
+        overflow: hidden;
+        background: var(--color-surface);
+        color: var(--color-text);
+        border: 1px solid var(--color-border);
+        border-radius: 18px;
+        box-shadow: var(--shadow-modal);
+        display: flex;
+        flex-direction: column;
+        padding: 20px 24px;
+        gap: 14px;
+      }
+
+      .lead-chat-drawer-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--color-border);
+        flex-shrink: 0;
+      }
+
+      .lead-chat-identity {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .lead-chat-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: var(--color-primary-soft);
+        border: 1px solid var(--color-primary-border);
+        color: var(--color-primary);
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .lead-chat-drawer-head h3 {
+        margin: 0;
+        font-size: 16.5px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+
+      .lead-chat-drawer-body {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .lead-chat-drawer-body ::ng-deep app-lead-chat-tab,
+      .lead-chat-drawer-body ::ng-deep .lct-shell {
+        flex: 1;
+        min-height: 0;
+        height: 100%;
+      }
+
+      .lead-chat-close {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-subtle);
+        color: var(--color-text-muted);
+        font-size: 18px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .lead-chat-close:hover {
+        background: var(--color-surface-muted);
+        color: var(--color-text);
+      }
+
+      .lead-msg-popup-stack {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 1100;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(340px, calc(100vw - 32px));
+      }
+
+      .lead-msg-popup {
+        background: var(--color-surface);
+        color: var(--color-text);
+        border: 1px solid var(--color-primary-border);
+        border-left: 4px solid var(--color-primary);
+        border-radius: 12px;
+        padding: 11px 13px;
+        box-shadow: var(--shadow-popover);
+        cursor: pointer;
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .lead-msg-popup:hover {
+        transform: translateY(-2px);
+      }
+
+      .lead-msg-popup-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 5px;
+      }
+
+      .lead-msg-popup-channel {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--color-primary-soft);
+        color: var(--color-primary);
+      }
+
+      .lead-msg-popup-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+
+      .lead-msg-popup-close {
+        border: none;
+        background: transparent;
+        color: var(--color-text-muted);
+        font-size: 16px;
+        cursor: pointer;
+        padding: 0 4px;
+      }
+
+      .lead-msg-popup-body {
+        font-size: 12.5px;
+        color: var(--color-text-secondary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        margin-bottom: 4px;
+      }
+
+      .lead-msg-popup-cta {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--color-primary);
+      }
     `,
   ],
 })
 export class LeadListComponent implements OnInit, OnDestroy {
   private readonly leadService = inject(LeadService);
+  private readonly leadChatbotService = inject(LeadChatbotService);
+  private readonly socketService = inject(ChatbotSocketService);
+  private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly socketSubs = new Subscription();
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly loading = this.leadService.loading;
@@ -1067,6 +1366,19 @@ export class LeadListComponent implements OnInit, OnDestroy {
   readonly openActionLeadId = signal<number | null>(null);
   readonly leadPendingDelete = signal<Lead | null>(null);
   readonly deletingLead = signal(false);
+  readonly unreadMap = signal<Record<number, LeadUnreadSummary>>({});
+  readonly chatDrawerLead = signal<Lead | null>(null);
+  readonly chatDrawerConversationId = signal<number | null>(null);
+  readonly messagePopups = signal<
+    Array<{
+      id: string;
+      leadId: number | null;
+      conversationId: number;
+      senderName: string;
+      channel: ChatChannel;
+      preview: string;
+    }>
+  >([]);
 
   readonly filteredLeads = this.leadService.leads;
   readonly calendarLoading = this.leadService.calendarLoading;
@@ -1114,6 +1426,129 @@ export class LeadListComponent implements OnInit, OnDestroy {
     this.fetchLeads();
     this.loadDropdownFilters();
     this.leadService.loadOptions().subscribe({ error: () => { } });
+    this.initLiveChatNotifications();
+  }
+
+  private initLiveChatNotifications(): void {
+    if (!this.authService.isAuthenticated()) return;
+
+    this.loadUnreadMap();
+    this.socketService.connect();
+
+    this.socketSubs.add(
+      this.socketService.leadCreated$.subscribe(() => {
+        this.fetchLeads();
+        this.loadUnreadMap();
+      })
+    );
+
+    this.socketSubs.add(
+      this.socketService.conversationUpdated$.subscribe(() => {
+        this.loadUnreadMap();
+      })
+    );
+
+    this.socketSubs.add(
+      this.socketService.messageNew$.subscribe((evt: SocketMessageEvent) => {
+        if (evt.isNewLead) {
+          this.fetchLeads();
+        }
+        this.loadUnreadMap();
+
+        if (evt.direction === 'inbound' && evt.senderType === 'customer') {
+          this.pushMessagePopup(evt);
+        }
+      })
+    );
+  }
+
+  loadUnreadMap(): void {
+    this.leadChatbotService.getUnreadMap().subscribe({
+      next: (res) => {
+        if (res?.success && res.data) {
+          this.unreadMap.set(res.data);
+        }
+      },
+      error: () => {},
+    });
+  }
+
+  private pushMessagePopup(evt: SocketMessageEvent): void {
+    const popupId = `${evt.conversationId}-${evt.messageId || Date.now()}`;
+    const leadId = evt.leadId || evt.contactId || null;
+    const senderName = evt.contactName || `Lead #${leadId || evt.conversationId}`;
+    const preview = (evt.content || `[${evt.messageType}]`).trim();
+
+    this.messagePopups.update((list) => [
+      {
+        id: popupId,
+        leadId: leadId ? Number(leadId) : null,
+        conversationId: evt.conversationId,
+        senderName,
+        channel: evt.channel,
+        preview,
+      },
+      ...list.slice(0, 3),
+    ]);
+
+    setTimeout(() => {
+      this.dismissPopup(popupId);
+    }, 10000);
+  }
+
+  dismissPopup(popupId: string, event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.messagePopups.update((list) => list.filter((p) => p.id !== popupId));
+  }
+
+  openChatFromPopup(popup: {
+    id: string;
+    leadId: number | null;
+    conversationId: number;
+    senderName: string;
+  }): void {
+    this.dismissPopup(popup.id);
+    if (!popup.leadId) {
+      void this.router.navigate(['/chatbot/inbox'], {
+        queryParams: { conversationId: popup.conversationId },
+      });
+      return;
+    }
+
+    const existing = this.filteredLeads().find((l) => l.id === popup.leadId);
+    if (existing) {
+      this.openLeadChatDrawer(existing, popup.conversationId);
+      return;
+    }
+
+    this.leadService.fetchLeadById(popup.leadId).subscribe({
+      next: (lead) => {
+        if (lead) {
+          this.openLeadChatDrawer(lead, popup.conversationId);
+        } else {
+          void this.router.navigate(['/leads', popup.leadId], {
+            queryParams: { tab: 'chat', conversationId: popup.conversationId },
+          });
+        }
+      },
+      error: () => {
+        void this.router.navigate(['/chatbot/inbox'], {
+          queryParams: { conversationId: popup.conversationId },
+        });
+      },
+    });
+  }
+
+  openLeadChatDrawer(lead: Lead, conversationId?: number | null): void {
+    const convId = conversationId ?? this.unreadMap()[lead.id]?.latestConversationId ?? null;
+    this.chatDrawerConversationId.set(convId);
+    this.chatDrawerLead.set(lead);
+  }
+
+  closeLeadChatDrawer(): void {
+    this.chatDrawerLead.set(null);
+    this.chatDrawerConversationId.set(null);
+    this.loadUnreadMap();
   }
 
   private loadDropdownFilters(): void {
@@ -1145,6 +1580,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.socketSubs.unsubscribe();
     if (this.searchTimer) {
       clearTimeout(this.searchTimer);
     }

@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
@@ -17,6 +18,7 @@ import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/ch
 import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
 import { ChatbotSocketService } from '../../services/chatbot-socket.service';
+import { LeadChatbotService } from '../../../leads/lead-chatbot.service';
 import {
   AgentUser,
   ChatMessage,
@@ -37,9 +39,11 @@ import {
 })
 export class AgentInboxComponent implements OnInit, OnDestroy {
   private readonly chatbotApi = inject(ChatbotApiService);
+  private readonly leadChatbotService = inject(LeadChatbotService);
   private readonly socketService = inject(ChatbotSocketService);
   private readonly authService = inject(AuthService);
   private readonly alertService = inject(AlertService);
+  private readonly route = inject(ActivatedRoute);
 
   @ViewChild('threadScroll') threadScroll?: ElementRef<HTMLDivElement>;
 
@@ -124,10 +128,24 @@ export class AgentInboxComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    const convParam = Number(this.route.snapshot.queryParamMap.get('conversationId'));
+    if (Number.isInteger(convParam) && convParam > 0) {
+      this.selectedConversationId.set(convParam);
+      this.loadThread(convParam, true);
+    }
+
     if (this.authService.isAuthenticated()) {
       this.loadConversations();
       this.loadAgents();
       this.socketService.connect();
+      this.leadChatbotService.syncFacebook().subscribe({
+        next: (res) => {
+          if ((res?.data?.synced || 0) > 0) {
+            this.loadConversations();
+          }
+        },
+        error: () => {},
+      });
     }
 
     this.subs.add(

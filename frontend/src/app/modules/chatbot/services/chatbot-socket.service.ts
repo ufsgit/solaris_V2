@@ -3,7 +3,11 @@ import { Subject } from 'rxjs';
 import { Socket, io } from 'socket.io-client';
 import { ApiService } from '../../../services/api.service';
 import { AuthService } from '../../../services/auth.service';
-import { SocketConversationEvent, SocketMessageEvent } from './chatbot.models';
+import {
+  SocketConversationEvent,
+  SocketLeadCreatedEvent,
+  SocketMessageEvent,
+} from './chatbot.models';
 
 @Injectable({ providedIn: 'root' })
 export class ChatbotSocketService implements OnDestroy {
@@ -15,6 +19,7 @@ export class ChatbotSocketService implements OnDestroy {
   readonly connected = signal(false);
   readonly messageNew$ = new Subject<SocketMessageEvent>();
   readonly conversationUpdated$ = new Subject<SocketConversationEvent>();
+  readonly leadCreated$ = new Subject<SocketLeadCreatedEvent>();
 
   connect(): void {
     const token = this.authService.token();
@@ -56,6 +61,10 @@ export class ChatbotSocketService implements OnDestroy {
 
     this.socket.on('conversation:updated', (payload: SocketConversationEvent) => {
       this.conversationUpdated$.next(payload);
+    });
+
+    this.socket.on('lead:created', (payload: SocketLeadCreatedEvent) => {
+      this.leadCreated$.next(payload);
     });
   }
 

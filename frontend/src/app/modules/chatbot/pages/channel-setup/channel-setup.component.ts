@@ -1,9 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { Campaign } from '../../../../models/campaign.model';
 import { AlertService } from '../../../../services/alert.service';
 import { AuthService } from '../../../../services/auth.service';
+import { CampaignService } from '../../../../services/campaign.service';
 import { ChatbotSelectComponent, ChatbotSelectOption } from '../../components/chatbot-select/chatbot-select.component';
 import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 import { ChatbotApiService } from '../../services/chatbot-api.service';
@@ -18,6 +20,7 @@ import { SocialAccount, SocialPlatform } from '../../services/chatbot.models';
 })
 export class ChannelSetupComponent implements OnInit {
   private readonly chatbotApi = inject(ChatbotApiService);
+  private readonly campaignService = inject(CampaignService);
   private readonly alertService = inject(AlertService);
   private readonly authService = inject(AuthService);
 
@@ -29,12 +32,26 @@ export class ChannelSetupComponent implements OnInit {
   ];
 
   readonly accounts = signal<SocialAccount[]>([]);
+  readonly campaigns = signal<Campaign[]>([]);
+  readonly editingCampaign = signal<{ id: number; name: string } | null>(null);
+  readonly campaignOptions = computed<ChatbotSelectOption[]>(() => {
+    const opts: ChatbotSelectOption[] = this.campaigns().map((c) => ({
+      label: c.campaignName,
+      value: c.campaignId,
+    }));
+    const current = this.editingCampaign();
+    if (current && !opts.some((o) => o.value === current.id)) {
+      opts.unshift({ label: `${current.name} (Inactive)`, value: current.id });
+    }
+    return opts;
+  });
   readonly loading = signal(false);
   readonly saving = signal(false);
 
   readonly formOpen = signal(false);
   readonly editingId = signal<number | null>(null);
 
+  formCampaignId: number | null = null;
   formPlatform: SocialPlatform = 'whatsapp';
   formAccountName = '';
   formPhoneNumber = '';
@@ -58,6 +75,7 @@ export class ChannelSetupComponent implements OnInit {
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
       this.loadAccounts();
+      this.loadCampaigns();
     }
   }
 
@@ -72,8 +90,20 @@ export class ChannelSetupComponent implements OnInit {
       });
   }
 
+  loadCampaigns(): void {
+    this.campaignService.getCampaigns({ status: 'active', page: 1, limit: 100 }).subscribe({
+      next: (res) => this.campaigns.set(res.data || []),
+      error: () => {},
+    });
+  }
+
   openCreateModal(): void {
+    if (this.campaigns().length === 0) {
+      this.loadCampaigns();
+    }
     this.editingId.set(null);
+    this.editingCampaign.set(null);
+    this.formCampaignId = null;
     this.formPlatform = 'whatsapp';
     this.formAccountName = '';
     this.formPhoneNumber = '';
@@ -88,7 +118,14 @@ export class ChannelSetupComponent implements OnInit {
   }
 
   openEditModal(acc: SocialAccount): void {
+    if (this.campaigns().length === 0) {
+      this.loadCampaigns();
+    }
     this.editingId.set(acc.socialAccountId);
+    this.formCampaignId = acc.campaignId ?? null;
+    this.editingCampaign.set(
+      acc.campaignId && acc.campaignName ? { id: acc.campaignId, name: acc.campaignName } : null
+    );
     this.formPlatform = acc.platform;
     this.formAccountName = acc.accountName;
     this.formPhoneNumber = acc.phoneNumber || '';
@@ -121,6 +158,11 @@ export class ChannelSetupComponent implements OnInit {
       return;
     }
 
+    if (!this.formCampaignId) {
+      void this.alertService.error('Campaign is required.');
+      return;
+    }
+
     const editId = this.editingId();
     if (!editId && !this.formToken.trim()) {
       void this.alertService.error('Access token is required when connecting a new account.');
@@ -128,6 +170,7 @@ export class ChannelSetupComponent implements OnInit {
     }
 
     const payload = {
+      campaignId: Number(this.formCampaignId),
       platform: this.formPlatform,
       accountName,
       phoneNumber: this.formPhoneNumber.trim(),

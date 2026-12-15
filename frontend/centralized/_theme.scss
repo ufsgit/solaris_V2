@@ -184,8 +184,8 @@
 
   --color-primary: var(--accent);
   --color-primary-hover: #60a5fa;
-  --color-primary-soft: rgba(59, 130, 246, 0.16);
-  --color-primary-border: rgba(59, 130, 246, 0.35);
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 16%, transparent) !important;
+  --color-primary-border: color-mix(in srgb, var(--color-primary) 35%, transparent) !important;
   --color-primary-ring: rgba(59, 130, 246, 0.24);
   --color-primary-glow: rgba(59, 130, 246, 0.09);
 

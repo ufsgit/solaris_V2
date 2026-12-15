@@ -4,6 +4,10 @@ const http = require('http');
 const app = require('./src/app');
 const { connectDB, pool } = require('./db');
 const { initSocket, closeSocket } = require('./src/config/socket');
+const {
+  startFacebookSyncPolling,
+  stopFacebookSyncPolling,
+} = require('./src/modules/web/lead-chatbot/lead-chatbot.service');
 
 const PORT = Number(process.env.PORT) || 5000;
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -21,6 +25,7 @@ async function startServer() {
       console.log(`Server running in ${NODE_ENV} mode on port ${PORT}`);
       console.log(`Swagger docs available at http://localhost:${PORT}/api-docs`);
       console.log(`Socket.IO attached on port ${PORT}`);
+      startFacebookSyncPolling(2000);
     });
   } catch (error) {
     console.error('Failed to start server:', error.message);
@@ -36,6 +41,7 @@ async function shutdown(signal) {
   console.log(`${signal} received. Shutting down gracefully...`);
 
   try {
+    stopFacebookSyncPolling();
     await closeSocket();
     if (server) {
       await new Promise((resolve) => server.close(() => resolve()));

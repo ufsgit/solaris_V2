@@ -34,6 +34,7 @@ const webDropdownRoutes = require('./modules/web/dropdown/dropdown.routes');
 const webSourceRoutes = require('./modules/web/source/source.routes');
 const webCampaignRoutes = require('./modules/web/campaign/campaign.routes');
 const webCampaignCustomFieldsRoutes = require('./modules/web/campaign-custom-fields/campaign-custom-fields.routes');
+const webLeadChatbotRoutes = require('./modules/web/lead-chatbot/lead-chatbot.routes');
 
 // Web Chatbot routes (inside modules/web/chatbot)
 const webChatbotsRoutes = require('./modules/web/chatbot/chatbots/chatbots.routes');
@@ -185,6 +186,7 @@ app.use('/api/web/custom-fields/ef-mappings', webEfMappingsRoutes);
 app.use('/api/web/source', webSourceRoutes);
 app.use('/api/web/campaign', webCampaignRoutes);
 app.use('/api/web/campaign-custom-fields', webCampaignCustomFieldsRoutes);
+app.use('/api/web/lead-chatbot', webLeadChatbotRoutes);
 
 // Web Chatbot routes
 app.use('/api/web/chatbots', webChatbotsRoutes);
