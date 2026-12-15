@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
+import { AlertService } from '../../../services/alert.service';
 import { CustomFieldsService } from '../../../services/custom-fields.service';
 import { DocumentsService } from '../../../services/documents.service';
 import { ProcessFlowService } from '../../../services/process-flow.service';
@@ -11,6 +12,7 @@ import {
   DropdownComponent,
   SingleDropdownOption,
 } from '../../../shared/components/dropdown/dropdown.component';
+import { DropdownSelectComponent } from '../../../shared/components/dropdown-select/dropdown-select.component';
 
 export interface AddedProcessFlowTask {
   companyId: number | null;
@@ -52,13 +54,14 @@ export interface SelectableCustomField {
 @Component({
   selector: 'app-add-process-flow',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent, DropdownSelectComponent],
   templateUrl: './add-process-flow.component.html',
   styleUrl: './add-process-flow.component.scss',
 })
 export class AddProcessFlowComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly alertService = inject(AlertService);
   private readonly customFieldsService = inject(CustomFieldsService);
   private readonly documentsService = inject(DocumentsService);
   private readonly processFlowService = inject(ProcessFlowService);
@@ -234,7 +237,7 @@ export class AddProcessFlowComponent implements OnInit {
   applyCustomFieldsModal(): void {
     this.committedCustomFields.set(
       this.customFields()
-        .filter((f) => f.selected)
+        .filter((f) => f.isViewOnly || f.isEvent || f.isDataEntry || f.isMandatory)
         .map((f) => ({ ...f }))
     );
     this.isCustomFieldsModalOpen.set(false);
@@ -249,6 +252,30 @@ export class AddProcessFlowComponent implements OnInit {
     this.onFieldControlChange(field);
   }
 
+  toggleDocumentSelection(doc: ProcessFlowDocument): void {
+    const shouldSelect = !(doc.selected && doc.mandatory);
+    doc.selected = shouldSelect;
+    doc.mandatory = shouldSelect;
+  }
+
+  toggleFieldSelection(field: SelectableCustomField): void {
+    if (field.selected) {
+      field.isViewOnly = false;
+      field.isEvent = false;
+      field.isDataEntry = false;
+      field.isMandatory = false;
+      field.value = '';
+      field.selectedValueItems = [];
+      field.selected = false;
+    } else {
+      field.isDataEntry = true;
+      field.isEvent = true;
+      field.isMandatory = true;
+      field.isViewOnly = false;
+      field.selected = true;
+    }
+  }
+
   onFieldControlChange(
     field: SelectableCustomField,
     changed?: 'viewOnly' | 'dataEntry'
@@ -258,9 +285,12 @@ export class AddProcessFlowComponent implements OnInit {
     } else if (changed === 'dataEntry' && field.isDataEntry) {
       field.isViewOnly = false;
     }
+    if (!field.isEvent) {
+      field.value = '';
+      field.selectedValueItems = [];
+    }
     field.selected = Boolean(
-      (field.value && field.value.trim() !== '') ||
-        field.isViewOnly ||
+      field.isViewOnly ||
         field.isEvent ||
         field.isDataEntry ||
         field.isMandatory
@@ -363,7 +393,13 @@ export class AddProcessFlowComponent implements OnInit {
     const ct = this.taskTypeOptions.find((o) => o.id === this.selectedCreateTaskTypeId);
     const usr = this.selectedUserItems[0];
 
-    if (!br && !dp && !ct) return;
+    if (!ct || !co || !br || !dp) {
+      this.alertService.error(
+        'Validation',
+        'Please fill all mandatory task fields (Task type, Company, Branch, Department).'
+      );
+      return;
+    }
 
     const newTask: AddedProcessFlowTask = {
       companyId: co?.id ?? null,
@@ -431,8 +467,18 @@ export class AddProcessFlowComponent implements OnInit {
       next: (res) => {
         const d = res?.data;
         if (!d) return;
-        if (d.enquiryForId) {
-          this.selectedEnquiryForItems = [{ id: d.enquiryForId, label: d.enquiryForName || '' }];
+        const rawEnquiryFor =
+          typeof d.enquiryFor === 'string' ? JSON.parse(d.enquiryFor) : d.enquiryFor;
+        const rawEnquiryForId =
+          typeof d.enquiryForId === 'string' ? JSON.parse(d.enquiryForId) : d.enquiryForId;
+        if (Array.isArray(rawEnquiryFor) && rawEnquiryFor.length > 0) {
+          this.selectedEnquiryForItems = rawEnquiryFor.map((e: any) => ({
+            id: e.id,
+            label: e.name || '',
+          }));
+        } else if (rawEnquiryForId) {
+          const ids = Array.isArray(rawEnquiryForId) ? rawEnquiryForId : [rawEnquiryForId];
+          this.selectedEnquiryForItems = ids.map((eid: number) => ({ id: eid, label: '' }));
         }
         this.selectedTaskTypeId = d.taskTypeId ?? null;
         if (d.statusId) {
@@ -442,19 +488,23 @@ export class AddProcessFlowComponent implements OnInit {
         if (d.leadStatusId) {
           this.selectedLeadStatusItems = [{ id: d.leadStatusId, label: d.leadStatusName || '' }];
         }
-        if (d.task) {
-          if (d.task.branchId) {
-            this.selectedBranchItems = [{ id: d.task.branchId, label: d.task.branchName || '' }];
-            this.selectedBranchId = d.task.branchId;
-          }
-          if (d.task.departmentId) {
-            this.selectedDepartmentItems = [{ id: d.task.departmentId, label: d.task.departmentName || '' }];
-          }
-          this.selectedCreateTaskTypeId = d.task.taskTypeId ?? null;
-          this.showUserField = Boolean(d.task.showUser);
-          if (d.task.userId) {
-            this.selectedUserItems = [{ id: d.task.userId, label: d.task.userName || '' }];
-          }
+        const taskList = Array.isArray(d.tasks) && d.tasks.length > 0 ? d.tasks : d.task ? [d.task] : [];
+        if (taskList.length > 0) {
+          this.addedTasks.set(
+            taskList.map((t: any) => ({
+              companyId: t.companyId ?? null,
+              companyName: t.companyName || '',
+              branchId: t.branchId ?? null,
+              branchName: t.branchName || '',
+              departmentId: t.departmentId ?? null,
+              departmentName: t.departmentName || '',
+              taskTypeId: t.taskTypeId ?? null,
+              taskName: t.taskName || '',
+              showUser: Boolean(t.showUser),
+              userId: t.userId ?? null,
+              userName: t.userName || '',
+            }))
+          );
         }
         if (Array.isArray(d.customFields) && d.customFields.length > 0) {
           this.committedCustomFields.set(
@@ -465,14 +515,32 @@ export class AddProcessFlowComponent implements OnInit {
               hasMultiOptions: false,
               options: [],
               dropdownOptions: [],
-              selectedValueItems: cf.value ? [{ id: 1, label: cf.value }] : [],
+              selectedValueItems: cf.optionId
+                ? [{ id: cf.optionId, label: cf.optionName || '' }]
+                : cf.optionName
+                ? [{ id: 1, label: cf.optionName }]
+                : [],
               selected: true,
-              value: cf.value || '',
+              value: cf.optionName || '',
               isViewOnly: Boolean(cf.isViewOnly),
               isEvent: Boolean(cf.isEvent),
               isDataEntry: Boolean(cf.isDataEntry),
               isMandatory: Boolean(cf.isMandatory),
             }))
+          );
+        }
+        if (Array.isArray(d.documents) && d.documents.length > 0) {
+          const docMap = new Map<number, { selected: boolean; mandatory: boolean }>(
+            d.documents.map((doc: any) => [
+              Number(doc.id),
+              { selected: Boolean(doc.selected), mandatory: Boolean(doc.mandatory) },
+            ])
+          );
+          this.documents.update((list) =>
+            list.map((doc) => {
+              const saved = docMap.get(Number(doc.id));
+              return saved ? { ...doc, selected: saved.selected, mandatory: saved.mandatory } : doc;
+            })
           );
         }
       },
@@ -481,11 +549,20 @@ export class AddProcessFlowComponent implements OnInit {
 
   onSubmit(): void {
     if (this.saving()) return;
-    this.saving.set(true);
 
-    const ef = this.selectedEnquiryForItems[0];
+    const efList = this.selectedEnquiryForItems;
     const tt = this.taskTypeOptions.find((o) => o.id === this.selectedTaskTypeId);
     const st = this.selectedTaskTypeStatusItems[0];
+
+    if (efList.length === 0 || !tt || !st) {
+      this.alertService.error(
+        'Validation',
+        'Please fill all mandatory fields (Enquiry For, Task type, Task type status).'
+      );
+      return;
+    }
+
+    this.saving.set(true);
     const ls = this.selectedLeadStatusItems[0];
     const br = this.selectedBranchItems[0];
     const dp = this.selectedDepartmentItems[0];
@@ -493,8 +570,9 @@ export class AddProcessFlowComponent implements OnInit {
     const usr = this.selectedUserItems[0];
 
     const payload = {
-      enquiryForId: ef?.id ?? null,
-      enquiryForName: ef?.label ?? '',
+      enquiryForId: efList.map((e) => e.id),
+      enquiryFor: efList.map((e) => ({ id: e.id, name: e.label })),
+      enquiryForName: efList.map((e) => e.label).join(', '),
       taskTypeId: tt?.id ?? null,
       taskTypeName: tt?.label ?? '',
       statusId: st?.id ?? null,
@@ -506,12 +584,14 @@ export class AddProcessFlowComponent implements OnInit {
         id: cf.id,
         label: cf.label,
         fieldType: cf.fieldType,
-        value: cf.value,
+        optionId: cf.selectedValueItems?.[0]?.id ?? null,
+        optionName: cf.selectedValueItems?.[0]?.label ?? (cf.value || null),
         isViewOnly: cf.isViewOnly,
         isEvent: cf.isEvent,
         isDataEntry: cf.isDataEntry,
         isMandatory: cf.isMandatory,
       })),
+      tasks: this.addedTasks(),
       task:
         br || dp || ct
           ? {

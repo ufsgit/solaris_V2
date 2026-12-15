@@ -15,8 +15,9 @@ export interface ProcessFlowApiResponse<T> {
 }
 
 export interface CreateProcessFlowPayload {
-  enquiryForId: number | null;
-  enquiryForName: string;
+  enquiryForId: number[] | number | null;
+  enquiryFor?: Array<{ id: number; name: string }> | string;
+  enquiryForName?: string;
   taskTypeId: number | null;
   taskTypeName: string;
   statusId: number | null;
@@ -28,7 +29,9 @@ export interface CreateProcessFlowPayload {
     id: number;
     label: string;
     fieldType: string;
-    value: string;
+    optionId?: number | null;
+    optionName?: string | null;
+    value?: string;
     isViewOnly: boolean;
     isEvent: boolean;
     isDataEntry: boolean;

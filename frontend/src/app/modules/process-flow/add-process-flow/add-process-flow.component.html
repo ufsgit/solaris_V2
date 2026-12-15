@@ -15,9 +15,10 @@
         <div class="apf-row-4">
           <div class="apf-field">
             <label>Enquiry For <span class="req">*</span></label>
-            <app-dropdown
+            <app-dropdown-select
               type="enquiry_for"
               placeholder="Enquiry For *"
+              [multiSelect]="true"
               [selectedItems]="selectedEnquiryForItems"
               (selectionChange)="onEnquiryForSelect($event)"
             />
@@ -200,7 +201,7 @@
                 type="department"
                 [parentId]="selectedBranchId"
                 [requireParent]="true"
-                [disabled]="!selectedBranchId"
+                [disabled]="!selectedCompanyId || !selectedBranchId"
                 placeholder="-- Select Department --"
                 [selectedItems]="selectedDepartmentItems"
                 (selectionChange)="onDepartmentSelect($event)"
@@ -222,7 +223,7 @@
                 type="user"
                 [parentId]="selectedDepartmentId"
                 [requireParent]="true"
-                [disabled]="!showUserField || !selectedDepartmentId"
+                [disabled]="!showUserField || !selectedCompanyId || !selectedBranchId || !selectedDepartmentId"
                 placeholder="User"
                 [selectedItems]="selectedUserItems"
                 (selectionChange)="onUserSelect($event)"
@@ -307,7 +308,7 @@
           } @else {
             @for (doc of documents(); track doc.name) {
               <div class="apf-doc-row">
-                <span class="apf-doc-name">{{ doc.name }}</span>
+                <span class="apf-doc-name" (click)="toggleDocumentSelection(doc)" style="cursor: pointer">{{ doc.name }}</span>
                 <div class="apf-doc-checks">
                   <input
                     type="checkbox"
@@ -356,7 +357,7 @@
         <div class="apf-cf-list" (scroll)="onCustomFieldsScroll($event)">
           @for (field of customFields(); track field.id) {
             <div class="apf-cf-row" [class.selected]="field.selected">
-              <div class="apf-cf-left">
+              <div class="apf-cf-left" (click)="toggleFieldSelection(field)" style="cursor: pointer">
                 <span class="apf-cf-label">{{ field.label }}</span>
               </div>
 
@@ -365,12 +366,14 @@
                   <app-dropdown
                     [staticOptions]="field.dropdownOptions"
                     placeholder="-- Select --"
+                    [disabled]="!field.isEvent"
                     [selectedItems]="field.selectedValueItems"
                     (selectionChange)="onFieldDropdownSelect(field, $event)"
                   />
                 } @else if (field.fieldType === 'checkbox') {
                   <input
                     type="checkbox"
+                    [disabled]="!field.isEvent"
                     [ngModel]="field.value === 'true'"
                     (ngModelChange)="field.value = $event ? 'true' : 'false'; onFieldControlChange(field)"
                     [name]="'value_' + field.id"
@@ -380,6 +383,7 @@
                   <input
                     [type]="field.fieldType === 'number' ? 'number' : field.fieldType === 'date' ? 'date' : 'text'"
                     class="apf-cf-val-input"
+                    [disabled]="!field.isEvent"
                     [(ngModel)]="field.value"
                     (ngModelChange)="onFieldControlChange(field)"
                     [name]="'value_' + field.id"

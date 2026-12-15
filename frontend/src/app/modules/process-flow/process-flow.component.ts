@@ -75,12 +75,15 @@ export class ProcessFlowComponent implements OnInit {
     const src = this.selectedSource();
     const eq = this.selectedEnquiryFor();
     return this.items().filter((item) => {
+      const eqLabel = Array.isArray(item.enquiryFor)
+        ? item.enquiryFor.map((e: any) => e.name).join(', ')
+        : item.enquiryFor || '';
       if (src !== 'All' && item.source !== src) return false;
-      if (eq !== 'All' && item.enquiryFor !== eq) return false;
+      if (eq !== 'All' && !eqLabel.split(', ').includes(eq)) return false;
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
-        item.enquiryFor.toLowerCase().includes(q) ||
+        eqLabel.toLowerCase().includes(q) ||
         item.status.toLowerCase().includes(q)
       );
     });
