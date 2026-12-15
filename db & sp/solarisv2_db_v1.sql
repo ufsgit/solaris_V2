@@ -132,6 +132,10 @@ CREATE TABLE `campaigns` (
   `campaign_name` varchar(150) NOT NULL,
   `source_id` int DEFAULT NULL,
   `source_name` varchar(150) DEFAULT NULL,
+  `status_id` int DEFAULT NULL,
+  `status_name` varchar(100) DEFAULT NULL,
+  `company_id` int DEFAULT NULL,
+  `company_name` varchar(150) DEFAULT NULL,
   `branch_id` int DEFAULT NULL,
   `branch_name` varchar(150) DEFAULT NULL,
   `department_id` int DEFAULT NULL,
@@ -144,7 +148,7 @@ CREATE TABLE `campaigns` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`campaign_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1076,8 +1080,8 @@ DROP TABLE IF EXISTS `process_flow`;
 CREATE TABLE `process_flow` (
   `flow_id` int NOT NULL AUTO_INCREMENT,
   `process_flow_string` text,
-  `enquiry_for_id` int DEFAULT NULL,
-  `enquiry_for_name` varchar(500) DEFAULT NULL,
+  `enquiry_for_id` json DEFAULT NULL,
+  `enquiry_for` json DEFAULT NULL,
   `task_type_id` int NOT NULL,
   `task_type_name` varchar(500) DEFAULT NULL,
   `status_id` int NOT NULL,
@@ -1115,7 +1119,8 @@ CREATE TABLE `process_flow_custom_fields` (
   `custom_field_id` int NOT NULL,
   `custom_field_name` varchar(150) DEFAULT NULL,
   `custom_field_type` varchar(50) DEFAULT NULL,
-  `condition_value` varchar(500) DEFAULT NULL,
+  `option_id` int DEFAULT NULL,
+  `option_name` varchar(500) DEFAULT NULL,
   `is_view_only` tinyint(1) NOT NULL DEFAULT '0',
   `is_event` tinyint(1) NOT NULL DEFAULT '0',
   `is_data_entry` tinyint(1) NOT NULL DEFAULT '0',
@@ -1543,4 +1548,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-14 15:08:54
+-- Dump completed on 2026-12-15 11:17:03

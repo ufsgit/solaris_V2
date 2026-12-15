@@ -333,20 +333,22 @@ BEGIN
   DECLARE v_offset INT DEFAULT (GREATEST(1, p_page) - 1) * GREATEST(1, p_limit);
 
   SELECT
-    field_id AS fieldId,
-    field_name AS fieldName,
-    field_label AS fieldLabel,
-    field_type AS fieldType,
-    section_id AS sectionId,
-    sort_order AS sortOrder,
-    is_deletable AS isDeletable,
-    is_active AS isActive
-  FROM custom_fields
-  WHERE is_deleted = 0
-    AND (p_section_id IS NULL OR section_id = p_section_id)
-    AND (p_search IS NULL OR p_search = '' OR field_label LIKE CONCAT('%', p_search, '%') OR field_name LIKE CONCAT('%', p_search, '%'))
-    AND (p_is_active IS NULL OR is_active = p_is_active)
-  ORDER BY sort_order ASC, field_label ASC
+    cf.field_id AS fieldId,
+    cf.field_name AS fieldName,
+    cf.field_label AS fieldLabel,
+    cf.field_type AS fieldType,
+    cf.section_id AS sectionId,
+    cfs.section_name AS sectionName,
+    cf.sort_order AS sortOrder,
+    cf.is_deletable AS isDeletable,
+    cf.is_active AS isActive
+  FROM custom_fields cf
+  LEFT JOIN custom_field_sections cfs ON cfs.section_id = cf.section_id
+  WHERE cf.is_deleted = 0
+    AND (p_section_id IS NULL OR cf.section_id = p_section_id)
+    AND (p_search IS NULL OR p_search = '' OR cf.field_label LIKE CONCAT('%', p_search, '%') OR cf.field_name LIKE CONCAT('%', p_search, '%'))
+    AND (p_is_active IS NULL OR cf.is_active = p_is_active)
+  ORDER BY cf.sort_order ASC, cf.field_label ASC
   LIMIT p_limit OFFSET v_offset;
 
   SELECT COUNT(*) AS total
@@ -1014,7 +1016,20 @@ BEGIN
       AND (p_parent_id IS NULL OR status_type_id = p_parent_id)
       AND (v_search = '' OR status_name LIKE CONCAT('%', v_search, '%'));
       
-      
+  ELSEIF p_type = 'campaign' THEN
+    SELECT campaign_id AS id, campaign_name AS label
+    FROM campaigns
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR company_id = p_parent_id)
+      AND (v_search = '' OR campaign_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY campaign_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total FROM campaigns
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (p_parent_id IS NULL OR company_id = p_parent_id)
+      AND (v_search = '' OR campaign_name LIKE CONCAT('%', v_search, '%')); 
+ 
   END IF;
   
   
