@@ -1,7 +1,8 @@
 const { pool } = require('../../../../../db');
-const { callSp, parseJsonField, withTransaction } = require('../../../../utils/sp.util');
+const { parseJsonField, withTransaction } = require('../../../../utils/sp.util');
 const { emitNewMessage, emitConversationUpdated, emitLeadCreated } = require('../../../../config/socket');
 const { saveOutboundMessage } = require('../inbox/inbox.service');
+const { inboundLeadChatbotSync } = require('../../lead-chatbot/lead-chatbot.service');
 const { sendChannelMessage } = require('../webhooks/adapters/channel.dispatcher');
 const whatsappAdapter = require('../webhooks/adapters/whatsapp.adapter');
 const facebookAdapter = require('../webhooks/adapters/facebook.adapter');
@@ -14,35 +15,7 @@ const {
   runFlowStep,
 } = require('./flow.runner');
 
-async function syncInboundWithSp({
-  companyId,
-  channel,
-  socialAccountId,
-  widgetId,
-  phone,
-  leadName,
-  content,
-  mediaUrl,
-  messageType,
-  waMessageId,
-  metadata,
-}) {
-  const safePhone = String(phone || '').slice(0, 20);
-  const { firstRow } = await callSp('sp_lead_chatbot_inbound_sync', [
-    companyId,
-    channel,
-    socialAccountId || null,
-    widgetId || null,
-    safePhone,
-    leadName || safePhone,
-    content || '',
-    mediaUrl || null,
-    messageType || 'text',
-    waMessageId || null,
-    metadata ? JSON.stringify(metadata) : null,
-  ]);
-  return firstRow || null;
-}
+
 
 async function getLatestSession(companyId, leadId, channel, conversationId) {
   const [rows] = await pool.query(
@@ -171,7 +144,7 @@ async function processIncomingMessage({
   const normalizedPhone = normalizeContactPhone(senderId, channel);
   const defaultName = resolvedSenderName || buildDefaultContactName(channel, normalizedPhone);
 
-  const syncRow = await syncInboundWithSp({
+  const syncRow = await inboundLeadChatbotSync({
     companyId,
     channel,
     socialAccountId: socialAccount?.social_account_id || null,

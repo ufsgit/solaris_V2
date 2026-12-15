@@ -1,7 +1,7 @@
 const https = require('https');
 const axios = require('axios');
 const { pool } = require('../../../../db');
-const { callSp, parseJsonField } = require('../../../utils/sp.util');
+const { parseJsonField, withTransaction } = require('../../../utils/sp.util');
 const { decryptToken } = require('../../../utils/crypto.util');
 const {
   emitNewMessage,
@@ -61,7 +61,36 @@ async function assertLeadExists(companyId, leadId) {
 }
 
 async function getUnreadMap(companyId) {
-  const { rows } = await callSp('sp_lead_chatbot_unread_summary', [companyId]);
+  const [rows] = await pool.query(
+    `WITH ranked AS (
+       SELECT
+         c.lead_id,
+         c.conversation_id,
+         c.channel,
+         c.last_message_at,
+         c.last_message_preview,
+         SUM(c.unread_count) OVER (PARTITION BY c.lead_id) AS total_unread,
+         ROW_NUMBER() OVER (
+           PARTITION BY c.lead_id
+           ORDER BY c.last_message_at DESC, c.conversation_id DESC
+         ) AS rn
+       FROM conversations c
+       INNER JOIN leads l ON l.lead_id = c.lead_id
+       WHERE l.company_id = ?
+         AND l.is_deleted = 0
+     )
+     SELECT
+       lead_id,
+       total_unread,
+       conversation_id AS latest_conversation_id,
+       channel AS latest_channel,
+       last_message_at,
+       last_message_preview
+     FROM ranked
+     WHERE rn = 1`,
+    [companyId]
+  );
+
   const unreadMap = {};
 
   for (const row of rows) {
@@ -85,20 +114,86 @@ async function getLeadMessages(user, leadId, { conversationId = null, limit = 10
 
   const safeLimit = Math.min(500, Math.max(1, Number(limit) || 100));
   const safeOffset = Math.max(0, Number(offset) || 0);
-  const convIdParam = conversationId ? Number(conversationId) : null;
+  let selectedConvId = conversationId ? Number(conversationId) : null;
 
-  const { sets } = await callSp('sp_lead_chatbot_messages_get', [
-    user.companyId,
-    leadId,
-    convIdParam,
-    safeLimit,
-    safeOffset,
-  ]);
+  if (!selectedConvId) {
+    const [latestRows] = await pool.query(
+      `SELECT c.conversation_id
+       FROM conversations c
+       INNER JOIN leads l ON l.lead_id = c.lead_id
+       WHERE c.lead_id = ?
+         AND l.company_id = ?
+         AND l.is_deleted = 0
+       ORDER BY c.last_message_at DESC
+       LIMIT 1`,
+      [leadId, user.companyId]
+    );
+    selectedConvId = latestRows[0]?.conversation_id || null;
+  }
 
-  const conversations = (sets[0] || []).map(mapConversationItem);
-  const messages = (sets[1] || []).map(mapMessageItem);
+  const [convRows] = await pool.query(
+    `SELECT
+       c.conversation_id,
+       c.lead_id,
+       c.channel,
+       c.status,
+       c.assigned_to,
+       u.user_name AS assigned_to_name,
+       c.unread_count,
+       c.last_message_preview,
+       c.last_inbound_at,
+       c.last_message_at,
+       IF(
+         c.channel = 'website'
+         OR (c.last_inbound_at IS NOT NULL AND TIMESTAMPDIFF(HOUR, c.last_inbound_at, NOW()) < 24),
+         1, 0
+       ) AS is_window_open
+     FROM conversations c
+     INNER JOIN leads l ON l.lead_id = c.lead_id
+     LEFT JOIN users u ON u.user_id = c.assigned_to
+     WHERE c.lead_id = ?
+       AND l.company_id = ?
+       AND l.is_deleted = 0
+     ORDER BY c.last_message_at DESC`,
+    [leadId, user.companyId]
+  );
+
+  let msgRows = [];
+  if (selectedConvId) {
+    const [rows] = await pool.query(
+      `SELECT
+         m.message_id,
+         m.conversation_id,
+         m.direction,
+         m.sender_type,
+         m.sent_by,
+         u.user_name AS sent_by_name,
+         m.content,
+         m.media_url,
+         m.message_type,
+         m.status,
+         m.wa_message_id,
+         m.metadata,
+         m.sent_at
+       FROM messages m
+       INNER JOIN conversations c ON c.conversation_id = m.conversation_id
+       INNER JOIN leads l ON l.lead_id = c.lead_id
+       LEFT JOIN users u ON u.user_id = m.sent_by
+       WHERE m.conversation_id = ?
+         AND l.lead_id = ?
+         AND l.company_id = ?
+         AND l.is_deleted = 0
+       ORDER BY m.sent_at ASC, m.message_id ASC
+       LIMIT ? OFFSET ?`,
+      [selectedConvId, leadId, user.companyId, safeLimit, safeOffset]
+    );
+    msgRows = rows;
+  }
+
+  const conversations = convRows.map(mapConversationItem);
+  const messages = msgRows.map(mapMessageItem);
   const activeConversationId =
-    (messages[0]?.conversationId ?? convIdParam ?? conversations[0]?.conversationId) || null;
+    (messages[0]?.conversationId ?? selectedConvId ?? conversations[0]?.conversationId) || null;
 
   return {
     leadId: Number(leadId),
@@ -295,6 +390,298 @@ function resolveFbAttachment(msg) {
   return { mediaUrl: url, messageType: 'document' };
 }
 
+async function inboundLeadChatbotSync({
+  companyId,
+  channel,
+  socialAccountId = null,
+  widgetId = null,
+  phone,
+  leadName = '',
+  content = '',
+  mediaUrl = null,
+  messageType = 'text',
+  waMessageId = null,
+  metadata = null,
+}) {
+  const safePhone = String(phone || '').slice(0, 20);
+  const trimmedWaId =
+    typeof waMessageId === 'string' && waMessageId.trim() ? waMessageId.trim() : null;
+
+  if (trimmedWaId) {
+    const [dups] = await pool.query(
+      `SELECT m.message_id, m.conversation_id, c.lead_id
+       FROM messages m
+       INNER JOIN conversations c ON c.conversation_id = m.conversation_id
+       WHERE m.wa_message_id = ?
+       LIMIT 1`,
+      [trimmedWaId]
+    );
+    if (dups.length > 0) {
+      return {
+        is_duplicate: 1,
+        is_new_lead: 0,
+        lead_id: dups[0].lead_id,
+        conversation_id: dups[0].conversation_id,
+        message_id: dups[0].message_id,
+        assigned_to: null,
+      };
+    }
+  }
+
+  return withTransaction(async (conn) => {
+    const [existingLeads] = await conn.query(
+      `SELECT lead_id, assigned_to
+       FROM leads
+       WHERE company_id = ?
+         AND is_deleted = 0
+         AND (
+           phone = ?
+           OR CONCAT(REPLACE(IFNULL(country_code, ''), '+', ''), IFNULL(phone, '')) = ?
+         )
+       ORDER BY (phone = ?) DESC, lead_id ASC
+       LIMIT 1`,
+      [companyId, safePhone, safePhone, safePhone]
+    );
+
+    let leadId = existingLeads[0]?.lead_id || null;
+    let assignedTo = existingLeads[0]?.assigned_to ?? null;
+    let isNewLead = 0;
+
+    if (!leadId) {
+      isNewLead = 1;
+
+      const [[companyRow]] = await conn.query(
+        'SELECT company_name FROM companies WHERE company_id = ? LIMIT 1',
+        [companyId]
+      );
+      const [[userRow]] = await conn.query(
+        `SELECT user_id, user_name
+         FROM users
+         WHERE is_deleted = 0 AND is_active = 1
+         ORDER BY (company_id = ?) DESC, user_id ASC
+         LIMIT 1`,
+        [companyId]
+      );
+      const [[statusRow]] = await conn.query(
+        `SELECT status_id, status_name, is_follow, color, status_type_id, status_type_name
+         FROM status
+         WHERE is_deleted = 0 AND is_active = 1 AND view_in_id = 1
+         ORDER BY sequence ASC, status_id ASC
+         LIMIT 1`
+      );
+
+      let campaignId = null;
+      if (socialAccountId) {
+        const [[saRow]] = await conn.query(
+          `SELECT campaign_id
+           FROM social_accounts
+           WHERE social_account_id = ? AND is_deleted = 0
+           LIMIT 1`,
+          [socialAccountId]
+        );
+        campaignId = saRow?.campaign_id || null;
+      }
+
+      let sourceId = null;
+      let sourceName = null;
+      let branchId = null;
+      let branchName = null;
+      let departmentId = null;
+      let departmentName = null;
+      let assignedToName = null;
+
+      if (campaignId) {
+        const [[campaign]] = await conn.query(
+          `SELECT
+             source_id, source_name,
+             branch_id, branch_name,
+             department_id, department_name,
+             user_id, user_name, last_assigned_user_id
+           FROM campaigns
+           WHERE campaign_id = ? AND is_deleted = 0 AND is_active = 1
+           LIMIT 1`,
+          [campaignId]
+        );
+
+        if (campaign) {
+          sourceId = campaign.source_id ?? null;
+          sourceName = campaign.source_name || null;
+          branchId = campaign.branch_id ?? null;
+          branchName = campaign.branch_name || null;
+          departmentId = campaign.department_id ?? null;
+          departmentName = campaign.department_name || null;
+          assignedTo = campaign.user_id ?? null;
+          assignedToName = campaign.user_name || null;
+
+          if (!assignedTo) {
+            const conds = ['is_deleted = 0', 'is_active = 1'];
+            const params = [];
+            if (departmentId) {
+              conds.push('department_id = ?');
+              params.push(departmentId);
+            }
+            if (branchId) {
+              conds.push('branch_id = ?');
+              params.push(branchId);
+            }
+
+            let nextUser = null;
+            if (campaign.last_assigned_user_id) {
+              const [afterRows] = await conn.query(
+                `SELECT user_id, user_name
+                 FROM users
+                 WHERE ${conds.join(' AND ')} AND user_id > ?
+                 ORDER BY user_id ASC
+                 LIMIT 1`,
+                [...params, campaign.last_assigned_user_id]
+              );
+              nextUser = afterRows[0] || null;
+            }
+            if (!nextUser) {
+              const [wrapRows] = await conn.query(
+                `SELECT user_id, user_name
+                 FROM users
+                 WHERE ${conds.join(' AND ')}
+                 ORDER BY user_id ASC
+                 LIMIT 1`,
+                params
+              );
+              nextUser = wrapRows[0] || null;
+            }
+
+            if (nextUser) {
+              assignedTo = nextUser.user_id;
+              assignedToName = nextUser.user_name || null;
+              await conn.query(
+                'UPDATE campaigns SET last_assigned_user_id = ? WHERE campaign_id = ?',
+                [assignedTo, campaignId]
+              );
+            }
+          }
+        }
+      }
+
+      if (!sourceName) {
+        sourceName = channel;
+      }
+
+      const resolvedName = String(leadName || '').trim() || safePhone;
+      const [leadInsert] = await conn.query(
+        `INSERT INTO leads (
+           lead_name, phone,
+           source_id, source_name,
+           assigned_to, assigned_to_name,
+           company_id, company_name,
+           branch_id, branch_name,
+           department_id, department_name,
+           status_id, status_name, is_follow, color, status_type_id, status_type_name,
+           created_by_user_id, created_by_user_name, is_deleted
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        [
+          resolvedName,
+          safePhone,
+          sourceId,
+          sourceName,
+          assignedTo,
+          assignedToName,
+          companyId,
+          companyRow?.company_name || null,
+          branchId,
+          branchName,
+          departmentId,
+          departmentName,
+          statusRow?.status_id ?? null,
+          statusRow?.status_name || 'none',
+          statusRow ? (Number(statusRow.is_follow) === 1 ? 1 : 0) : 0,
+          statusRow?.color || '#007bff',
+          statusRow?.status_type_id ?? null,
+          statusRow?.status_type_name ?? null,
+          userRow?.user_id || 1,
+          userRow?.user_name || 'Admin',
+        ]
+      );
+      leadId = leadInsert.insertId;
+    }
+
+    const [activeConvs] = await conn.query(
+      `SELECT conversation_id
+       FROM conversations
+       WHERE lead_id = ? AND channel = ? AND status IN ('open', 'pending')
+       ORDER BY last_message_at DESC
+       LIMIT 1`,
+      [leadId, channel]
+    );
+
+    let conversationId = activeConvs[0]?.conversation_id || null;
+    if (!conversationId) {
+      const [resolvedConvs] = await conn.query(
+        `SELECT conversation_id
+         FROM conversations
+         WHERE lead_id = ? AND channel = ? AND status = 'resolved'
+         ORDER BY last_message_at DESC
+         LIMIT 1`,
+        [leadId, channel]
+      );
+
+      if (resolvedConvs.length > 0) {
+        conversationId = resolvedConvs[0].conversation_id;
+        await conn.query(
+          `UPDATE conversations
+           SET status = 'open',
+               social_account_id = IFNULL(?, social_account_id),
+               widget_id = IFNULL(?, widget_id)
+           WHERE conversation_id = ?`,
+          [socialAccountId, widgetId, conversationId]
+        );
+      } else {
+        const [convInsert] = await conn.query(
+          `INSERT INTO conversations (
+             lead_id, channel, status, assigned_to, social_account_id, widget_id
+           ) VALUES (?, ?, 'open', ?, ?, ?)`,
+          [leadId, channel, assignedTo, socialAccountId, widgetId]
+        );
+        conversationId = convInsert.insertId;
+      }
+    }
+
+    const msgType = String(messageType || '').trim() || 'text';
+    const serializedMeta =
+      metadata === null || metadata === undefined
+        ? null
+        : typeof metadata === 'string'
+          ? metadata
+          : JSON.stringify(metadata);
+
+    const [msgInsert] = await conn.query(
+      `INSERT INTO messages (
+         conversation_id, direction, sender_type, sent_by,
+         content, media_url, message_type, status, wa_message_id, metadata
+       ) VALUES (?, 'inbound', 'customer', NULL, ?, ?, ?, 'delivered', ?, ?)`,
+      [conversationId, content, mediaUrl, msgType, trimmedWaId, serializedMeta]
+    );
+
+    const preview = String(content || `[${msgType}]`).slice(0, 255);
+    await conn.query(
+      `UPDATE conversations
+       SET last_message_at = CURRENT_TIMESTAMP,
+           last_inbound_at = CURRENT_TIMESTAMP,
+           last_message_preview = ?,
+           unread_count = unread_count + 1
+       WHERE conversation_id = ?`,
+      [preview, conversationId]
+    );
+
+    return {
+      is_duplicate: 0,
+      is_new_lead: isNewLead,
+      lead_id: leadId,
+      conversation_id: conversationId,
+      message_id: msgInsert.insertId,
+      assigned_to: assignedTo,
+    };
+  });
+}
+
 async function syncFacebookMessages(companyId = 1) {
   if (isFacebookSyncRunning) {
     return { synced: 0, skipped: true };
@@ -388,19 +775,19 @@ async function syncFacebookMessages(companyId = 1) {
           const senderPhone = String(m.from.id).slice(0, 20);
           const senderName = m.from.name || `Facebook ${senderPhone}`;
 
-          const { firstRow } = await callSp('sp_lead_chatbot_inbound_sync', [
+          const firstRow = await inboundLeadChatbotSync({
             companyId,
-            'facebook',
-            acc.social_account_id,
-            null,
-            senderPhone,
-            senderName,
+            channel: 'facebook',
+            socialAccountId: acc.social_account_id,
+            widgetId: null,
+            phone: senderPhone,
+            leadName: senderName,
             content,
             mediaUrl,
             messageType,
-            m.id,
-            null,
-          ]);
+            waMessageId: m.id,
+            metadata: null,
+          });
 
           rememberFbMessageId(m.id);
 
@@ -488,6 +875,7 @@ module.exports = {
   replyToLeadChat,
   markLeadChatRead,
   convertChatToLead,
+  inboundLeadChatbotSync,
   syncFacebookMessages,
   startFacebookSyncPolling,
   stopFacebookSyncPolling,
