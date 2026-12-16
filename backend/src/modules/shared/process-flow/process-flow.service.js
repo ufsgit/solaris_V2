@@ -69,15 +69,30 @@ async function listProcessFlows({ search = '', enquiryForId = null, page = 1, li
   };
 }
 
+function buildProcessFlowString(payload = {}) {
+  const enquiryForIds = Array.isArray(payload.enquiryForId)
+    ? payload.enquiryForId.filter((id) => id != null).join(',')
+    : payload.enquiryForId != null
+    ? String(payload.enquiryForId)
+    : '';
+  const taskTypeId = payload.taskTypeId != null ? String(payload.taskTypeId) : '';
+  const statusId = payload.statusId != null ? String(payload.statusId) : '';
+  const optionIds = Array.isArray(payload.customFields)
+    ? payload.customFields
+        .map((cf) => cf?.optionId)
+        .filter((id) => id != null && id !== '')
+        .join(',')
+    : '';
+
+  return [enquiryForIds, taskTypeId, statusId, optionIds].filter(Boolean).join('-') || 'Process Flow';
+}
+
 async function createProcessFlow(payload = {}) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
 
-    const processFlowString =
-      payload.processFlowString ||
-      [payload.enquiryForName, payload.taskTypeName, payload.statusName].filter(Boolean).join(' - ') ||
-      'Process Flow';
+    const processFlowString = buildProcessFlowString(payload);
 
     const [pfResult] = await conn.query(
       `INSERT INTO process_flow (
@@ -306,10 +321,7 @@ async function updateProcessFlow(id, payload = {}) {
   try {
     await conn.beginTransaction();
 
-    const processFlowString =
-      payload.processFlowString ||
-      [payload.enquiryForName, payload.taskTypeName, payload.statusName].filter(Boolean).join(' - ') ||
-      'Process Flow';
+    const processFlowString = buildProcessFlowString(payload);
 
     await conn.query(
       `UPDATE process_flow SET
