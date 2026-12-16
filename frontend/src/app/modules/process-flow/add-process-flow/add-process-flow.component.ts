@@ -80,6 +80,8 @@ export class AddProcessFlowComponent implements OnInit {
   selectedTaskTypeStatusItems: SingleDropdownOption[] = [];
   selectedLeadStatusItems: SingleDropdownOption[] = [];
   updateInLeadCustomer = false;
+  templateId = '';
+  msgTemplateId = '';
 
   selectedCompanyItems: SingleDropdownOption[] = [];
   selectedBranchItems: SingleDropdownOption[] = [];
@@ -485,6 +487,8 @@ export class AddProcessFlowComponent implements OnInit {
           this.selectedTaskTypeStatusItems = [{ id: d.statusId, label: d.statusName || '' }];
         }
         this.updateInLeadCustomer = Boolean(d.updateInLeadStatus);
+        this.templateId = d.templateId || '';
+        this.msgTemplateId = d.msgTemplateId || '';
         if (d.leadStatusId) {
           this.selectedLeadStatusItems = [{ id: d.leadStatusId, label: d.leadStatusName || '' }];
         }
@@ -580,6 +584,8 @@ export class AddProcessFlowComponent implements OnInit {
       updateInLeadStatus: this.updateInLeadCustomer,
       leadStatusId: ls?.id ?? null,
       leadStatusName: ls?.label ?? '',
+      templateId: this.templateId.trim() || null,
+      msgTemplateId: this.msgTemplateId.trim() || null,
       customFields: this.committedCustomFields().map((cf) => ({
         id: cf.id,
         label: cf.label,

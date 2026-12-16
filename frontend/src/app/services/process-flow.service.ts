@@ -25,6 +25,8 @@ export interface CreateProcessFlowPayload {
   updateInLeadStatus: boolean;
   leadStatusId: number | null;
   leadStatusName: string;
+  templateId?: string | null;
+  msgTemplateId?: string | null;
   customFields: Array<{
     id: number;
     label: string;

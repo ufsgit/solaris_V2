@@ -151,6 +151,33 @@
           }
         </div>
 
+        <div class="apf-section-block">
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div class="apf-field">
+              <label for="pfTemplateId">Template ID</label>
+              <input
+                id="pfTemplateId"
+                type="text"
+                name="templateId"
+                class="apf-native-select"
+                placeholder="Template ID"
+                [(ngModel)]="templateId"
+              />
+            </div>
+            <div class="apf-field">
+              <label for="pfMsgTemplateId">Message Template</label>
+              <input
+                id="pfMsgTemplateId"
+                type="text"
+                name="msgTemplateId"
+                class="apf-native-select"
+                placeholder="Message Template"
+                [(ngModel)]="msgTemplateId"
+              />
+            </div>
+          </div>
+        </div>
+
         <div class="apf-create-task-section">
           <h3 class="apf-section-title">Create task</h3>
 

@@ -91,8 +91,10 @@ async function createProcessFlow(payload = {}) {
         update_in_lead_status,
         lead_status_id,
         lead_status_name,
+        template_id,
+        msg_template_id,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         processFlowString,
         payload.enquiryForId ? JSON.stringify(Array.isArray(payload.enquiryForId) ? payload.enquiryForId : [payload.enquiryForId]) : null,
@@ -104,6 +106,8 @@ async function createProcessFlow(payload = {}) {
         payload.updateInLeadStatus ? 1 : 0,
         payload.leadStatusId || null,
         payload.leadStatusName || '',
+        payload.templateId || null,
+        payload.msgTemplateId || null,
       ]
     );
 
@@ -275,6 +279,8 @@ async function getProcessFlowById(id) {
     updateInLeadStatus: Boolean(flow.update_in_lead_status),
     leadStatusId: flow.lead_status_id,
     leadStatusName: flow.lead_status_name,
+    templateId: flow.template_id || '',
+    msgTemplateId: flow.msg_template_id || '',
     customFields: (customFields || []).map((cf) => ({
       ...cf,
       isViewOnly: Boolean(cf.isViewOnly),
@@ -316,7 +322,9 @@ async function updateProcessFlow(id, payload = {}) {
         status_name = ?,
         update_in_lead_status = ?,
         lead_status_id = ?,
-        lead_status_name = ?
+        lead_status_name = ?,
+        template_id = ?,
+        msg_template_id = ?
        WHERE flow_id = ? AND is_deleted = 0`,
       [
         processFlowString,
@@ -329,6 +337,8 @@ async function updateProcessFlow(id, payload = {}) {
         payload.updateInLeadStatus ? 1 : 0,
         payload.leadStatusId || null,
         payload.leadStatusName || '',
+        payload.templateId || null,
+        payload.msgTemplateId || null,
         id,
       ]
     );
