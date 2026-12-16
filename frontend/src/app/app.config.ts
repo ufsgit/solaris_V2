@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { ApplicationConfig, inject, provideZoneChangeDetection } from '@angular/core';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter, withHashLocation, withViewTransitions } from '@angular/router';
 
 import { routes } from './app.routes';
@@ -33,5 +34,6 @@ export const appConfig: ApplicationConfig = {
       })
     ),
     provideHttpClient(),
+    provideAnimationsAsync(),
   ],
 };

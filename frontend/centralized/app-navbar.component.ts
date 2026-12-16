@@ -148,7 +148,7 @@ export interface AppNavItem {
       gap: 6px;
       padding: 7px 14px;
       border: none;
-      border-radius: var(--radius-pill, 9999px);
+      border-radius: 6px;
       background: var(--color-primary, #2563eb);
       color: var(--color-on-primary, #ffffff);
       font-size: 12.5px;

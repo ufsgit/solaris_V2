@@ -112,11 +112,18 @@
             </tr>
             } @else {
             @for (user of pagedUsers(); track user.id) {
-            <tr>
+            <tr [class.is-inactive]="user.status !== 'Active'">
               <td>
                 <div class="user-cell">
-                  <div class="avatar" [ngClass]="'avatar-' + user.role.toLowerCase()">
-                    {{ getInitials(user.fullName) }}
+                  <div
+                    class="avatar"
+                    style="cursor: pointer;"
+                    [attr.data-user-id]="user.id"
+                    [style.background]="getAvatarColor(user.fullName)"
+                    [title]="'Click to change avatar for ' + user.fullName"
+                    (click)="openAvatarPicker(user, $event)"
+                  >
+                    <img class="avatar-img" [src]="getAvatarUrl(user.fullName, user.id)" [alt]="user.fullName" loading="lazy" />
                   </div>
                   <div class="user-meta">
                     <span class="user-name">{{ user.fullName }}</span>
@@ -158,45 +165,44 @@
 
               <td class="actions-col">
                 <div class="row-actions">
-                  <label class="inline-status-toggle"
-                    [title]="user.status === 'Active' ? 'Click to deactivate user' : 'Click to activate user'">
-                    <button type="button" role="switch" class="inline-toggle-switch"
-                      [class.is-active]="user.status === 'Active'" [attr.aria-checked]="user.status === 'Active'"
-                      [disabled]="togglingUserId() === user.id" [attr.aria-label]="'Toggle status for ' + user.fullName"
-                      (click)="toggleUserStatus(user)">
-                      <span class="inline-toggle-knob"></span>
-                    </button>
-                    <span class="inline-toggle-text" [class.active]="user.status === 'Active'">
-                      {{ user.status }}
-                    </span>
-                  </label>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="um-seg-switch"
+                    [class.is-active]="user.status === 'Active'"
+                    [attr.aria-checked]="user.status === 'Active'"
+                    [disabled]="togglingUserId() === user.id"
+                    [attr.aria-label]="'Toggle status for ' + user.fullName"
+                    (click)="toggleUserStatus(user)"
+                  >
+                    <span class="um-seg-thumb" aria-hidden="true"></span>
+                    <span class="um-seg-opt" [class.selected]="user.status === 'Active'">On</span>
+                    <span class="um-seg-opt" [class.selected]="user.status !== 'Active'">Off</span>
+                  </button>
 
                   <span class="row-action-divider" aria-hidden="true"></span>
 
-                  <button type="button" class="action-chip-btn perm" title="Menu Permission"
+                  <button type="button" class="um-icon-btn perm" title="Menu Permission" aria-label="Menu Permission"
                     (click)="openPermissionModal(user)">
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <path
                         d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 15-4-4 1.41-1.41L10 13.17l6.59-6.59L18 8l-8 8z" />
                     </svg>
-                    <span>Menu Permission</span>
                   </button>
 
-                  <app-action-button
-                    variant="secondary"
-                    size="sm"
-                    label="Edit"
-                    [fullWidth]="false"
-                    (pressed)="openEditModal(user)"
-                  ></app-action-button>
+                  <button type="button" class="um-icon-btn edit" title="Edit User" aria-label="Edit User"
+                    (click)="openEditModal(user)">
+                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
+                    </svg>
+                  </button>
 
-                  <app-action-button
-                    variant="danger"
-                    size="sm"
-                    label="Delete"
-                    [fullWidth]="false"
-                    (pressed)="requestDelete(user)"
-                  ></app-action-button>
+                  <button type="button" class="um-icon-btn danger" title="Delete User" aria-label="Delete User"
+                    (click)="requestDelete(user)">
+                    <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                      <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
                 </div>
               </td>
             </tr>
@@ -380,6 +386,29 @@
   <app-user-modal [open]="isModalOpen()" [editingUserId]="editingUserId()" [initialForm]="modalFormInitial()"
     [saving]="saving()" [availableTeamMembers]="availableTeamMembers()"
     (closeModal)="closeModal()" (saveUser)="saveUser($event)"></app-user-modal>
+
+  <!-- Avatar Picker Modal -->
+  @if (avatarPickerUser(); as pickerUser) {
+    <div class="overlay-backdrop centered" (click)="closeAvatarPicker()" role="presentation">
+      <div class="um-avatar-modal" (click)="$event.stopPropagation()">
+        <div class="um-avatar-modal-head">
+          <h3>Choose Avatar for {{ pickerUser.fullName }}</h3>
+          <button type="button" class="um-icon-btn" (click)="closeAvatarPicker()" aria-label="Close">×</button>
+        </div>
+        <div class="um-avatar-grid">
+          @for (seed of avatarPresets; track seed) {
+            <button
+              type="button"
+              class="um-avatar-option"
+              (click)="selectAvatarSeed(pickerUser, seed, $event)"
+            >
+              <img [src]="getAvatarUrl(seed)" [alt]="seed" />
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
 
   <!-- Delete Confirmation Modal -->
   @if (userPendingDelete(); as target) {
