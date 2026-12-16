@@ -13,7 +13,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
 import { AlertService } from '../../../../../services/alert.service';
 import { AuthService } from '../../../../../services/auth.service';
@@ -36,18 +35,43 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
           <p>When this lead messages on WhatsApp, Facebook, Instagram, or Website chat, the conversation will appear here.</p>
         </div>
       } @else {
-        <!-- Channel Switcher -->
+        <!-- Channel Switcher & Live Reply Status -->
         <div class="lct-head">
           <div class="lct-channels">
             @for (conv of conversations(); track conv.conversationId) {
               <button
                 type="button"
                 class="lct-channel-btn"
+                [ngClass]="'ch-' + conv.channel"
                 [class.active]="activeConversationId() === conv.conversationId"
                 (click)="selectConversation(conv.conversationId)"
               >
-                <span class="lct-channel-pill" [class]="'ch-' + conv.channel">{{ conv.channel }}</span>
-                <span class="lct-status">{{ conv.status }}</span>
+                @switch (conv.channel) {
+                  @case ('facebook') {
+                    <svg class="lct-brand-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.908 1.438 5.504 3.686 7.2V22l3.368-1.85c.898.248 1.85.382 2.946.382 5.523 0 10-4.145 10-9.243C22 6.145 17.523 2 12 2Zm1.06 12.44-2.548-2.718-4.97 2.718 5.468-5.805 2.61 2.718 4.908-2.718-5.468 5.805Z"/>
+                    </svg>
+                  }
+                  @case ('whatsapp') {
+                    <svg class="lct-brand-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.26-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.42.74-2.12 1.01-2.41.26-.29.58-.36.77-.36.19 0 .38.01.55.01.18 0 .42-.07.66.5.24.58.82 2.01.89 2.16.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.3.38-.43.51-.14.15-.29.31-.13.6.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.15.46.12.63-.07.17-.2.73-.85.92-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.48.22.55.34.07.12.07.7-.17 1.38Z"/>
+                    </svg>
+                  }
+                  @case ('instagram') {
+                    <svg class="lct-brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="5"/>
+                      <circle cx="12" cy="12" r="4"/>
+                      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+                    </svg>
+                  }
+                  @default {
+                    <svg class="lct-brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9"/>
+                      <path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+                    </svg>
+                  }
+                }
+                <span class="lct-channel-name">{{ conv.channel | titlecase }}</span>
                 @if (conv.unreadCount > 0) {
                   <span class="lct-unread">{{ conv.unreadCount }}</span>
                 }
@@ -55,15 +79,18 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
             }
           </div>
 
-          @if (activeConversationId(); as convId) {
-            <app-action-button
-              variant="secondary"
-              size="sm"
-              label="Open in Inbox"
-              [fullWidth]="false"
-              (pressed)="openInFullInbox(convId)"
-            ></app-action-button>
-          }
+          <div class="lct-head-meta">
+            @if (activeConversation(); as activeConv) {
+              @if (activeConv.channel === 'website' || activeConv.isWindowOpen) {
+                <span class="lct-window-pill is-open">
+                  <span class="lct-window-dot"></span>
+                  Live Reply Ready
+                </span>
+              } @else {
+                <span class="lct-window-pill is-expired">24h Window Expired</span>
+              }
+            }
+          </div>
         </div>
 
         <!-- Messages Thread -->
@@ -151,15 +178,16 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
         height: 100%;
         background: var(--color-surface, #ffffff);
         border: 1px solid var(--color-border, #e2e8f0);
-        border-radius: 14px;
+        border-radius: 16px;
         overflow: hidden;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
       }
       .lct-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 12px 18px;
+        padding: 12px 20px;
         border-bottom: 1px solid var(--color-border, #e2e8f0);
         background: var(--color-surface-subtle, #f8fafc);
         flex-wrap: wrap;
@@ -175,38 +203,97 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        padding: 6px 13px;
+        padding: 7px 14px;
         border-radius: 999px;
         border: 1px solid var(--color-border, #e2e8f0);
         background: var(--color-surface, #ffffff);
         color: var(--color-text, #0f172a);
-        font-size: 12px;
+        font-size: 12.5px;
+        font-weight: 600;
         cursor: pointer;
-        transition: all 0.16s ease;
+        transition: all 0.18s ease;
       }
       .lct-channel-btn:hover {
-        border-color: var(--color-border-hover, #cbd5e1);
+        transform: translateY(-1px);
       }
-      .lct-channel-btn.active {
-        border-color: var(--color-primary, #2563eb);
-        background: var(--color-primary-soft, #eff6ff);
-        box-shadow: 0 2px 8px var(--color-primary-ring, rgba(37, 99, 235, 0.12));
+      .lct-brand-icon {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
       }
-      .lct-channel-pill {
-        font-weight: 700;
-        text-transform: uppercase;
-        font-size: 10.5px;
-        letter-spacing: 0.03em;
+      .lct-channel-name {
+        letter-spacing: -0.01em;
       }
-      .lct-channel-pill.ch-whatsapp { color: #16a34a; }
-      .lct-channel-pill.ch-facebook { color: #2563eb; }
-      .lct-channel-pill.ch-instagram { color: #db2777; }
-      .lct-channel-pill.ch-website { color: #7c3aed; }
-      .lct-status {
+      .lct-channel-btn.ch-facebook {
+        color: #1877f2;
+        background: rgba(24, 119, 242, 0.08);
+        border-color: rgba(24, 119, 242, 0.24);
+      }
+      .lct-channel-btn.ch-facebook.active {
+        background: rgba(24, 119, 242, 0.13);
+        border-color: rgba(24, 119, 242, 0.48);
+        box-shadow: 0 4px 12px rgba(24, 119, 242, 0.16);
+      }
+      .lct-channel-btn.ch-whatsapp {
+        color: #16a34a;
+        background: rgba(22, 163, 74, 0.08);
+        border-color: rgba(22, 163, 74, 0.24);
+      }
+      .lct-channel-btn.ch-whatsapp.active {
+        background: rgba(22, 163, 74, 0.13);
+        border-color: rgba(22, 163, 74, 0.48);
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.16);
+      }
+      .lct-channel-btn.ch-instagram {
+        color: #e1306c;
+        background: rgba(225, 48, 108, 0.08);
+        border-color: rgba(225, 48, 108, 0.24);
+      }
+      .lct-channel-btn.ch-instagram.active {
+        background: rgba(225, 48, 108, 0.13);
+        border-color: rgba(225, 48, 108, 0.48);
+        box-shadow: 0 4px 12px rgba(225, 48, 108, 0.16);
+      }
+      .lct-channel-btn.ch-website {
+        color: #7c3aed;
+        background: rgba(124, 58, 237, 0.08);
+        border-color: rgba(124, 58, 237, 0.24);
+      }
+      .lct-channel-btn.ch-website.active {
+        background: rgba(124, 58, 237, 0.13);
+        border-color: rgba(124, 58, 237, 0.48);
+        box-shadow: 0 4px 12px rgba(124, 58, 237, 0.16);
+      }
+      .lct-head-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .lct-window-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         font-size: 11px;
-        font-weight: 500;
-        color: var(--color-text-muted, #64748b);
-        text-transform: capitalize;
+        font-weight: 600;
+        padding: 5px 11px;
+        border-radius: 999px;
+      }
+      .lct-window-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #10b981;
+      }
+      .lct-window-pill.is-open {
+        background: rgba(16, 185, 129, 0.1);
+        color: #059669;
+        border: 1px solid rgba(16, 185, 129, 0.22);
+      }
+      .lct-window-pill.is-expired {
+        background: rgba(245, 158, 11, 0.1);
+        color: #d97706;
+        border: 1px solid rgba(245, 158, 11, 0.22);
       }
       .lct-unread {
         min-width: 18px;
@@ -225,11 +312,13 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
         flex: 1;
         min-height: 0;
         overflow-y: auto;
-        padding: 18px 22px;
+        padding: 22px 26px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        background: var(--color-bg, #f8fafc);
+        gap: 14px;
+        background:
+          radial-gradient(circle at 18% 0%, var(--color-primary-glow, rgba(37, 99, 235, 0.05)), transparent 55%),
+          var(--color-bg, #f8fafc);
         scrollbar-width: thin;
       }
       .lct-msg-row {
@@ -242,22 +331,26 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
         justify-content: flex-end;
       }
       .lct-bubble {
-        min-width: 180px;
+        min-width: 200px;
         max-width: min(68%, 540px);
-        padding: 10px 14px;
-        border-radius: 14px;
+        padding: 11px 15px;
+        border-radius: 16px;
         border: 1px solid var(--color-border, #e2e8f0);
         background: var(--color-surface, #ffffff);
         color: var(--color-text, #0f172a);
         font-size: 13.5px;
-        line-height: 1.48;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        line-height: 1.5;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
       }
       .lct-msg-row.inbound .lct-bubble {
         border-bottom-left-radius: 4px;
       }
       .lct-msg-row.outbound .lct-bubble {
-        background: var(--color-primary-soft, #eff6ff);
+        background: linear-gradient(
+          135deg,
+          color-mix(in srgb, var(--color-primary, #2563eb) 13%, var(--color-surface, #ffffff)),
+          color-mix(in srgb, var(--color-primary, #2563eb) 6%, var(--color-surface, #ffffff))
+        );
         border-color: var(--color-primary-border, #bfdbfe);
         border-bottom-right-radius: 4px;
       }
@@ -265,11 +358,12 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 14px;
+        gap: 16px;
         font-size: 10.5px;
         font-weight: 600;
         color: var(--color-text-muted, #64748b);
-        margin-bottom: 4px;
+        margin-bottom: 5px;
+        font-variant-numeric: tabular-nums;
       }
       .lct-text {
         white-space: pre-wrap;
@@ -284,7 +378,7 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
       }
       .lct-composer {
         flex-shrink: 0;
-        padding: 12px 18px;
+        padding: 14px 20px;
         border-top: 1px solid var(--color-border, #e2e8f0);
         background: var(--color-surface, #ffffff);
         display: flex;
@@ -299,23 +393,29 @@ import { LeadChatConversation, LeadChatbotService } from '../../../lead-chatbot.
         display: flex;
         gap: 10px;
         align-items: center;
+        padding: 5px 6px 5px 14px;
+        border-radius: 14px;
+        border: 1px solid var(--color-input-border, #cbd5e1);
+        background: var(--color-surface-subtle, #f8fafc);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+      }
+      .lct-composer-row:focus-within {
+        border-color: var(--color-primary, #2563eb);
+        background: var(--color-surface, #ffffff);
+        box-shadow: 0 0 0 3px var(--color-primary-ring, rgba(37, 99, 235, 0.14));
       }
       .lct-composer-row input {
         flex: 1;
         min-width: 0;
-        height: 40px;
-        padding: 0 14px;
-        border-radius: 10px;
-        border: 1px solid var(--color-input-border, #cbd5e1);
-        background: var(--color-surface-subtle, #f8fafc);
+        height: 36px;
+        padding: 0;
+        border: none;
+        background: transparent;
         color: var(--color-text, #0f172a);
         font-size: 13.5px;
-        transition: border-color 0.16s ease, box-shadow 0.16s ease;
       }
       .lct-composer-row input:focus {
         outline: none;
-        border-color: var(--color-primary, #2563eb);
-        box-shadow: 0 0 0 3px var(--color-primary-ring, rgba(37, 99, 235, 0.14));
       }
       .lct-empty,
       .lct-empty-thread {
@@ -338,7 +438,6 @@ export class LeadChatTabComponent implements OnInit, OnChanges, OnDestroy {
   private readonly socketService = inject(ChatbotSocketService);
   private readonly authService = inject(AuthService);
   private readonly alertService = inject(AlertService);
-  private readonly router = inject(Router);
 
   @Input({ required: true }) leadId!: number;
   @Input() initialConversationId: number | null = null;
@@ -372,10 +471,6 @@ export class LeadChatTabComponent implements OnInit, OnChanges, OnDestroy {
     this.subs.add(
       this.socketService.messageNew$.subscribe((evt) => this.handleSocketMessage(evt))
     );
-
-    if (this.leadId) {
-      this.loadMessages(this.initialConversationId);
-    }
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -403,7 +498,8 @@ export class LeadChatTabComponent implements OnInit, OnChanges, OnDestroy {
           this.messages.set(data?.messages || []);
           this.scrollToBottom();
 
-          if (activeId) {
+          const activeConv = convs.find((c) => c.conversationId === activeId) || null;
+          if (activeId && (activeConv?.unreadCount || 0) > 0) {
             this.markAsRead(activeId);
           }
         },
@@ -445,12 +541,6 @@ export class LeadChatTabComponent implements OnInit, OnChanges, OnDestroy {
           void this.alertService.error(msg);
         },
       });
-  }
-
-  openInFullInbox(conversationId: number): void {
-    void this.router.navigate(['/chatbot/inbox'], {
-      queryParams: { conversationId },
-    });
   }
 
   private markAsRead(conversationId: number): void {

@@ -273,7 +273,7 @@ import { ApiService } from '../../../services/api.service';
                             type="button"
                             class="action-icon-btn lead-chat-trigger"
                             [class.has-unread]="(unreadMap()[lead.id]?.totalUnread || 0) > 0"
-                            title="Open Lead Chat"
+                            [title]="(unreadMap()[lead.id]?.totalUnread || 0) > 0 ? 'Open Lead Chat (' + unreadMap()[lead.id]?.totalUnread + ' unread)' : 'Open Lead Chat'"
                             aria-label="Open Lead Chat"
                             (click)="openLeadChatDrawer(lead)"
                           >
@@ -285,7 +285,7 @@ import { ApiService } from '../../../services/api.service';
                               />
                             </svg>
                             @if ((unreadMap()[lead.id]?.totalUnread || 0) > 0) {
-                              <span class="lead-chat-badge">{{ unreadMap()[lead.id]?.totalUnread }}</span>
+                              <span class="lead-chat-count">{{ unreadMap()[lead.id]?.totalUnread }}</span>
                             }
                           </button>
 
@@ -1126,27 +1126,28 @@ import { ApiService } from '../../../services/api.service';
       }
 
       .lead-chat-trigger.has-unread {
-        border-color: var(--color-primary-border);
-        color: var(--color-primary);
-        background: var(--color-primary-soft);
+        width: auto;
+        min-width: 26px;
+        padding: 0 8px;
+        gap: 5px;
+        border-color: #ef4444;
+        color: #ef4444;
+        background: rgba(239, 68, 68, 0.12);
       }
 
-      .lead-chat-badge {
-        position: absolute;
-        top: -5px;
-        right: -5px;
-        min-width: 16px;
-        height: 16px;
-        padding: 0 4px;
-        border-radius: 999px;
-        background: var(--color-primary);
-        color: #ffffff;
-        font-size: 9.5px;
+      .lead-chat-trigger.has-unread:hover {
+        background: #ffffff !important;
+        border-color: #ffffff !important;
+        color: #dc2626 !important;
+      }
+
+      .lead-chat-count {
+        background: transparent !important;
+        color: inherit !important;
+        font-size: 11px;
         font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
         line-height: 1;
+        pointer-events: none;
       }
 
       .lead-chat-backdrop {
@@ -1432,28 +1433,34 @@ export class LeadListComponent implements OnInit, OnDestroy {
   private initLiveChatNotifications(): void {
     if (!this.authService.isAuthenticated()) return;
 
-    this.loadUnreadMap();
     this.socketService.connect();
 
     this.socketSubs.add(
       this.socketService.leadCreated$.subscribe(() => {
         this.fetchLeads();
-        this.loadUnreadMap();
       })
     );
 
     this.socketSubs.add(
-      this.socketService.conversationUpdated$.subscribe(() => {
-        this.loadUnreadMap();
+      this.socketService.conversationUpdated$.subscribe((evt) => {
+        if (evt.leadId && evt.unreadCount === 0) {
+          this.unreadMap.update((prev) => {
+            const current = prev[evt.leadId!];
+            if (!current) return prev;
+            return {
+              ...prev,
+              [evt.leadId!]: { ...current, totalUnread: 0 },
+            };
+          });
+        } else {
+          this.fetchLeads();
+        }
       })
     );
 
     this.socketSubs.add(
       this.socketService.messageNew$.subscribe((evt: SocketMessageEvent) => {
-        if (evt.isNewLead) {
-          this.fetchLeads();
-        }
-        this.loadUnreadMap();
+        this.fetchLeads();
 
         if (evt.direction === 'inbound' && evt.senderType === 'customer') {
           this.pushMessagePopup(evt);
@@ -1462,15 +1469,21 @@ export class LeadListComponent implements OnInit, OnDestroy {
     );
   }
 
-  loadUnreadMap(): void {
-    this.leadChatbotService.getUnreadMap().subscribe({
-      next: (res) => {
-        if (res?.success && res.data) {
-          this.unreadMap.set(res.data);
-        }
-      },
-      error: () => {},
-    });
+  private syncUnreadFromLeads(leads: Lead[]): void {
+    const next: Record<number, LeadUnreadSummary | undefined> = {};
+    for (const lead of leads) {
+      if ((lead.unreadCount || 0) > 0 || lead.latestConversationId) {
+        next[lead.id] = {
+          leadId: lead.id,
+          totalUnread: Number(lead.unreadCount || 0),
+          latestConversationId: lead.latestConversationId ?? null,
+          latestChannel: (lead.latestChannel as ChatChannel) || null,
+          lastMessageAt: null,
+          lastMessagePreview: '',
+        };
+      }
+    }
+    this.unreadMap.set(next);
   }
 
   private pushMessagePopup(evt: SocketMessageEvent): void {
@@ -1548,7 +1561,7 @@ export class LeadListComponent implements OnInit, OnDestroy {
   closeLeadChatDrawer(): void {
     this.chatDrawerLead.set(null);
     this.chatDrawerConversationId.set(null);
-    this.loadUnreadMap();
+    this.fetchLeads();
   }
 
   private loadDropdownFilters(): void {
@@ -1595,7 +1608,10 @@ export class LeadListComponent implements OnInit, OnDestroy {
         status: this.selectedStatus(),
         priority: this.selectedPriority(),
       })
-      .subscribe({ error: () => { } });
+      .subscribe({
+        next: (leads) => this.syncUnreadFromLeads(leads),
+        error: () => { },
+      });
   }
 
   fetchCalendarLeads(): void {

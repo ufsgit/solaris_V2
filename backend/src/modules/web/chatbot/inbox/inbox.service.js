@@ -92,6 +92,17 @@ async function saveOutboundMessage({
       [preview, conversationId]
     );
 
+    await conn.query(
+      `UPDATE leads l
+       INNER JOIN conversations c ON c.lead_id = l.lead_id
+       SET
+         l.fb_messages_count = l.fb_messages_count + IF(c.channel = 'facebook', 1, 0),
+         l.whatsapp_messages_count = l.whatsapp_messages_count + IF(c.channel = 'whatsapp', 1, 0)
+       WHERE c.conversation_id = ?
+         AND c.channel IN ('facebook', 'whatsapp')`,
+      [conversationId]
+    );
+
     return { message_id: insertRes.insertId };
   });
 }

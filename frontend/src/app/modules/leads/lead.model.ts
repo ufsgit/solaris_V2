@@ -38,4 +38,7 @@ export interface Lead {
   dateAdded: string;
   createdAt?: string;
   updatedAt?: string;
+  unreadCount?: number;
+  latestConversationId?: number | null;
+  latestChannel?: string | null;
 }

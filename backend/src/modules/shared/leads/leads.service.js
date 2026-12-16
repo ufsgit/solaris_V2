@@ -315,11 +315,55 @@ async function queryPaginatedLeads({
  * GET (paginated full list for Web) directly from leads table via parameterized SQL.
  */
 async function getLeads(filters = {}) {
-  return queryPaginatedLeads({
+  const result = await queryPaginatedLeads({
     ...filters,
     columns: '*',
     mapper: mapLeadRow,
   });
+
+  if (result.items.length > 0) {
+    const leadIds = result.items.map((item) => item.id);
+    const [convRows] = await pool.query(
+      `WITH ranked AS (
+         SELECT
+           lead_id,
+           conversation_id,
+           channel,
+           SUM(unread_count) OVER (PARTITION BY lead_id) AS total_unread,
+           ROW_NUMBER() OVER (
+             PARTITION BY lead_id
+             ORDER BY last_message_at DESC, conversation_id DESC
+           ) AS rn
+         FROM conversations
+         WHERE lead_id IN (?)
+       )
+       SELECT lead_id, total_unread, conversation_id, channel
+       FROM ranked
+       WHERE rn = 1`,
+      [leadIds]
+    );
+
+    const chatByLead = new Map();
+    for (const row of convRows) {
+      chatByLead.set(Number(row.lead_id), {
+        unreadCount: Number(row.total_unread || 0),
+        latestConversationId: Number(row.conversation_id) || null,
+        latestChannel: row.channel || null,
+      });
+    }
+
+    result.items = result.items.map((item) => {
+      const chat = chatByLead.get(item.id);
+      return {
+        ...item,
+        unreadCount: chat ? chat.unreadCount : 0,
+        latestConversationId: chat ? chat.latestConversationId : null,
+        latestChannel: chat ? chat.latestChannel : null,
+      };
+    });
+  }
+
+  return result;
 }
 
 const CALENDAR_LEAD_COLUMNS = [

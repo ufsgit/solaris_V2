@@ -671,6 +671,14 @@ async function inboundLeadChatbotSync({
       [preview, conversationId]
     );
 
+    if (channel === 'facebook' || channel === 'whatsapp') {
+      const countCol = channel === 'facebook' ? 'fb_messages_count' : 'whatsapp_messages_count';
+      await conn.query(
+        `UPDATE leads SET \`${countCol}\` = \`${countCol}\` + 1 WHERE lead_id = ?`,
+        [leadId]
+      );
+    }
+
     return {
       is_duplicate: 0,
       is_new_lead: isNewLead,

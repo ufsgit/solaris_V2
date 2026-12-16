@@ -8,6 +8,10 @@ function mapCampaignRow(row) {
     campaignName: row.campaign_name,
     sourceId: row.source_id ?? null,
     sourceName: row.source_name || '',
+    statusId: row.status_id ?? null,
+    statusName: row.status_name || '',
+    companyId: row.company_id ?? null,
+    companyName: row.company_name || '',
     branchId: row.branch_id ?? null,
     branchName: row.branch_name || '',
     departmentId: row.department_id ?? null,
@@ -23,12 +27,98 @@ const CAMPAIGN_SELECT = `
   SELECT
     campaign_id, campaign_name,
     source_id, source_name,
+    status_id, status_name,
+    company_id, company_name,
     branch_id, branch_name,
     department_id, department_name,
     user_id, user_name,
     is_active
   FROM campaigns
 `;
+
+async function resolveCampaignMeta(payload) {
+  let companyId = payload.companyId ? Number(payload.companyId) : null;
+  let companyName = payload.companyName ? String(payload.companyName).trim() : null;
+
+  if (!companyId && payload.branchId) {
+    const [[branchRow]] = await pool.query(
+      'SELECT company_id, company_name FROM branches WHERE branch_id = ? AND is_deleted = 0 LIMIT 1',
+      [Number(payload.branchId)]
+    );
+    if (branchRow?.company_id) {
+      companyId = branchRow.company_id;
+      companyName = branchRow.company_name || companyName;
+    }
+  }
+
+  if (companyId && !companyName) {
+    const [[coRow]] = await pool.query(
+      'SELECT company_name FROM companies WHERE company_id = ? AND is_deleted = 0 LIMIT 1',
+      [companyId]
+    );
+    companyName = coRow?.company_name || null;
+  }
+
+  if (!companyId) {
+    const [[firstCo]] = await pool.query(
+      'SELECT company_id, company_name FROM companies WHERE is_deleted = 0 ORDER BY company_id ASC LIMIT 1'
+    );
+    if (firstCo) {
+      companyId = firstCo.company_id;
+      companyName = firstCo.company_name || null;
+    }
+  }
+
+  let statusId = payload.statusId ? Number(payload.statusId) : null;
+  let statusName = payload.statusName ? String(payload.statusName).trim() : null;
+
+  if (statusId && !statusName) {
+    const [[stRow]] = await pool.query(
+      'SELECT status_name FROM status WHERE status_id = ? AND is_deleted = 0 LIMIT 1',
+      [statusId]
+    );
+    statusName = stRow?.status_name || null;
+  } else if (!statusId && statusName) {
+    const [[stRow]] = await pool.query(
+      'SELECT status_id FROM status WHERE status_name = ? AND is_deleted = 0 LIMIT 1',
+      [statusName]
+    );
+    statusId = stRow?.status_id ?? null;
+  }
+
+  if (!statusId) {
+    const [[defaultSt]] = await pool.query(
+      `SELECT status_id, status_name
+       FROM status
+       WHERE is_deleted = 0 AND is_active = 1 AND view_in_id = 1
+       ORDER BY sequence ASC, status_id ASC
+       LIMIT 1`
+    );
+    if (defaultSt) {
+      statusId = defaultSt.status_id;
+      statusName = defaultSt.status_name || null;
+    }
+  }
+
+  const userId = payload.userId ? Number(payload.userId) : null;
+  let userName = userId && payload.userName ? String(payload.userName).trim() : null;
+  if (userId && !userName) {
+    const [[userRow]] = await pool.query(
+      'SELECT user_name FROM users WHERE user_id = ? AND is_deleted = 0 LIMIT 1',
+      [userId]
+    );
+    userName = userRow?.user_name || null;
+  }
+
+  return {
+    companyId,
+    companyName,
+    statusId,
+    statusName,
+    userId,
+    userName,
+  };
+}
 
 /**
  * Lists non-deleted campaigns via direct parameterized SQL.
@@ -81,25 +171,32 @@ async function getCampaigns({ search = '', isActive = null, page = 1, limit = 10
  * Creates a campaign via direct parameterized SQL.
  */
 async function createCampaign(payload) {
+  const meta = await resolveCampaignMeta(payload);
   const [result] = await pool.query(
     `INSERT INTO campaigns (
        campaign_name,
        source_id, source_name,
+       status_id, status_name,
+       company_id, company_name,
        branch_id, branch_name,
        department_id, department_name,
        user_id, user_name,
        is_active, is_deleted
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
     [
       String(payload.campaignName || '').trim(),
       payload.sourceId ? Number(payload.sourceId) : null,
       payload.sourceName ? String(payload.sourceName).trim() : null,
+      meta.statusId,
+      meta.statusName,
+      meta.companyId,
+      meta.companyName,
       payload.branchId ? Number(payload.branchId) : null,
       payload.branchName ? String(payload.branchName).trim() : null,
       payload.departmentId ? Number(payload.departmentId) : null,
       payload.departmentName ? String(payload.departmentName).trim() : null,
-      payload.userId ? Number(payload.userId) : null,
-      payload.userId && payload.userName ? String(payload.userName).trim() : null,
+      meta.userId,
+      meta.userName,
       payload.isActive === undefined ? 1 : payload.isActive ? 1 : 0,
     ]
   );
@@ -116,12 +213,17 @@ async function createCampaign(payload) {
  */
 async function updateCampaign(campaignId, payload) {
   const id = Number(campaignId);
+  const meta = await resolveCampaignMeta(payload);
   const [result] = await pool.query(
     `UPDATE campaigns
      SET
        campaign_name = ?,
        source_id = ?,
        source_name = ?,
+       status_id = ?,
+       status_name = ?,
+       company_id = ?,
+       company_name = ?,
        branch_id = ?,
        branch_name = ?,
        department_id = ?,
@@ -134,12 +236,16 @@ async function updateCampaign(campaignId, payload) {
       String(payload.campaignName || '').trim(),
       payload.sourceId ? Number(payload.sourceId) : null,
       payload.sourceName ? String(payload.sourceName).trim() : null,
+      meta.statusId,
+      meta.statusName,
+      meta.companyId,
+      meta.companyName,
       payload.branchId ? Number(payload.branchId) : null,
       payload.branchName ? String(payload.branchName).trim() : null,
       payload.departmentId ? Number(payload.departmentId) : null,
       payload.departmentName ? String(payload.departmentName).trim() : null,
-      payload.userId ? Number(payload.userId) : null,
-      payload.userId && payload.userName ? String(payload.userName).trim() : null,
+      meta.userId,
+      meta.userName,
       payload.isActive === undefined ? 1 : payload.isActive ? 1 : 0,
       id,
     ]

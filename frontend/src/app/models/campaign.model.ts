@@ -3,6 +3,10 @@ export interface Campaign {
   campaignName: string;
   sourceId: number | null;
   sourceName: string;
+  statusId?: number | null;
+  statusName?: string;
+  companyId?: number | null;
+  companyName?: string;
   branchId: number | null;
   branchName: string;
   departmentId: number | null;
@@ -17,6 +21,10 @@ export interface SaveCampaignPayload {
   campaignName: string;
   sourceId?: number | null;
   sourceName?: string | null;
+  statusId?: number | null;
+  statusName?: string | null;
+  companyId?: number | null;
+  companyName?: string | null;
   branchId?: number | null;
   branchName?: string | null;
   departmentId?: number | null;

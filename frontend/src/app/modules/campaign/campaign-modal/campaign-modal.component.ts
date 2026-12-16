@@ -67,9 +67,32 @@ import { ActionButtonComponent } from '../../../shared/components/action-button/
                 </div>
 
                 <div class="cmp-field">
+                  <span>Lead Status</span>
+                  <app-dropdown
+                    type="lead_status"
+                    placeholder="Default Status"
+                    [selectedItems]="selectedStatus"
+                    (selectionChange)="onStatusSelect($event)"
+                  />
+                </div>
+              </div>
+
+              <div class="cmp-grid-2">
+                <div class="cmp-field">
+                  <span>Company</span>
+                  <app-dropdown
+                    type="company"
+                    placeholder="Select Company"
+                    [selectedItems]="selectedCompany"
+                    (selectionChange)="onCompanySelect($event)"
+                  />
+                </div>
+
+                <div class="cmp-field">
                   <span>Branch</span>
                   <app-dropdown
                     type="branch"
+                    [parentId]="companyId"
                     placeholder="Select Branch"
                     [selectedItems]="selectedBranch"
                     (selectionChange)="onBranchSelect($event)"
@@ -448,6 +471,10 @@ export class CampaignModalComponent implements OnChanges {
   campaignName = '';
   sourceId: number | null = null;
   sourceName = '';
+  statusId: number | null = null;
+  statusName = '';
+  companyId: number | null = null;
+  companyName = '';
   branchId: number | null = null;
   branchName = '';
   departmentId: number | null = null;
@@ -457,6 +484,8 @@ export class CampaignModalComponent implements OnChanges {
   isActive = true;
 
   selectedSource: SingleDropdownOption[] = [];
+  selectedStatus: SingleDropdownOption[] = [];
+  selectedCompany: SingleDropdownOption[] = [];
   selectedBranch: SingleDropdownOption[] = [];
   selectedDepartment: SingleDropdownOption[] = [];
   selectedUser: SingleDropdownOption[] = [];
@@ -468,6 +497,10 @@ export class CampaignModalComponent implements OnChanges {
       this.campaignName = this.campaign.campaignName;
       this.sourceId = this.campaign.sourceId;
       this.sourceName = this.campaign.sourceName;
+      this.statusId = this.campaign.statusId ?? null;
+      this.statusName = this.campaign.statusName || '';
+      this.companyId = this.campaign.companyId ?? null;
+      this.companyName = this.campaign.companyName || '';
       this.branchId = this.campaign.branchId;
       this.branchName = this.campaign.branchName;
       this.departmentId = this.campaign.departmentId;
@@ -477,6 +510,8 @@ export class CampaignModalComponent implements OnChanges {
       this.isActive = this.campaign.isActive;
 
       this.selectedSource = this.toSelected(this.sourceId, this.sourceName);
+      this.selectedStatus = this.toSelected(this.statusId, this.statusName);
+      this.selectedCompany = this.toSelected(this.companyId, this.companyName);
       this.selectedBranch = this.toSelected(this.branchId, this.branchName);
       this.selectedDepartment = this.toSelected(this.departmentId, this.departmentName);
       this.selectedUser = this.toSelected(this.userId, this.userName);
@@ -484,6 +519,10 @@ export class CampaignModalComponent implements OnChanges {
       this.campaignName = '';
       this.sourceId = null;
       this.sourceName = '';
+      this.statusId = null;
+      this.statusName = '';
+      this.companyId = null;
+      this.companyName = '';
       this.branchId = null;
       this.branchName = '';
       this.departmentId = null;
@@ -493,6 +532,8 @@ export class CampaignModalComponent implements OnChanges {
       this.isActive = true;
 
       this.selectedSource = [];
+      this.selectedStatus = [];
+      this.selectedCompany = [];
       this.selectedBranch = [];
       this.selectedDepartment = [];
       this.selectedUser = [];
@@ -508,6 +549,28 @@ export class CampaignModalComponent implements OnChanges {
     this.sourceId = first ? first.id : null;
     this.sourceName = first ? first.label : '';
     this.selectedSource = items;
+  }
+
+  onStatusSelect(items: SingleDropdownOption[]): void {
+    const first = items[0] || null;
+    this.statusId = first ? first.id : null;
+    this.statusName = first ? first.label : '';
+    this.selectedStatus = items;
+  }
+
+  onCompanySelect(items: SingleDropdownOption[]): void {
+    const first = items[0] || null;
+    this.companyId = first ? first.id : null;
+    this.companyName = first ? first.label : '';
+    this.selectedCompany = items;
+
+    this.branchId = null;
+    this.branchName = '';
+    this.selectedBranch = [];
+    this.departmentId = null;
+    this.departmentName = '';
+    this.selectedDepartment = [];
+    this.clearUser();
   }
 
   onBranchSelect(items: SingleDropdownOption[]): void {
@@ -551,6 +614,10 @@ export class CampaignModalComponent implements OnChanges {
       campaignName: name,
       sourceId: this.sourceId,
       sourceName: this.sourceName || null,
+      statusId: this.statusId,
+      statusName: this.statusName || null,
+      companyId: this.companyId,
+      companyName: this.companyName || null,
       branchId: this.branchId,
       branchName: this.branchName || null,
       departmentId: this.departmentId,
