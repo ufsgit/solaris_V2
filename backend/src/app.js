@@ -15,6 +15,7 @@ const sharedFollowupRoutes = require('./modules/shared/followup/followup.routes'
 
 // Web routes
 const webAuthRoutes = require('./modules/web/auth/auth.routes');
+const authMiddleware = require('./middleware/auth.middleware');
 const webDashboardRoutes = require('./modules/web/dashboard/dashboard.routes');
 const webUsersRoutes = require('./modules/web/users/users.routes');
 const webLeadsRoutes = require('./modules/web/leads/leads.routes');
@@ -84,44 +85,12 @@ function isLocalOrMobileDevOrigin(origin) {
   );
 }
 
-const strictCors = cors({
-  origin: (origin, callback) => {
-    const allowed = getAllowedFrontendOrigins();
-    if (
-      !origin ||
-      allowed.includes('*') ||
-      allowed.includes(origin) ||
-      isLocalOrMobileDevOrigin(origin)
-    ) {
-      return callback(null, true);
-    }
-    const err = new Error('Origin not allowed by CORS');
-    err.statusCode = 403;
-    return callback(err);
-  },
-  credentials: true,
-});
-
-const mobileCors = cors({
-  origin: true,
-  credentials: true,
-});
-
-const publicWidgetCors = cors({
-  origin: true,
-  methods: ['GET', 'POST', 'OPTIONS'],
-});
-
-// Route-aware CORS: public widget & mobile/shared APIs vs web frontend origins
-app.use((req, res, next) => {
-  if (/^\/api(?:\/web)?\/widget\/[^/]+\/(embed\.js|message)$/.test(req.path)) {
-    return publicWidgetCors(req, res, next);
-  }
-  if (/^\/api\/(?:mobile|shared)\//.test(req.path)) {
-    return mobileCors(req, res, next);
-  }
-  return strictCors(req, res, next);
-});
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+  })
+);
 
 // Capture rawBody buffer for Meta webhook HMAC-SHA256 verification
 app.use(
@@ -166,6 +135,7 @@ app.use('/api/shared/lead-import', sharedLeadImportRoutes);
 app.use('/api/shared/followup', sharedFollowupRoutes);
 
 // Web routes
+app.use('/api', authMiddleware);
 app.use('/api/web/auth', webAuthRoutes);
 app.use('/api/web/dashboard', webDashboardRoutes);
 app.use('/api/web/leads', webLeadsRoutes);

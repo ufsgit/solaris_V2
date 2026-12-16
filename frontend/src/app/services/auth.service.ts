@@ -59,18 +59,14 @@ export class AuthService {
   private readonly alertService = inject(AlertService);
 
   private readonly initialCode = sessionStorage.getItem(COMPANY_STORAGE_KEY);
-  private readonly initialMockCompany =
-    environment.useMock && this.initialCode
-      ? MOCK_COMPANIES.find((c) => c.code.toUpperCase() === this.initialCode!.toUpperCase())
-      : undefined;
 
   readonly companyCode = signal<string | null>(this.initialCode);
   readonly companyUrl = signal<string | null>(sessionStorage.getItem(COMPANY_URL_STORAGE_KEY));
   readonly companyName = signal<string | null>(
-    sessionStorage.getItem(COMPANY_NAME_STORAGE_KEY) ?? this.initialMockCompany?.name ?? null
+    sessionStorage.getItem(COMPANY_NAME_STORAGE_KEY) ?? null
   );
   readonly companyLogo = signal<string | null>(
-    sessionStorage.getItem(COMPANY_LOGO_STORAGE_KEY) ?? this.initialMockCompany?.logoUrl ?? null
+    sessionStorage.getItem(COMPANY_LOGO_STORAGE_KEY) ?? null
   );
   readonly currentUser = signal<AuthUser | null>(this.readStoredUser());
   readonly token = signal<string | null>(sessionStorage.getItem(TOKEN_STORAGE_KEY));
@@ -263,38 +259,6 @@ export class AuthService {
   }
 
   login(payload: LoginPayload): Observable<{ data: LoginResponse; message?: string }> {
-    if (environment.useMock) {
-      return of(null).pipe(
-        delay(350),
-        switchMap(() => {
-          const user = MOCK_USERS.find(
-            (u) =>
-              u.companyCode.toUpperCase() === payload.companyCode.trim().toUpperCase() &&
-              u.username === payload.username.trim() &&
-              u.password === payload.password
-          );
-          if (!user) {
-            void this.alertService.error('Invalid username or password.');
-            return throwError(() => new Error('Invalid credentials'));
-          }
-          return of({
-            data: {
-              token: 'mock-jwt-token',
-              user: {
-                id: user.id,
-                username: user.username,
-                companyCode: user.companyCode,
-              },
-            },
-            message: 'Login successful.',
-          });
-        }),
-        tap((res) => {
-          this.persistSession(res.data);
-        })
-      );
-    }
-
     return this.api
       .post<{ data: LoginResponse; message?: string }>('/web/auth/web_login', payload)
       .pipe(
