@@ -462,13 +462,7 @@ async function inboundLeadChatbotSync({
          LIMIT 1`,
         [companyId]
       );
-      const [[statusRow]] = await conn.query(
-        `SELECT status_id, status_name, is_follow, color, status_type_id, status_type_name
-         FROM status
-         WHERE is_deleted = 0 AND is_active = 1 AND view_in_id = 1
-         ORDER BY sequence ASC, status_id ASC
-         LIMIT 1`
-      );
+      let statusRow = null;
 
       let campaignId = null;
       if (socialAccountId) {
@@ -484,6 +478,9 @@ async function inboundLeadChatbotSync({
 
       let sourceId = null;
       let sourceName = null;
+      let priorityId = null;
+      let priorityName = null;
+      let enquiryForJson = null;
       let branchId = null;
       let branchName = null;
       let departmentId = null;
@@ -494,6 +491,9 @@ async function inboundLeadChatbotSync({
         const [[campaign]] = await conn.query(
           `SELECT
              source_id, source_name,
+             status_id,
+             priority_id, priority_name,
+             enquiry_for_id, enquiry_for_name,
              branch_id, branch_name,
              department_id, department_name,
              user_id, user_name, last_assigned_user_id
@@ -504,8 +504,25 @@ async function inboundLeadChatbotSync({
         );
 
         if (campaign) {
+          if (campaign.status_id) {
+            const [[campaignStatusRow]] = await conn.query(
+              `SELECT status_id, status_name, is_follow, color, status_type_id, status_type_name
+               FROM status
+               WHERE status_id = ? AND is_deleted = 0
+               LIMIT 1`,
+              [campaign.status_id]
+            );
+            statusRow = campaignStatusRow || null;
+          }
           sourceId = campaign.source_id ?? null;
           sourceName = campaign.source_name || null;
+          priorityId = campaign.priority_id ?? null;
+          priorityName = campaign.priority_name || null;
+          if (campaign.enquiry_for_id || campaign.enquiry_for_name) {
+            enquiryForJson = JSON.stringify([
+              { id: campaign.enquiry_for_id ?? null, name: campaign.enquiry_for_name || '' },
+            ]);
+          }
           branchId = campaign.branch_id ?? null;
           branchName = campaign.branch_name || null;
           departmentId = campaign.department_id ?? null;
@@ -561,6 +578,17 @@ async function inboundLeadChatbotSync({
         }
       }
 
+      if (!statusRow) {
+        const [[defaultStatusRow]] = await conn.query(
+          `SELECT status_id, status_name, is_follow, color, status_type_id, status_type_name
+           FROM status
+           WHERE is_deleted = 0 AND is_active = 1 AND view_in_id = 1
+           ORDER BY sequence ASC, status_id ASC
+           LIMIT 1`
+        );
+        statusRow = defaultStatusRow || null;
+      }
+
       if (!sourceName) {
         sourceName = channel;
       }
@@ -570,20 +598,26 @@ async function inboundLeadChatbotSync({
         `INSERT INTO leads (
            lead_name, phone,
            source_id, source_name,
-           assigned_to, assigned_to_name,
+           priority_id, priority_name,
+           enquiry_for,
+           assigned_to, assigned_to_name, user_list,
            company_id, company_name,
            branch_id, branch_name,
            department_id, department_name,
            status_id, status_name, is_follow, color, status_type_id, status_type_name,
            created_by_user_id, created_by_user_name, is_deleted
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
         [
           resolvedName,
           safePhone,
           sourceId,
           sourceName,
+          priorityId,
+          priorityName,
+          enquiryForJson,
           assignedTo,
           assignedToName,
+          assignedTo ? String(assignedTo) : null,
           companyId,
           companyRow?.company_name || null,
           branchId,

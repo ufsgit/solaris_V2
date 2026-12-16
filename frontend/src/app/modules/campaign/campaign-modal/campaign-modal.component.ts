@@ -55,7 +55,7 @@ import { ActionButtonComponent } from '../../../shared/components/action-button/
                 />
               </label>
 
-              <div class="cmp-grid-2">
+              <div class="cmp-grid-3">
                 <div class="cmp-field">
                   <span>Source</span>
                   <app-dropdown
@@ -75,6 +75,33 @@ import { ActionButtonComponent } from '../../../shared/components/action-button/
                     (selectionChange)="onStatusSelect($event)"
                   />
                 </div>
+
+                <div class="cmp-field">
+                  <span>Priority</span>
+                  <app-dropdown
+                    type="priority"
+                    placeholder="Select Priority"
+                    [selectedItems]="selectedPriority"
+                    (selectionChange)="onPrioritySelect($event)"
+                  />
+                </div>
+              </div>
+
+              <div class="cmp-field">
+                <div class="cmp-label-row">
+                  <span>Enquiry For (Optional)</span>
+                  @if (enquiryForId) {
+                    <button type="button" class="cmp-clear-link" (click)="clearEnquiryFor()">
+                      Clear
+                    </button>
+                  }
+                </div>
+                <app-dropdown
+                  type="enquiry_for"
+                  placeholder="Select Enquiry For (Optional)"
+                  [selectedItems]="selectedEnquiryFor"
+                  (selectionChange)="onEnquiryForSelect($event)"
+                />
               </div>
 
               <div class="cmp-grid-2">
@@ -217,12 +244,16 @@ import { ActionButtonComponent } from '../../../shared/components/action-button/
         animation: cmpFadeIn 0.32s ease-out forwards;
       }
       .cmp-modal {
-        width: 100%;
-        max-width: 520px;
+        width: 94vw;
+        max-width: 1200px;
+        min-height: 82vh;
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
         background: var(--surface-card, #ffffff);
         border: 1px solid var(--border-subtle, #e2e8f0);
         border-top: 3px solid #4f46e5;
-        border-radius: 16px;
+        border-radius: 18px;
         overflow: hidden;
         box-shadow:
           0 25px 50px -12px rgba(15, 23, 42, 0.25),
@@ -287,17 +318,36 @@ import { ActionButtonComponent } from '../../../shared/components/action-button/
       .cmp-modal-form {
         display: flex;
         flex-direction: column;
+        flex: 1;
+        min-height: 0;
       }
       .cmp-modal-body {
         display: flex;
         flex-direction: column;
-        gap: 16px;
-        padding: 20px 24px;
+        flex: 1;
+        overflow-y: auto;
+        gap: 20px;
+        padding: 26px 32px;
       }
       .cmp-grid-2 {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 14px;
+        gap: 18px;
+      }
+      .cmp-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+      }
+      @media (max-width: 820px) {
+        .cmp-modal {
+          width: 100%;
+          min-height: auto;
+        }
+        .cmp-grid-2,
+        .cmp-grid-3 {
+          grid-template-columns: 1fr;
+        }
       }
       .cmp-field {
         display: flex;
@@ -473,6 +523,10 @@ export class CampaignModalComponent implements OnChanges {
   sourceName = '';
   statusId: number | null = null;
   statusName = '';
+  priorityId: number | null = null;
+  priorityName = '';
+  enquiryForId: number | null = null;
+  enquiryForName = '';
   companyId: number | null = null;
   companyName = '';
   branchId: number | null = null;
@@ -485,6 +539,8 @@ export class CampaignModalComponent implements OnChanges {
 
   selectedSource: SingleDropdownOption[] = [];
   selectedStatus: SingleDropdownOption[] = [];
+  selectedPriority: SingleDropdownOption[] = [];
+  selectedEnquiryFor: SingleDropdownOption[] = [];
   selectedCompany: SingleDropdownOption[] = [];
   selectedBranch: SingleDropdownOption[] = [];
   selectedDepartment: SingleDropdownOption[] = [];
@@ -499,6 +555,10 @@ export class CampaignModalComponent implements OnChanges {
       this.sourceName = this.campaign.sourceName;
       this.statusId = this.campaign.statusId ?? null;
       this.statusName = this.campaign.statusName || '';
+      this.priorityId = this.campaign.priorityId ?? null;
+      this.priorityName = this.campaign.priorityName || '';
+      this.enquiryForId = this.campaign.enquiryForId ?? null;
+      this.enquiryForName = this.campaign.enquiryForName || '';
       this.companyId = this.campaign.companyId ?? null;
       this.companyName = this.campaign.companyName || '';
       this.branchId = this.campaign.branchId;
@@ -511,6 +571,8 @@ export class CampaignModalComponent implements OnChanges {
 
       this.selectedSource = this.toSelected(this.sourceId, this.sourceName);
       this.selectedStatus = this.toSelected(this.statusId, this.statusName);
+      this.selectedPriority = this.toSelected(this.priorityId, this.priorityName);
+      this.selectedEnquiryFor = this.toSelected(this.enquiryForId, this.enquiryForName);
       this.selectedCompany = this.toSelected(this.companyId, this.companyName);
       this.selectedBranch = this.toSelected(this.branchId, this.branchName);
       this.selectedDepartment = this.toSelected(this.departmentId, this.departmentName);
@@ -521,6 +583,10 @@ export class CampaignModalComponent implements OnChanges {
       this.sourceName = '';
       this.statusId = null;
       this.statusName = '';
+      this.priorityId = null;
+      this.priorityName = '';
+      this.enquiryForId = null;
+      this.enquiryForName = '';
       this.companyId = null;
       this.companyName = '';
       this.branchId = null;
@@ -533,6 +599,8 @@ export class CampaignModalComponent implements OnChanges {
 
       this.selectedSource = [];
       this.selectedStatus = [];
+      this.selectedPriority = [];
+      this.selectedEnquiryFor = [];
       this.selectedCompany = [];
       this.selectedBranch = [];
       this.selectedDepartment = [];
@@ -556,6 +624,26 @@ export class CampaignModalComponent implements OnChanges {
     this.statusId = first ? first.id : null;
     this.statusName = first ? first.label : '';
     this.selectedStatus = items;
+  }
+
+  onPrioritySelect(items: SingleDropdownOption[]): void {
+    const first = items[0] || null;
+    this.priorityId = first ? first.id : null;
+    this.priorityName = first ? first.label : '';
+    this.selectedPriority = items;
+  }
+
+  onEnquiryForSelect(items: SingleDropdownOption[]): void {
+    const first = items[0] || null;
+    this.enquiryForId = first ? first.id : null;
+    this.enquiryForName = first ? first.label : '';
+    this.selectedEnquiryFor = items;
+  }
+
+  clearEnquiryFor(): void {
+    this.enquiryForId = null;
+    this.enquiryForName = '';
+    this.selectedEnquiryFor = [];
   }
 
   onCompanySelect(items: SingleDropdownOption[]): void {
@@ -616,6 +704,10 @@ export class CampaignModalComponent implements OnChanges {
       sourceName: this.sourceName || null,
       statusId: this.statusId,
       statusName: this.statusName || null,
+      priorityId: this.priorityId,
+      priorityName: this.priorityName || null,
+      enquiryForId: this.enquiryForId,
+      enquiryForName: this.enquiryForName || null,
       companyId: this.companyId,
       companyName: this.companyName || null,
       branchId: this.branchId,

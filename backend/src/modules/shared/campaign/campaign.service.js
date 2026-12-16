@@ -10,6 +10,10 @@ function mapCampaignRow(row) {
     sourceName: row.source_name || '',
     statusId: row.status_id ?? null,
     statusName: row.status_name || '',
+    priorityId: row.priority_id ?? null,
+    priorityName: row.priority_name || '',
+    enquiryForId: row.enquiry_for_id ?? null,
+    enquiryForName: row.enquiry_for_name || '',
     companyId: row.company_id ?? null,
     companyName: row.company_name || '',
     branchId: row.branch_id ?? null,
@@ -28,6 +32,8 @@ const CAMPAIGN_SELECT = `
     campaign_id, campaign_name,
     source_id, source_name,
     status_id, status_name,
+    priority_id, priority_name,
+    enquiry_for_id, enquiry_for_name,
     company_id, company_name,
     branch_id, branch_name,
     department_id, department_name,
@@ -110,11 +116,47 @@ async function resolveCampaignMeta(payload) {
     userName = userRow?.user_name || null;
   }
 
+  let priorityId = payload.priorityId ? Number(payload.priorityId) : null;
+  let priorityName = payload.priorityName ? String(payload.priorityName).trim() : null;
+  if (priorityId && !priorityName) {
+    const [[prRow]] = await pool.query(
+      'SELECT priority_name FROM priorities WHERE priority_id = ? AND is_deleted = 0 LIMIT 1',
+      [priorityId]
+    );
+    priorityName = prRow?.priority_name || null;
+  } else if (!priorityId && priorityName) {
+    const [[prRow]] = await pool.query(
+      'SELECT priority_id FROM priorities WHERE priority_name = ? AND is_deleted = 0 LIMIT 1',
+      [priorityName]
+    );
+    priorityId = prRow?.priority_id ?? null;
+  }
+
+  let enquiryForId = payload.enquiryForId ? Number(payload.enquiryForId) : null;
+  let enquiryForName = payload.enquiryForName ? String(payload.enquiryForName).trim() : null;
+  if (enquiryForId && !enquiryForName) {
+    const [[efRow]] = await pool.query(
+      'SELECT enquiry_for_name FROM enquiry_for WHERE enquiry_for_id = ? AND is_deleted = 0 LIMIT 1',
+      [enquiryForId]
+    );
+    enquiryForName = efRow?.enquiry_for_name || null;
+  } else if (!enquiryForId && enquiryForName) {
+    const [[efRow]] = await pool.query(
+      'SELECT enquiry_for_id FROM enquiry_for WHERE enquiry_for_name = ? AND is_deleted = 0 LIMIT 1',
+      [enquiryForName]
+    );
+    enquiryForId = efRow?.enquiry_for_id ?? null;
+  }
+
   return {
     companyId,
     companyName,
     statusId,
     statusName,
+    priorityId,
+    priorityName,
+    enquiryForId,
+    enquiryForName,
     userId,
     userName,
   };
@@ -177,18 +219,24 @@ async function createCampaign(payload) {
        campaign_name,
        source_id, source_name,
        status_id, status_name,
+       priority_id, priority_name,
+       enquiry_for_id, enquiry_for_name,
        company_id, company_name,
        branch_id, branch_name,
        department_id, department_name,
        user_id, user_name,
        is_active, is_deleted
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
     [
       String(payload.campaignName || '').trim(),
       payload.sourceId ? Number(payload.sourceId) : null,
       payload.sourceName ? String(payload.sourceName).trim() : null,
       meta.statusId,
       meta.statusName,
+      meta.priorityId,
+      meta.priorityName,
+      meta.enquiryForId,
+      meta.enquiryForName,
       meta.companyId,
       meta.companyName,
       payload.branchId ? Number(payload.branchId) : null,
@@ -222,6 +270,10 @@ async function updateCampaign(campaignId, payload) {
        source_name = ?,
        status_id = ?,
        status_name = ?,
+       priority_id = ?,
+       priority_name = ?,
+       enquiry_for_id = ?,
+       enquiry_for_name = ?,
        company_id = ?,
        company_name = ?,
        branch_id = ?,
@@ -238,6 +290,10 @@ async function updateCampaign(campaignId, payload) {
       payload.sourceName ? String(payload.sourceName).trim() : null,
       meta.statusId,
       meta.statusName,
+      meta.priorityId,
+      meta.priorityName,
+      meta.enquiryForId,
+      meta.enquiryForName,
       meta.companyId,
       meta.companyName,
       payload.branchId ? Number(payload.branchId) : null,

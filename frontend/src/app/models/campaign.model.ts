@@ -5,6 +5,10 @@ export interface Campaign {
   sourceName: string;
   statusId?: number | null;
   statusName?: string;
+  priorityId?: number | null;
+  priorityName?: string;
+  enquiryForId?: number | null;
+  enquiryForName?: string;
   companyId?: number | null;
   companyName?: string;
   branchId: number | null;
@@ -23,6 +27,10 @@ export interface SaveCampaignPayload {
   sourceName?: string | null;
   statusId?: number | null;
   statusName?: string | null;
+  priorityId?: number | null;
+  priorityName?: string | null;
+  enquiryForId?: number | null;
+  enquiryForName?: string | null;
   companyId?: number | null;
   companyName?: string | null;
   branchId?: number | null;
