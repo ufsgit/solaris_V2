@@ -556,14 +556,43 @@ async function resolveLeadRefs(payload) {
       : Promise.resolve(null),
   ]);
 
+  let resolvedBranchId = branchId;
+  let resolvedBranchName = cleanStr(payload.branchName);
+  let resolvedCompanyId = companyId;
+  let resolvedCompanyName = cleanStr(payload.companyName);
+
+  if (departmentId && !resolvedBranchId) {
+    const [[deptRow]] = await pool.query(
+      'SELECT branch_id, branch_name FROM departments WHERE department_id = ? AND is_deleted = 0 LIMIT 1',
+      [departmentId]
+    );
+    if (deptRow) {
+      resolvedBranchId = deptRow.branch_id ?? null;
+      resolvedBranchName = resolvedBranchName || cleanStr(deptRow.branch_name);
+    }
+  }
+
+  if (resolvedBranchId && !resolvedCompanyId) {
+    const [[branchRow]] = await pool.query(
+      'SELECT company_id, company_name FROM branches WHERE branch_id = ? AND is_deleted = 0 LIMIT 1',
+      [resolvedBranchId]
+    );
+    if (branchRow) {
+      resolvedCompanyId = branchRow.company_id ?? null;
+      resolvedCompanyName = resolvedCompanyName || cleanStr(branchRow.company_name);
+    }
+  }
+
   const statusTypeId = explicitStatusTypeId ?? statusMeta.statusTypeId;
   const statusTypeName = cleanStr(payload.statusTypeName) ?? statusMeta.statusTypeName;
   const isFollow = statusMeta.isFollow;
 
   return {
     assignedToId,
-    companyId,
-    branchId,
+    companyId: resolvedCompanyId,
+    companyName: resolvedCompanyName,
+    branchId: resolvedBranchId,
+    branchName: resolvedBranchName,
     departmentId,
     enquiryForId,
     priorityId,
@@ -720,10 +749,64 @@ function buildSalesStatusUpdate(statusTypeId, statusTypeName, actorId, actorName
   return { cols, vals };
 }
 
+async function validateDynamicLeadFields(payload, excludeLeadId = null) {
+  const phone = cleanStr(payload.phone);
+  if (!phone || !/^\d{10}$/.test(phone)) {
+    const err = new Error('Phone number must be 10 digits.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const [cfRows] = await pool.query(
+    'SELECT field_name, field_label, is_required, is_duplicate_check FROM custom_fields WHERE is_deleted = 0 AND is_active = 1'
+  );
+  const customMap = payload.customFields && typeof payload.customFields === 'object' ? payload.customFields : {};
+  const systemValues = {
+    lead_name: cleanStr(payload.leadName),
+    country_code: cleanStr(payload.countryCode),
+    phone,
+    email: cleanStr(payload.email),
+    source_name: cleanStr(payload.sourceName),
+    address: cleanStr(payload.address),
+    priority_name: cleanStr(payload.priorityName),
+  };
+
+  for (const cf of cfRows) {
+    const rawVal = Object.prototype.hasOwnProperty.call(systemValues, cf.field_name)
+      ? systemValues[cf.field_name]
+      : customMap[cf.field_name];
+    const strVal = Array.isArray(rawVal)
+      ? rawVal.join(', ').trim()
+      : rawVal === null || rawVal === undefined
+      ? ''
+      : String(rawVal).trim();
+
+    if (Number(cf.is_required) === 1 && !strVal) {
+      const err = new Error(`${cf.field_label} is required.`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (Number(cf.is_duplicate_check) === 1 && strVal) {
+      const sql = excludeLeadId
+        ? `SELECT lead_id FROM leads WHERE \`${cf.field_name}\` = ? AND is_deleted = 0 AND lead_id <> ? LIMIT 1`
+        : `SELECT lead_id FROM leads WHERE \`${cf.field_name}\` = ? AND is_deleted = 0 LIMIT 1`;
+      const params = excludeLeadId ? [strVal, Number(excludeLeadId)] : [strVal];
+      const [dupRows] = await pool.query(sql, params);
+      if (dupRows.length > 0) {
+        const err = new Error(`${cf.field_label} already exists.`);
+        err.statusCode = 409;
+        throw err;
+      }
+    }
+  }
+}
+
 /**
  * CREATE lead directly via parameterized SQL.
  */
 async function createLead(payload) {
+  await validateDynamicLeadFields(payload, null);
   const [refs, creator, schema, custom] = await Promise.all([
     resolveLeadRefs(payload),
     resolveCreator(payload),
@@ -740,7 +823,15 @@ async function createLead(payload) {
     enquiryVals.push(refs.enquiryForId, cleanStr(payload.enquiryForName));
   } else if (schema.hasEnquiryForJson) {
     enquiryCols.push('enquiry_for');
-    enquiryVals.push(buildEnquiryForJson(refs.enquiryForId, payload.enquiryForName));
+    enquiryVals.push(
+      Array.isArray(payload.enquiryForItems) && payload.enquiryForItems.length > 0
+        ? JSON.stringify(
+            payload.enquiryForItems
+              .map((i) => ({ id: Number(i?.id), name: cleanStr(i?.name ?? i?.label) }))
+              .filter((i) => Number.isInteger(i.id) && i.id > 0 && i.name)
+          )
+        : buildEnquiryForJson(refs.enquiryForId, payload.enquiryForName)
+    );
   }
 
   const extraCols = [...enquiryCols, ...custom.cols];
@@ -808,11 +899,15 @@ async function createLead(payload) {
       cleanStr(payload.address),
       refs.assignedToId,
       cleanStr(payload.assignedToName),
-      cleanStr(payload.userList),
+      Array.from(
+        new Set(
+          [createdByUserId, refs.assignedToId].filter((id) => Number.isInteger(Number(id)) && Number(id) > 0)
+        )
+      ).join(', ') || null,
       refs.companyId,
-      cleanStr(payload.companyName),
+      refs.companyName,
       refs.branchId,
-      cleanStr(payload.branchName),
+      refs.branchName,
       refs.departmentId,
       cleanStr(payload.departmentName),
       ...extraVals,
@@ -854,6 +949,8 @@ async function updateLead(leadId, payload) {
     return null;
   }
 
+  await validateDynamicLeadFields(payload, leadId);
+
   const [refs, schema, custom] = await Promise.all([
     resolveLeadRefs(payload),
     getLeadsSchemaFlags(),
@@ -867,7 +964,15 @@ async function updateLead(leadId, payload) {
     enquiryVals.push(refs.enquiryForId, cleanStr(payload.enquiryForName));
   } else if (schema.hasEnquiryForJson) {
     enquirySetParts.push('enquiry_for = ?');
-    enquiryVals.push(buildEnquiryForJson(refs.enquiryForId, payload.enquiryForName));
+    enquiryVals.push(
+      Array.isArray(payload.enquiryForItems) && payload.enquiryForItems.length > 0
+        ? JSON.stringify(
+            payload.enquiryForItems
+              .map((i) => ({ id: Number(i?.id), name: cleanStr(i?.name ?? i?.label) }))
+              .filter((i) => Number.isInteger(i.id) && i.id > 0 && i.name)
+          )
+        : buildEnquiryForJson(refs.enquiryForId, payload.enquiryForName)
+    );
   }
   const customSetParts = custom.cols.map((c) => `${c} = ?`);
   const extraSetParts = [...enquirySetParts, ...customSetParts];
@@ -926,11 +1031,15 @@ async function updateLead(leadId, payload) {
       cleanStr(payload.address),
       refs.assignedToId,
       cleanStr(payload.assignedToName),
-      cleanStr(payload.userList),
+      Array.from(
+        new Set(
+          [createdByUserId, refs.assignedToId].filter((id) => Number.isInteger(Number(id)) && Number(id) > 0)
+        )
+      ).join(', ') || null,
       refs.companyId,
-      cleanStr(payload.companyName),
+      refs.companyName,
       refs.branchId,
-      cleanStr(payload.branchName),
+      refs.branchName,
       refs.departmentId,
       cleanStr(payload.departmentName),
       ...extraVals,

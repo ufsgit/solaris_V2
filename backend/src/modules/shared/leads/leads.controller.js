@@ -235,9 +235,9 @@ async function addLead(req, res) {
     });
   } catch (error) {
     console.error('Error creating lead:', error.message);
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
-      message: 'Failed to save lead.',
+      message: error.statusCode ? error.message : 'Failed to save lead.',
     });
   }
 }
@@ -284,9 +284,9 @@ async function editLead(req, res) {
     });
   } catch (error) {
     console.error('Error updating lead:', error.message);
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
-      message: 'Failed to update lead.',
+      message: error.statusCode ? error.message : 'Failed to update lead.',
     });
   }
 }

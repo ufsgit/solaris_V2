@@ -104,6 +104,7 @@ import { LeadService } from '../lead.service';
                         <label>
                           {{ cf.fieldLabel }}
                           @if (cf.isRequired) { <span class="req">*</span> }
+                          @if (cf.isDuplicateCheck) { <span style="color: #2563eb; font-weight: 700;">*</span> }
                         </label>
                         @if (cf.fieldName === 'country_code') {
                           <app-dropdown
@@ -893,8 +894,6 @@ export class AddLeadComponent implements OnInit {
   isFollow = false;
 
   ngOnInit(): void {
-    this.leadService.loadOptions().subscribe({ error: () => {} });
-
     const idParam = this.route.snapshot.paramMap.get('id');
     if (!idParam) {
       this.api
@@ -957,8 +956,38 @@ export class AddLeadComponent implements OnInit {
     }
 
     this.submitted.set(true);
-    if (!this.leadName.trim() || !this.phone.trim()) {
+    if (!this.leadName.trim()) {
+      void this.alertService.warning('Validation', 'Lead name is required.');
       return;
+    }
+    if (!/^\d{10}$/.test(this.phone.trim())) {
+      void this.alertService.warning('Validation', 'Phone number must be 10 digits.');
+      return;
+    }
+
+    for (const sec of this.customFieldSections()) {
+      for (const cf of sec.fields ?? []) {
+        if (!cf.isRequired) continue;
+        let val: unknown;
+        if (cf.fieldName === 'lead_name') val = this.leadName;
+        else if (cf.fieldName === 'country_code') val = this.countryCode;
+        else if (cf.fieldName === 'phone') val = this.phone;
+        else if (cf.fieldName === 'email') val = this.email;
+        else if (cf.fieldName === 'source_name') val = this.selectedSource[0]?.label ?? '';
+        else if (cf.fieldName === 'address') val = this.address;
+        else if (cf.fieldName === 'priority_name') val = this.preservedPriority;
+        else val = this.customFieldValues[cf.fieldName];
+
+        const empty =
+          val === null ||
+          val === undefined ||
+          (typeof val === 'string' && !val.trim()) ||
+          (Array.isArray(val) && val.length === 0);
+        if (empty) {
+          void this.alertService.warning('Validation', `${cf.fieldLabel} is required.`);
+          return;
+        }
+      }
     }
 
     const isLossStatus = /loss/i.test(this.preservedStatusType || '');
