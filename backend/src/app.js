@@ -12,6 +12,7 @@ const sharedDropdownRoutes = require('./modules/shared/dropdown/dropdown.routes'
 const sharedLeadsRoutes = require('./modules/shared/leads/leads.routes');
 const sharedLeadImportRoutes = require('./modules/shared/lead-import/lead-import.routes');
 const sharedFollowupRoutes = require('./modules/shared/followup/followup.routes');
+const sharedLeadDocumentRoutes = require('./modules/shared/lead_document/lead_document.routes');
 
 // Web routes
 const webAuthRoutes = require('./modules/web/auth/auth.routes');
@@ -134,6 +135,7 @@ app.use('/api/shared/dropdown', sharedDropdownRoutes);
 app.use('/api/shared/leads', sharedLeadsRoutes);
 app.use('/api/shared/lead-import', sharedLeadImportRoutes);
 app.use('/api/shared/followup', sharedFollowupRoutes);
+app.use('/api/shared/lead-document', sharedLeadDocumentRoutes);
 
 // Web routes
 app.use('/api', authMiddleware);

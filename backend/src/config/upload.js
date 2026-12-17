@@ -4,9 +4,13 @@ const crypto = require('crypto');
 const multer = require('multer');
 
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
+const LEAD_DOCUMENT_UPLOAD_DIR = path.join(UPLOAD_DIR, 'lead_document');
 
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+if (!fs.existsSync(LEAD_DOCUMENT_UPLOAD_DIR)) {
+  fs.mkdirSync(LEAD_DOCUMENT_UPLOAD_DIR, { recursive: true });
 }
 
 const ALLOWED_MIME_PREFIXES = ['image/', 'video/', 'audio/'];
@@ -51,6 +55,27 @@ const upload = multer({
   },
 });
 
+const leadDocumentStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, LEAD_DOCUMENT_UPLOAD_DIR),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const safeBase = path
+      .basename(file.originalname || 'document', ext)
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 60);
+    const uniqueName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${safeBase}${ext}`;
+    cb(null, uniqueName);
+  },
+});
+
+const leadDocumentUpload = multer({
+  storage: leadDocumentStorage,
+  fileFilter,
+  limits: {
+    fileSize: 16 * 1024 * 1024, // 16 MB
+  },
+});
+
 function inferMessageTypeFromMime(mime = '') {
   const lower = mime.toLowerCase();
   if (lower.startsWith('image/')) return 'image';
@@ -61,6 +86,8 @@ function inferMessageTypeFromMime(mime = '') {
 
 module.exports = {
   UPLOAD_DIR,
+  LEAD_DOCUMENT_UPLOAD_DIR,
   upload,
+  leadDocumentUpload,
   inferMessageTypeFromMime,
 };

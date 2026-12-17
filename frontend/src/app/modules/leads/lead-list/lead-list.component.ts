@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import autoAnimate from '@formkit/auto-animate';
+import gsap from 'gsap';
 import { Subscription } from 'rxjs';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { AuthService } from '../../../services/auth.service';
@@ -26,6 +28,8 @@ import { FollowUpModalComponent } from '../follow-up-modal/follow-up-modal.compo
 import { Lead, LeadPriority } from '../lead.model';
 import { LeadService } from '../lead.service';
 import { ApiService } from '../../../services/api.service';
+import { LeadTitleCasePipe } from '../../../shared/pipes/lead-title-case.pipe';
+import { FormatPhonePipe } from '../../../shared/pipes/format-phone.pipe';
 
 @Component({
   selector: 'app-lead-list',
@@ -44,6 +48,8 @@ import { ApiService } from '../../../services/api.service';
     DataTableComponent,
     ActionButtonComponent,
     LeadChatTabComponent,
+    LeadTitleCasePipe,
+    FormatPhonePipe,
   ],
   template: `
     <div class="um-shell leads-shell">
@@ -54,9 +60,15 @@ import { ApiService } from '../../../services/api.service';
           <!-- Unified macOS Toolbar -->
           <header class="leads-header-bar mac-toolbar">
             <div class="leads-title-group">
+              <div class="leads-title-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="currentColor">
+                  <path d="M10 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3.465 14.493a1.23 1.23 0 0 0 .41 1.412A9.957 9.957 0 0 0 10 18c2.31 0 4.438-.784 6.131-2.1.43-.333.604-.903.408-1.41a7.002 7.002 0 0 0-13.074.003Z" />
+                </svg>
+              </div>
               <h1>Leads</h1>
 
               <div class="view-switcher" role="tablist" aria-label="View mode">
+                <span class="view-switch-indicator" [class.is-calendar]="viewMode() === 'calendar'" aria-hidden="true"></span>
                 <button
                   type="button"
                   role="tab"
@@ -156,11 +168,30 @@ import { ApiService } from '../../../services/api.service';
             />
           } @else {
             <!-- Leads Data Table -->
-          <div class="table-wrap">
+          <div class="table-wrap" #tableWrap>
+            <div class="leads-light-beam" #lightBeam aria-hidden="true"></div>
             <app-data-table [showPagination]="false">
             <table class="users-table">
               <thead>
                 <tr>
+                  <th class="select-col">
+                    <button
+                      type="button"
+                      class="lead-checkbox"
+                      [class.checked]="allVisibleSelected()"
+                      [class.indeterminate]="someVisibleSelected()"
+                      (click)="toggleSelectAll()"
+                      aria-label="Select all visible leads"
+                    >
+                      @if (allVisibleSelected()) {
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                          <path d="M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0Z"/>
+                        </svg>
+                      } @else if (someVisibleSelected()) {
+                        <span class="indeterminate-bar"></span>
+                      }
+                    </button>
+                  </th>
                   <th>Lead</th>
                   <th>Created Date</th>
                   <th>Employee</th>
@@ -171,10 +202,10 @@ import { ApiService } from '../../../services/api.service';
                 </tr>
               </thead>
 
-              <tbody>
+              <tbody #leadsTbody>
                 @if (loading()) {
                   <tr>
-                    <td colspan="7" class="empty-state-cell">
+                    <td colspan="8" class="empty-state-cell">
                       <div class="empty-state">
                         <h3>Loading leads...</h3>
                         <p>Fetching records from the database.</p>
@@ -183,7 +214,7 @@ import { ApiService } from '../../../services/api.service';
                   </tr>
                 } @else if (filteredLeads().length === 0) {
                   <tr>
-                    <td colspan="7" class="empty-state-cell">
+                    <td colspan="8" class="empty-state-cell">
                       <div class="empty-state">
                         <h3>No leads found</h3>
                         <p>Try adjusting your search/filters or click below to add a new lead.</p>
@@ -200,25 +231,43 @@ import { ApiService } from '../../../services/api.service';
                   @for (lead of filteredLeads(); track lead.id) {
                     <tr
                       class="lead-clickable-row"
+                      [style.--row-index]="$index"
                       [class.row-updated]="recentlyUpdatedLeadId() === lead.id"
+                      [class.row-selected]="isLeadSelected(lead.id)"
+                      (pointerenter)="onRowPointerEnter(lead)"
                       (click)="openFollowUpModal(lead)"
                     >
+                      <td class="select-col" (click)="$event.stopPropagation()">
+                        <button
+                          type="button"
+                          class="lead-checkbox"
+                          [class.checked]="isLeadSelected(lead.id)"
+                          (pointerdown)="onRowSelectionPointerDown(lead, $event)"
+                          [attr.aria-label]="'Select ' + lead.leadName"
+                        >
+                          @if (isLeadSelected(lead.id)) {
+                            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                              <path d="M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0Z"/>
+                            </svg>
+                          }
+                        </button>
+                      </td>
                       <td (click)="$event.stopPropagation()">
                         <div class="user-cell">
-                          <div class="avatar avatar-operator">
+                          <div class="avatar avatar-operator" [style.background]="getAvatarGradient(lead.leadName)">
                             {{ getInitials(lead.leadName) }}
                           </div>
                           <div class="user-meta">
                             <a [routerLink]="['/leads', lead.id]" class="user-name lead-name-link">
-                              {{ lead.leadName }}
+                              {{ lead.leadName | leadTitleCase }}
                             </a>
-                            <span class="user-sub">{{ formatPhone(lead) }}</span>
+                            <span class="user-sub tabular-nums">{{ lead.phone | formatPhone:lead.countryCode }}</span>
                           </div>
                         </div>
                       </td>
 
                       <td>
-                        <span class="last-active">{{ formatDisplayDate(lead.createdAt || lead.dateAdded) }}</span>
+                        <span class="last-active tabular-nums">{{ formatDisplayDate(lead.createdAt || lead.dateAdded) }}</span>
                       </td>
 
                       <td>
@@ -226,8 +275,13 @@ import { ApiService } from '../../../services/api.service';
                       </td>
 
                       <td>
-                        <span class="role-badge" [ngClass]="getPriorityBadgeClass(lead.priorityName || lead.priority)">
-                          {{ lead.priorityName || lead.priority || '—' }}
+                        <span
+                          class="role-badge"
+                          [class.priority-empty]="!(lead.priorityName || lead.priority)"
+                          [ngClass]="getPriorityBadgeClass(lead.priorityName || lead.priority)"
+                        >
+                          <span class="priority-dot" aria-hidden="true"></span>
+                          <span>{{ lead.priorityName || lead.priority || '—' }}</span>
                         </span>
                       </td>
 
@@ -238,13 +292,11 @@ import { ApiService } from '../../../services/api.service';
                             [class.status-updated]="recentlyUpdatedLeadId() === lead.id"
                             [ngStyle]="getStatusBadgeStyle(previousLeadStatus()?.id === lead.id ? previousLeadStatus()?.color : lead.color)"
                           >
+                            <span class="status-dot" aria-hidden="true"></span>
                             <span class="lead-status-label">
                               {{ previousLeadStatus()?.id === lead.id ? (previousLeadStatus()?.statusName || '—') : (lead.statusName || '—') }}
                             </span>
                           </span>
-                          @if (lead.statusTypeName) {
-                            <span class="status-type-sub">{{ lead.statusTypeName }}</span>
-                          }
                         </div>
                       </td>
 
@@ -383,6 +435,27 @@ import { ApiService } from '../../../services/api.service';
           />
           }
         </section>
+
+        @if (selectedCount() > 0) {
+          <div class="bulk-selection-bar" role="region" aria-label="Bulk selection actions">
+            <span class="bulk-count-pill">
+              <span class="bulk-count-dot"></span>
+              {{ selectedCount() }} selected
+            </span>
+            <div class="bulk-bar-divider"></div>
+            <button type="button" class="bulk-bar-btn" (click)="clearSelection()">
+              Clear
+            </button>
+            <button
+              type="button"
+              class="bulk-bar-btn is-danger"
+              [disabled]="bulkDeleting()"
+              (click)="bulkDeleteSelected()"
+            >
+              {{ bulkDeleting() ? 'Deleting...' : 'Delete' }}
+            </button>
+          </div>
+        }
       </main>
 
       <app-follow-up-modal
@@ -904,7 +977,7 @@ import { ApiService } from '../../../services/api.service';
 
       @keyframes rowHighlightFade {
         0% {
-          background-color: var(--color-primary-soft);
+          background-color: rgba(143, 184, 255, 0.18);
         }
         100% {
           background-color: transparent;
@@ -1331,10 +1404,555 @@ import { ApiService } from '../../../services/api.service';
         font-weight: 600;
         color: var(--color-primary);
       }
+
+      /* ==========================================================================
+         2026 Soft Futuristic Leads Design System (Light + Dark)
+         ========================================================================== */
+      :host {
+        --leads-bg-mist-start: #F6F9FF;
+        --leads-bg-mist-end: #EEF3FF;
+        --leads-surface: rgba(255, 255, 255, 0.78);
+        --leads-surface-row: rgba(255, 255, 255, 0.9);
+        --leads-surface-row-hover: rgba(255, 255, 255, 0.98);
+        --leads-accent-start: #8FB8FF;
+        --leads-accent-end: #A9C7FF;
+        --leads-accent-solid: #7BA9FF;
+        --leads-text: #2B3350;
+        --leads-text-muted: #8A94B3;
+        --leads-border-soft: rgba(143, 184, 255, 0.22);
+        --leads-shadow-card: 0 20px 50px -12px rgba(100, 140, 220, 0.14), 0 4px 16px -4px rgba(100, 140, 220, 0.08);
+        --leads-shadow-row: 0 4px 16px -4px rgba(100, 140, 220, 0.08), 0 1px 3px rgba(100, 140, 220, 0.04);
+        --leads-shadow-row-hover: 0 10px 28px -6px rgba(123, 169, 255, 0.24), inset 0 0 0 1px rgba(143, 184, 255, 0.35);
+        --leads-radius-card: 28px;
+        --leads-radius-row: 20px;
+        --leads-radius-input: 16px;
+        --leads-radius-pill: 999px;
+        font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      :host-context(.dark),
+      :host-context([data-theme="dark"]),
+      :host-context(body.dark-mode) {
+        --leads-bg-mist-start: #0E1424;
+        --leads-bg-mist-end: #131B30;
+        --leads-surface: rgba(20, 28, 48, 0.78);
+        --leads-surface-row: rgba(25, 35, 58, 0.85);
+        --leads-surface-row-hover: rgba(32, 44, 72, 0.96);
+        --leads-text: #E8EEFF;
+        --leads-text-muted: #8E9CC0;
+        --leads-border-soft: rgba(143, 184, 255, 0.16);
+        --leads-shadow-card: 0 24px 60px -12px rgba(4, 8, 20, 0.65), 0 0 40px -10px rgba(143, 184, 255, 0.08);
+        --leads-shadow-row: 0 4px 16px -4px rgba(4, 8, 20, 0.4);
+        --leads-shadow-row-hover: 0 10px 28px -6px rgba(143, 184, 255, 0.18), inset 0 0 0 1px rgba(143, 184, 255, 0.28);
+      }
+
+      .leads-shell {
+        background: linear-gradient(160deg, var(--leads-bg-mist-start) 0%, var(--leads-bg-mist-end) 100%);
+        color: var(--leads-text);
+      }
+
+      .leads-main {
+        padding: 10px 16px 14px !important;
+      }
+
+      .leads-card.mac-window {
+        background: var(--leads-surface);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--leads-border-soft);
+        border-radius: var(--leads-radius-card);
+        box-shadow: var(--leads-shadow-card);
+      }
+
+      .leads-header-bar.mac-toolbar {
+        border-bottom: 1px solid var(--leads-border-soft);
+        padding: 10px 18px !important;
+      }
+
+      .leads-title-group {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .leads-title-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--leads-accent-start), var(--leads-accent-end));
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 18px -2px rgba(143, 184, 255, 0.55);
+        flex-shrink: 0;
+      }
+
+      .leads-title-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+
+      .leads-title-group h1 {
+        color: var(--leads-text);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      /* Sliding Pill Segmented Switch */
+      .view-switcher {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        padding: 4px;
+        border-radius: var(--leads-radius-pill);
+        background: rgba(143, 184, 255, 0.14);
+        border: 1px solid var(--leads-border-soft);
+      }
+
+      .view-switch-indicator {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: calc(50% - 4px);
+        height: calc(100% - 8px);
+        border-radius: var(--leads-radius-pill);
+        background: linear-gradient(135deg, var(--leads-accent-start), var(--leads-accent-end));
+        box-shadow: 0 4px 12px rgba(143, 184, 255, 0.45);
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 0;
+      }
+
+      .view-switch-indicator.is-calendar {
+        transform: translateX(100%);
+      }
+
+      .view-switch-btn {
+        position: relative;
+        z-index: 1;
+        border-radius: var(--leads-radius-pill);
+        transition: color 0.2s ease;
+        min-width: 96px;
+        justify-content: center;
+      }
+
+      .view-switch-btn.active {
+        background: transparent !important;
+        color: #ffffff !important;
+        box-shadow: none !important;
+      }
+
+      /* Pill + Add Lead Button */
+      .add-lead-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 18px;
+        border: none;
+        border-radius: var(--leads-radius-pill);
+        background: linear-gradient(135deg, var(--leads-accent-start), var(--leads-accent-end));
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 6px 20px -4px rgba(143, 184, 255, 0.6);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        white-space: nowrap;
+      }
+
+      .add-lead-pill-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 24px -4px rgba(143, 184, 255, 0.75);
+      }
+
+      .add-lead-pill-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .leads-search-box {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+
+      /* Floating Card Table Rows */
+      .table-wrap {
+        position: relative;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 0 8px 4px !important;
+      }
+
+      .leads-light-beam {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -120px;
+        height: 120px;
+        background: linear-gradient(
+          180deg,
+          rgba(143, 184, 255, 0) 0%,
+          rgba(143, 184, 255, 0.14) 50%,
+          rgba(169, 199, 255, 0) 100%
+        );
+        pointer-events: none;
+        z-index: 2;
+      }
+
+      .users-table {
+        border-collapse: separate !important;
+        border-spacing: 0 4px !important;
+        width: 100%;
+      }
+
+      .users-table thead th {
+        border-bottom: none !important;
+        color: var(--leads-text-muted);
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 6px 14px 2px;
+      }
+
+      .users-table tbody tr.lead-clickable-row {
+        background: var(--leads-surface-row);
+        box-shadow: var(--leads-shadow-row);
+        border-radius: var(--leads-radius-row);
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.22s ease,
+          background-color 0.22s ease;
+        animation: rowSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: calc(var(--row-index, 0) * 30ms);
+      }
+
+      .users-table tbody tr.lead-clickable-row:hover {
+        transform: translateY(-2px);
+        background: var(--leads-surface-row-hover);
+        box-shadow: var(--leads-shadow-row-hover);
+      }
+
+      .users-table tbody tr.lead-clickable-row td {
+        border: none !important;
+        padding: 6px 12px !important;
+        height: auto !important;
+        background: transparent;
+      }
+
+      .users-table tbody tr.lead-clickable-row td:first-child {
+        border-top-left-radius: var(--leads-radius-row);
+        border-bottom-left-radius: var(--leads-radius-row);
+      }
+
+      .users-table tbody tr.lead-clickable-row td:last-child {
+        border-top-right-radius: var(--leads-radius-row);
+        border-bottom-right-radius: var(--leads-radius-row);
+      }
+
+      .avatar.avatar-operator {
+        border-radius: 14px !important;
+        color: #2B3350;
+        font-weight: 700;
+        box-shadow: 0 4px 12px rgba(143, 184, 255, 0.25);
+      }
+
+      .user-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .user-meta {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .user-name.lead-name-link {
+        color: var(--leads-text);
+        font-size: 13.5px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.25;
+        text-decoration: none;
+      }
+
+      .user-name.lead-name-link:hover {
+        color: var(--leads-accent-solid);
+      }
+
+      .user-sub {
+        color: var(--leads-text-muted);
+        font-size: 11.5px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        line-height: 1.2;
+        opacity: 0.88;
+      }
+
+      .last-active,
+      .dept-text {
+        color: var(--leads-text-muted);
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Soft Tinted Pills */
+      .role-badge,
+      .lead-status-pill,
+      .follow-up-pill {
+        border-radius: var(--leads-radius-pill) !important;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .role-badge.priority-empty {
+        background: rgba(138, 148, 179, 0.14);
+        color: var(--leads-text-muted);
+      }
+
+      .priority-dot,
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        flex-shrink: 0;
+      }
+
+      .status-dot {
+        animation: statusDotPulse 2.8s ease-in-out infinite;
+      }
+
+      /* Circular Soft Action Buttons */
+      .action-icon-btn {
+        border-radius: var(--leads-radius-pill) !important;
+        background: rgba(143, 184, 255, 0.12);
+        border: 1px solid var(--leads-border-soft);
+        color: var(--leads-text);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      }
+
+      .action-icon-btn:hover {
+        transform: translateY(-1px);
+        background: rgba(143, 184, 255, 0.22);
+        box-shadow: 0 4px 14px rgba(143, 184, 255, 0.35);
+      }
+
+      @keyframes rowSlideUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes statusDotPulse {
+        0%, 100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.45;
+          transform: scale(0.8);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .leads-light-beam {
+          display: none;
+        }
+        .users-table tbody tr.lead-clickable-row,
+        .status-dot,
+        .view-switch-indicator,
+        .bulk-selection-bar {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      /* Drag-to-Select Checkboxes & Floating Bulk Action Bar */
+      .select-col {
+        width: 44px;
+        padding-left: 16px !important;
+        padding-right: 4px !important;
+        text-align: center;
+      }
+
+      .lead-checkbox {
+        width: 20px;
+        height: 20px;
+        border-radius: 7px;
+        border: 1.5px solid rgba(138, 148, 179, 0.45);
+        background: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        color: #ffffff;
+        transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        user-select: none;
+        touch-action: none;
+      }
+
+      .lead-checkbox:hover {
+        border-color: var(--leads-accent-solid);
+        box-shadow: 0 0 0 4px rgba(143, 184, 255, 0.18);
+      }
+
+      .lead-checkbox.checked,
+      .lead-checkbox.indeterminate {
+        border-color: transparent;
+        background: linear-gradient(135deg, var(--leads-accent-start), var(--leads-accent-end));
+        box-shadow: 0 4px 12px rgba(143, 184, 255, 0.45);
+      }
+
+      .lead-checkbox svg {
+        width: 13px;
+        height: 13px;
+      }
+
+      .indeterminate-bar {
+        width: 10px;
+        height: 2px;
+        border-radius: 2px;
+        background: #ffffff;
+      }
+
+      .users-table tbody tr.lead-clickable-row.row-selected {
+        background: rgba(143, 184, 255, 0.14) !important;
+        box-shadow: 0 8px 24px -6px rgba(123, 169, 255, 0.25), inset 0 0 0 1.5px rgba(143, 184, 255, 0.55) !important;
+      }
+
+      .users-table tbody tr.lead-clickable-row.row-selected td {
+        background: transparent !important;
+      }
+
+      .bulk-selection-bar {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 60;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px 8px 16px;
+        border-radius: 999px;
+        background: rgba(24, 32, 54, 0.92);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(143, 184, 255, 0.28);
+        box-shadow: 0 16px 40px -8px rgba(10, 18, 40, 0.45), 0 0 24px rgba(143, 184, 255, 0.2);
+        color: #ffffff;
+        animation: bulkBarSlideUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+
+      .bulk-count-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bulk-count-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--leads-accent-start);
+        box-shadow: 0 0 8px var(--leads-accent-start);
+      }
+
+      .bulk-bar-divider {
+        width: 1px;
+        height: 18px;
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .bulk-bar-btn {
+        border: none;
+        background: rgba(255, 255, 255, 0.1);
+        color: #e8eeff;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.18s ease, transform 0.18s ease;
+      }
+
+      .bulk-bar-btn:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.18);
+        transform: translateY(-1px);
+      }
+
+      .bulk-bar-btn.is-danger {
+        background: rgba(239, 68, 68, 0.22);
+        color: #fca5a5;
+      }
+
+      .bulk-bar-btn.is-danger:hover:not(:disabled) {
+        background: rgba(239, 68, 68, 0.36);
+        color: #ffffff;
+      }
+
+      .bulk-bar-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      @keyframes bulkBarSlideUp {
+        from {
+          opacity: 0;
+          transform: translate(-50%, 16px);
+        }
+        to {
+          opacity: 1;
+          transform: translate(-50%, 0);
+        }
+      }
     `,
   ],
 })
-export class LeadListComponent implements OnInit, OnDestroy {
+export class LeadListComponent implements OnInit, AfterViewInit, OnDestroy {
+  @ViewChild('leadsTbody') leadsTbody?: ElementRef<HTMLTableSectionElement>;
+  @ViewChild('lightBeam') lightBeam?: ElementRef<HTMLDivElement>;
+  private beamTween?: gsap.core.Tween;
+
+  // Drag-to-select (paint selection) state
+  readonly selectedLeadIds = signal<Set<number | string>>(new Set());
+  readonly bulkDeleting = signal(false);
+  private isDraggingSelection = false;
+  private dragSelectMode: 'select' | 'deselect' = 'select';
+
+  readonly selectedCount = computed(() => this.selectedLeadIds().size);
+  readonly allVisibleSelected = computed(() => {
+    const visible = this.filteredLeads();
+    if (visible.length === 0) return false;
+    const selected = this.selectedLeadIds();
+    return visible.every((l) => selected.has(l.id));
+  });
+  readonly someVisibleSelected = computed(() => {
+    const visible = this.filteredLeads();
+    if (visible.length === 0) return false;
+    const selected = this.selectedLeadIds();
+    const count = visible.filter((l) => selected.has(l.id)).length;
+    return count > 0 && count < visible.length;
+  });
   private readonly leadService = inject(LeadService);
   private readonly leadChatbotService = inject(LeadChatbotService);
   private readonly socketService = inject(ChatbotSocketService);
@@ -1818,6 +2436,118 @@ export class LeadListComponent implements OnInit, OnDestroy {
     this.selectedPriorityItems.set([]);
     this.currentPage.set(1);
     this.refreshActiveView();
+  }
+
+  ngAfterViewInit(): void {
+    if (this.leadsTbody?.nativeElement) {
+      autoAnimate(this.leadsTbody.nativeElement, { duration: 240, easing: 'ease-out' });
+    }
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (!prefersReduced && this.lightBeam?.nativeElement) {
+      this.beamTween = gsap.fromTo(
+        this.lightBeam.nativeElement,
+        { y: 0 },
+        {
+          y: 820,
+          duration: 7,
+          ease: 'power1.inOut',
+          repeat: -1,
+        }
+      );
+    }
+  }
+
+  @HostListener('window:pointerup')
+  onWindowPointerUp(): void {
+    this.isDraggingSelection = false;
+  }
+
+  isLeadSelected(id: number | string): boolean {
+    return this.selectedLeadIds().has(id);
+  }
+
+  onRowSelectionPointerDown(lead: Lead, event: PointerEvent): void {
+    event.stopPropagation();
+    event.preventDefault();
+    this.isDraggingSelection = true;
+    this.dragSelectMode = this.isLeadSelected(lead.id) ? 'deselect' : 'select';
+    this.applySelectionToLead(lead.id, this.dragSelectMode);
+  }
+
+  onRowPointerEnter(lead: Lead): void {
+    if (!this.isDraggingSelection) return;
+    this.applySelectionToLead(lead.id, this.dragSelectMode);
+  }
+
+  private applySelectionToLead(id: number | string, mode: 'select' | 'deselect'): void {
+    const next = new Set(this.selectedLeadIds());
+    if (mode === 'select') {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    this.selectedLeadIds.set(next);
+  }
+
+  toggleSelectAll(): void {
+    const visible = this.filteredLeads();
+    const next = new Set(this.selectedLeadIds());
+    if (this.allVisibleSelected()) {
+      visible.forEach((l) => next.delete(l.id));
+    } else {
+      visible.forEach((l) => next.add(l.id));
+    }
+    this.selectedLeadIds.set(next);
+  }
+
+  clearSelection(): void {
+    this.selectedLeadIds.set(new Set());
+  }
+
+  bulkDeleteSelected(): void {
+    const ids = Array.from(this.selectedLeadIds());
+    if (ids.length === 0 || this.bulkDeleting()) return;
+
+    this.bulkDeleting.set(true);
+    let completed = 0;
+    ids.forEach((id) => {
+      this.leadService.deleteLead(Number(id)).subscribe({
+        next: () => {
+          completed++;
+          if (completed === ids.length) {
+            this.bulkDeleting.set(false);
+            this.clearSelection();
+          }
+        },
+        error: () => {
+          completed++;
+          if (completed === ids.length) {
+            this.bulkDeleting.set(false);
+          }
+        },
+      });
+    });
+  }
+
+  getAvatarGradient(name: string): string {
+    const gradients = [
+      'linear-gradient(135deg, #DDE9FF 0%, #B8D2FF 100%)',
+      'linear-gradient(135deg, #E2E0FF 0%, #C7C3FF 100%)',
+      'linear-gradient(135deg, #D8F3EC 0%, #B2E5D8 100%)',
+      'linear-gradient(135deg, #FFE4EC 0%, #FFC7D9 100%)',
+      'linear-gradient(135deg, #FFF0D6 0%, #FFE0AC 100%)',
+      'linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 100%)',
+    ];
+    let hash = 0;
+    const str = (name || 'Lead').trim();
+    for (let i = 0; i < str.length; i++) {
+      hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return gradients[Math.abs(hash) % gradients.length];
   }
 
   getInitials(name: string): string {

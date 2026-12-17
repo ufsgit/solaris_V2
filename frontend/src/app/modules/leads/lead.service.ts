@@ -1,7 +1,14 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, finalize, map, tap } from 'rxjs';
 import { ApiService } from '../../services/api.service';
-import { CountryOption, Lead, LeadPriority, LeadStatus } from './lead.model';
+import {
+  CountryOption,
+  DocumentTypeOption,
+  Lead,
+  LeadDocument,
+  LeadPriority,
+  LeadStatus,
+} from './lead.model';
 
 export interface CreateLeadInput {
   leadName: string;
@@ -234,5 +241,53 @@ export class LeadService {
     remark?: string;
   }): Observable<Lead> {
     return this.api.post<ApiResponse<Lead>>('/shared/followup', payload).pipe(map((res) => res.data));
+  }
+
+  getDocumentTypes(): Observable<DocumentTypeOption[]> {
+    return this.api
+      .get<ApiResponse<DocumentTypeOption[]>>('/web/documents')
+      .pipe(map((res) => res.data ?? []));
+  }
+
+  getLeadDocuments(leadId: number): Observable<LeadDocument[]> {
+    return this.api
+      .get<ApiResponse<LeadDocument[]>>(`/shared/lead-document/${leadId}`)
+      .pipe(map((res) => res.data ?? []));
+  }
+
+  uploadLeadDocument(
+    leadId: number,
+    file: File,
+    documentTypeId?: number | null,
+    documentName?: string
+  ): Observable<LeadDocument> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (documentTypeId) {
+      formData.append('documentTypeId', String(documentTypeId));
+    }
+    if (documentName?.trim()) {
+      formData.append('documentName', documentName.trim());
+    }
+    return this.api
+      .post<ApiResponse<LeadDocument>>(`/shared/lead-document/${leadId}`, formData)
+      .pipe(map((res) => res.data));
+  }
+
+  downloadLeadDocument(leadId: number, documentId: number): Observable<Blob> {
+    return this.api.getBlob(`/shared/lead-document/${leadId}/${documentId}/download`);
+  }
+
+  deleteLeadDocument(leadId: number, documentId: number): Observable<void> {
+    return this.api
+      .delete<ApiResponse<unknown>>(`/shared/lead-document/${leadId}/${documentId}`)
+      .pipe(map(() => undefined));
+  }
+
+  getDocumentUrl(documentPath: string): string {
+    if (!documentPath) return '';
+    if (/^https?:\/\//i.test(documentPath)) return documentPath;
+    const normalized = documentPath.startsWith('/') ? documentPath : `/${documentPath}`;
+    return `${this.api.getApiOrigin()}${normalized}`;
   }
 }

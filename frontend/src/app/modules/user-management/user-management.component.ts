@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import gsap from 'gsap';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -762,6 +763,112 @@ export class UserManagementComponent implements OnInit {
           // Handled by ApiService
         },
       });
+  }
+
+  readonly avatarPickerUser = signal<ManagedUser | null>(null);
+  readonly avatarPresets = [
+    'male-1', 'female-1', 'Felix', 'Aneka', 'Zoe', 'Leo', 'Maya', 'Kai',
+  ];
+
+  openAvatarPicker(user: ManagedUser, event: Event): void {
+    event.stopPropagation();
+    this.avatarPickerUser.set(user);
+  }
+
+  closeAvatarPicker(): void {
+    this.avatarPickerUser.set(null);
+  }
+
+  selectAvatarSeed(user: ManagedUser, seed: string, event?: Event): void {
+    const targetAvatar = document.querySelector(`.avatar[data-user-id="${user.id}"]`) as HTMLElement | null;
+    const sourceEl = (event?.currentTarget as HTMLElement | null)?.querySelector('img') as HTMLImageElement | null;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (!prefersReduced && sourceEl && targetAvatar) {
+      const from = sourceEl.getBoundingClientRect();
+      const to = targetAvatar.getBoundingClientRect();
+
+      const walker = document.createElement('img');
+      walker.src = sourceEl.src;
+      walker.style.position = 'fixed';
+      walker.style.left = `${from.left}px`;
+      walker.style.top = `${from.top}px`;
+      walker.style.width = `${from.width}px`;
+      walker.style.height = `${from.height}px`;
+      walker.style.borderRadius = '50%';
+      walker.style.objectFit = 'cover';
+      walker.style.zIndex = '9999';
+      walker.style.pointerEvents = 'none';
+      walker.style.boxShadow = '0 10px 24px rgba(100, 140, 220, 0.45)';
+      document.body.appendChild(walker);
+
+      const dx = to.left - from.left;
+      const dy = to.top - from.top;
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          walker.remove();
+          localStorage.setItem(`um_avatar_seed_${user.id}`, seed);
+          gsap.fromTo(targetAvatar, { scale: 0.78 }, { scale: 1, duration: 0.45, ease: 'elastic.out(1, 0.5)' });
+        },
+      });
+
+      tl.to(walker, {
+        x: dx,
+        y: dy,
+        width: to.width,
+        height: to.height,
+        duration: 0.65,
+        ease: 'power2.inOut',
+      }, 0).to(walker, {
+        keyframes: [
+          { yPercent: -18, rotation: -8, duration: 0.14 },
+          { yPercent: 0, rotation: 8, duration: 0.14 },
+          { yPercent: -14, rotation: -6, duration: 0.14 },
+          { yPercent: 0, rotation: 0, duration: 0.14 },
+        ],
+        ease: 'sine.inOut',
+      }, 0);
+
+      this.avatarPickerUser.set(null);
+      return;
+    }
+
+    localStorage.setItem(`um_avatar_seed_${user.id}`, seed);
+    this.avatarPickerUser.set(null);
+  }
+
+  getAvatarUrl(name: string, userId?: number | string): string {
+    const saved = userId ? localStorage.getItem(`um_avatar_seed_${userId}`) : null;
+    const key = (saved || name || '').trim();
+    if (key === 'male-1' || key === 'female-1') {
+      return `assets/avatars/${key}.jpg`;
+    }
+    if (!saved && userId !== undefined) {
+      return Number(userId) % 2 === 0 ? 'assets/avatars/female-1.jpg' : 'assets/avatars/male-1.jpg';
+    }
+    const seed = encodeURIComponent(key || 'User');
+    return `https://api.dicebear.com/9.x/avataaars/svg?seed=${seed}&backgroundColor=transparent`;
+  }
+
+  getAvatarColor(name: string): string {
+    const colors = [
+      'linear-gradient(135deg, #DDE9FF 0%, #B8D2FF 100%)',
+      'linear-gradient(135deg, #D8F3EC 0%, #A7E8D8 100%)',
+      'linear-gradient(135deg, #FFE4EC 0%, #FFC2D4 100%)',
+      'linear-gradient(135deg, #E2E0FF 0%, #C5C0FF 100%)',
+      'linear-gradient(135deg, #FFF0D6 0%, #FFDFA8 100%)',
+      'linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 100%)',
+    ];
+    let hash = 0;
+    const str = (name || 'U').trim();
+    for (let i = 0; i < str.length; i++) {
+      hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
   }
 
   getInitials(name: string): string {

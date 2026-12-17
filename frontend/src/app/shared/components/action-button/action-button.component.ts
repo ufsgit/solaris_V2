@@ -40,7 +40,7 @@ import { LoaderComponent } from '../loader/loader.component';
         justify-content: center;
         gap: 0.45rem;
         padding: 0.48rem 1.15rem;
-        border-radius: 9999px;
+        border-radius: 6px;
         font-size: 0.84rem;
         font-weight: 500;
         letter-spacing: -0.01em;
@@ -67,13 +67,13 @@ import { LoaderComponent } from '../loader/loader.component';
       .action-btn.btn-sm {
         padding: 0.34rem 0.9rem;
         font-size: 0.78rem;
-        border-radius: 9999px;
+        border-radius: 5px;
       }
 
       .action-btn.btn-lg {
         padding: 0.65rem 1.5rem;
         font-size: 0.92rem;
-        border-radius: 9999px;
+        border-radius: 7px;
       }
 
       .action-btn:focus-visible {

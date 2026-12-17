@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import gsap from 'gsap';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -27,40 +28,27 @@ import { FormsModule } from '@angular/forms';
         </div>
 
         @if (pageSizeOptions?.length) {
-          <label class="pi-rows-select">
-            <span>Rows</span>
-            <select
-              [ngModel]="limit"
-              (ngModelChange)="pageSizeChange.emit($event)"
-              aria-label="Rows per page"
-            >
-              @for (size of pageSizeOptions; track size) {
-                <option [ngValue]="size">{{ size }}</option>
-              }
-            </select>
-          </label>
+          <div class="pi-rows-pills" role="group" aria-label="Rows per page">
+            <span class="pi-rows-label">Rows</span>
+            @for (size of pageSizeOptions; track size) {
+              <button
+                type="button"
+                class="pi-row-chip"
+                [class.active]="limit === size"
+                (click)="pageSizeChange.emit(size)"
+              >
+                {{ size }}
+              </button>
+            }
+          </div>
         }
       </div>
 
-      <!-- Right: Floating Glass Dock Controls -->
-      <div class="pi-dock">
+      <!-- Right: Minimalist 2026 Stepper + Interactive Dots -->
+      <div class="pi-stepper">
         <button
           type="button"
-          class="pi-btn pi-icon-btn"
-          aria-label="First page"
-          title="First page"
-          [disabled]="page <= 1"
-          (click)="goToPage(1)"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="11 17 6 12 11 7"></polyline>
-            <polyline points="18 17 13 12 18 7"></polyline>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="pi-btn pi-nav-btn pi-prev"
+          class="pi-step-btn"
           aria-label="Previous page"
           [disabled]="page <= 1"
           (click)="goToPage(page - 1)"
@@ -68,51 +56,35 @@ import { FormsModule } from '@angular/forms';
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
-          <span>Prev</span>
         </button>
 
-        <div class="pi-pages">
-          @for (item of visiblePages; track $index) {
-            @if (item === 'ellipsis') {
-              <span class="pi-ellipsis" aria-hidden="true">•••</span>
-            } @else {
-              <button
-                type="button"
-                class="pi-btn pi-page-btn"
-                [class.is-active]="item === page"
-                [attr.aria-current]="item === page ? 'page' : null"
-                (click)="goToPage(item)"
-              >
-                <span class="pi-page-num">{{ item }}</span>
-              </button>
+        <div class="pi-stepper-center">
+          <span class="pi-stepper-text">Page <strong>{{ page }}</strong> / {{ safeTotalPages }}</span>
+          <div class="pi-dots">
+            @for (item of visiblePages; track $index) {
+              @if (item !== 'ellipsis') {
+                <button
+                  type="button"
+                  class="pi-dot-btn"
+                  [class.is-active]="item === page"
+                  [attr.aria-label]="'Page ' + item"
+                  [attr.aria-current]="item === page ? 'page' : null"
+                  (click)="goToPage(item)"
+                ></button>
+              }
             }
-          }
+          </div>
         </div>
 
         <button
           type="button"
-          class="pi-btn pi-nav-btn pi-next"
+          class="pi-step-btn"
           aria-label="Next page"
           [disabled]="page >= safeTotalPages"
           (click)="goToPage(page + 1)"
         >
-          <span>Next</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="pi-btn pi-icon-btn"
-          aria-label="Last page"
-          title="Last page"
-          [disabled]="page >= safeTotalPages"
-          (click)="goToPage(safeTotalPages)"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="13 17 18 12 13 7"></polyline>
-            <polyline points="6 17 11 12 6 7"></polyline>
           </svg>
         </button>
       </div>
@@ -129,15 +101,9 @@ import { FormsModule } from '@angular/forms';
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        padding: 0.75rem 1.125rem;
-        border-top: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-        background: linear-gradient(
-          180deg,
-          color-mix(in srgb, var(--color-surface) 60%, transparent),
-          color-mix(in srgb, var(--color-surface-muted) 45%, transparent)
-        );
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        padding: 0.5rem 1rem;
+        border-top: none;
+        background: transparent;
         font-size: 0.8125rem;
         color: var(--color-text-muted);
         flex-wrap: wrap;
@@ -167,11 +133,21 @@ import { FormsModule } from '@angular/forms';
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
-        padding: 0.3rem 0.7rem;
+        padding: 0.35rem 0.85rem;
         border-radius: 999px;
-        background: color-mix(in srgb, var(--color-surface) 80%, transparent);
-        border: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
-        box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.12);
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(143, 184, 255, 0.32);
+        box-shadow: 0 8px 24px -6px rgba(100, 140, 220, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      }
+
+      :host-context(.dark) .pi-summary-pill,
+      :host-context([data-theme="dark"]) .pi-summary-pill,
+      :host-context(body.dark-mode) .pi-summary-pill {
+        background: rgba(20, 28, 48, 0.72);
+        border-color: rgba(143, 184, 255, 0.2);
+        box-shadow: 0 8px 24px -6px rgba(4, 8, 20, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       }
 
       .pi-live-dot {
@@ -426,10 +402,226 @@ import { FormsModule } from '@angular/forms';
           display: none;
         }
       }
+      .pi-rows-pills {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px 6px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(143, 184, 255, 0.32);
+        box-shadow: 0 8px 24px -6px rgba(100, 140, 220, 0.14);
+      }
+
+      .pi-rows-label {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--color-text-muted, #8A94B3);
+        padding: 0 6px 0 4px;
+      }
+
+      .pi-row-chip {
+        border: none;
+        background: transparent;
+        color: var(--color-text-muted, #8A94B3);
+        font-size: 11.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        padding: 3px 8px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .pi-row-chip:hover:not(.active) {
+        background: rgba(143, 184, 255, 0.16);
+        color: var(--color-text, #2B3350);
+      }
+
+      .pi-row-chip.active {
+        background: linear-gradient(135deg, #8FB8FF, #A9C7FF);
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(143, 184, 255, 0.45);
+      }
+
+      :host-context(.dark) .pi-rows-pills,
+      :host-context([data-theme="dark"]) .pi-rows-pills,
+      :host-context(body.dark-mode) .pi-rows-pills {
+        background: rgba(20, 28, 48, 0.72);
+        border-color: rgba(143, 184, 255, 0.2);
+      }
+
+      .pi-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 8px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(43, 51, 80, 0.08);
+        box-shadow: 0 10px 30px -8px rgba(43, 51, 80, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      }
+
+      :host-context(.dark) .pi-nav,
+      :host-context([data-theme="dark"]) .pi-nav,
+      :host-context(body.dark-mode) .pi-nav {
+        background: rgba(18, 25, 44, 0.85);
+        border-color: rgba(143, 184, 255, 0.16);
+        box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.55);
+      }
+
+      .pi-page-btn {
+        border-radius: 10px !important;
+        min-width: 30px;
+        height: 30px;
+        font-weight: 600;
+        transition: transform 0.18s ease, background-color 0.18s ease !important;
+      }
+
+      .pi-page-btn.is-active {
+        background: #2B3350 !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(43, 51, 80, 0.28) !important;
+        border-color: transparent !important;
+      }
+
+      :host-context(.dark) .pi-page-btn.is-active,
+      :host-context([data-theme="dark"]) .pi-page-btn.is-active,
+      :host-context(body.dark-mode) .pi-page-btn.is-active {
+        background: #8FB8FF !important;
+        color: #0E1424 !important;
+        box-shadow: 0 4px 14px rgba(143, 184, 255, 0.45) !important;
+      }
+      .pi-stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pi-step-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1px solid rgba(143, 184, 255, 0.32);
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        color: var(--color-text, #2B3350);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 6px 16px -4px rgba(100, 140, 220, 0.18);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+      }
+
+      .pi-step-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        background: linear-gradient(135deg, #8FB8FF, #A9C7FF);
+        color: #ffffff;
+        border-color: transparent;
+        box-shadow: 0 6px 18px rgba(143, 184, 255, 0.5);
+      }
+
+      .pi-step-btn:disabled {
+        opacity: 0.38;
+        cursor: not-allowed;
+      }
+
+      .pi-step-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .pi-stepper-center {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(143, 184, 255, 0.3);
+        box-shadow: 0 6px 16px -4px rgba(100, 140, 220, 0.14);
+      }
+
+      .pi-stepper-text {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--color-text-muted, #8A94B3);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .pi-stepper-text strong {
+        color: var(--color-text, #2B3350);
+        font-weight: 700;
+      }
+
+      .pi-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .pi-dot-btn {
+        width: 7px;
+        height: 7px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: rgba(138, 148, 179, 0.35);
+        cursor: pointer;
+        transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .pi-dot-btn.is-active {
+        width: 22px;
+        background: linear-gradient(135deg, #8FB8FF, #A9C7FF);
+        box-shadow: 0 0 10px rgba(143, 184, 255, 0.65);
+      }
+
+      :host-context(.dark) .pi-step-btn,
+      :host-context([data-theme="dark"]) .pi-step-btn,
+      :host-context(body.dark-mode) .pi-step-btn,
+      :host-context(.dark) .pi-stepper-center,
+      :host-context([data-theme="dark"]) .pi-stepper-center,
+      :host-context(body.dark-mode) .pi-stepper-center {
+        background: rgba(20, 28, 48, 0.78);
+        border-color: rgba(143, 184, 255, 0.2);
+        color: #E8EEFF;
+      }
     `,
   ],
 })
-export class PageInitionComponent {
+export class PageInitionComponent implements AfterViewChecked {
+  @ViewChild('piRoot') piRoot?: ElementRef<HTMLElement>;
+  private lastAnimatedPage?: number;
+
+  constructor(private readonly el: ElementRef<HTMLElement>) {}
+
+  ngAfterViewChecked(): void {
+    if (this.lastAnimatedPage === this.page) return;
+    this.lastAnimatedPage = this.page;
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const activeBtn = this.el.nativeElement.querySelector('.pi-page-btn.is-active, .active-page');
+    if (activeBtn) {
+      gsap.fromTo(
+        activeBtn,
+        { scale: 0.8 },
+        { scale: 1, duration: 0.45, ease: 'elastic.out(1, 0.55)' }
+      );
+    }
+  }
   @Input() page = 1;
   @Input() limit = 10;
   @Input() total = 0;
