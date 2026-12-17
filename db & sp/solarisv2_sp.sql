@@ -377,6 +377,7 @@ BEGIN
     cf.is_indexed AS isIndexed,
     cf.show_in_lead AS showInLead,
     cf.show_in_process_flow AS showInProcessFlow,
+	cf.update_in_task AS updateInTask,
     cf.has_multioption AS hasMultioption,
     cf.has_one_value AS hasOneValue,
     cf.is_deletable AS isDeletable,
@@ -468,6 +469,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `custom_fields_save`(
   IN p_is_indexed TINYINT(1),
   IN p_show_in_lead TINYINT(1),
   IN p_show_in_process_flow TINYINT(1),
+  IN p_update_in_task TINYINT(1),
   IN p_has_multioption TINYINT(1),
   IN p_has_one_value TINYINT(1),
   IN p_is_active TINYINT(1),
@@ -527,11 +529,11 @@ BEGIN
     INSERT INTO custom_fields (
       field_name, field_label, field_type, section_id, sort_order,
       is_required, is_duplicate_check, is_indexed, show_in_lead,
-      show_in_process_flow, has_multioption, has_one_value, is_active, is_deleted
+      show_in_process_flow, update_in_task, has_multioption, has_one_value, is_active, is_deleted
     ) VALUES (
       v_candidate, p_field_label, p_field_type, p_section_id, COALESCE(p_sort_order, 0),
       COALESCE(p_is_required, 0), COALESCE(p_is_duplicate_check, 0), COALESCE(p_is_indexed, 0), COALESCE(p_show_in_lead, 0),
-      COALESCE(p_show_in_process_flow, 0), v_has_multioption, COALESCE(p_has_one_value, 0), COALESCE(p_is_active, 1), 0
+      COALESCE(p_show_in_process_flow, 0), COALESCE(p_update_in_task, 0), v_has_multioption, COALESCE(p_has_one_value, 0), COALESCE(p_is_active, 1), 0
     );
     SET v_field_id = LAST_INSERT_ID();
 
@@ -572,6 +574,7 @@ BEGIN
       UPDATE custom_fields
       SET field_label = p_field_label,
           sort_order = COALESCE(p_sort_order, 0),
+		  update_in_task = COALESCE(p_update_in_task, 0),
           is_active = COALESCE(p_is_active, 1)
       WHERE field_id = v_field_id AND is_deleted = 0;
     ELSE
@@ -586,6 +589,7 @@ BEGIN
           is_indexed = COALESCE(p_is_indexed, 0),
           show_in_lead = COALESCE(p_show_in_lead, 0),
           show_in_process_flow = COALESCE(p_show_in_process_flow, 0),
+          update_in_task = COALESCE(p_update_in_task, 0),
           has_multioption = v_has_multioption,
           has_one_value = COALESCE(p_has_one_value, 0),
           is_active = COALESCE(p_is_active, 1)
@@ -664,6 +668,7 @@ BEGIN
     cf.is_indexed AS isIndexed,
     cf.show_in_lead AS showInLead,
     cf.show_in_process_flow AS showInProcessFlow,
+    cf.update_in_task AS updateInTask,
     cf.has_multioption AS hasMultioption,
     cf.has_one_value AS hasOneValue,
     cf.is_deletable AS isDeletable,
@@ -962,31 +967,27 @@ BEGIN
     WHERE is_deleted = 0 AND is_active = 1
       AND (v_search = '' OR name LIKE CONCAT('%', v_search, '%'));
       
-  ELSEIF p_type = 'status_type' THEN
+    ELSEIF p_type = 'status_type' THEN
     SELECT status_type_id AS id, status_type_name AS label
     FROM status_types
-    WHERE is_deleted = 0 AND is_active = 1
-      AND (v_search = '' OR status_type_name LIKE CONCAT('%', v_search, '%'))
-    ORDER BY status_type_name ASC
+    WHERE (v_search = '' OR status_type_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY status_type_id ASC
     LIMIT v_limit OFFSET v_offset;
 
     SELECT COUNT(*) AS total
     FROM status_types
-    WHERE is_deleted = 0 AND is_active = 1
-      AND (v_search = '' OR status_type_name LIKE CONCAT('%', v_search, '%'));
+    WHERE (v_search = '' OR status_type_name LIKE CONCAT('%', v_search, '%'));
 
-  ELSEIF p_type = 'view_in' THEN
+  ELSEIF p_type = 'status_view_type' THEN
     SELECT view_in_id AS id, view_in_name AS label
-    FROM view_in
-    WHERE is_deleted = 0 AND is_active = 1
-      AND (v_search = '' OR view_in_name LIKE CONCAT('%', v_search, '%'))
-    ORDER BY view_in_name ASC
+    FROM status_view_types
+    WHERE (v_search = '' OR view_in_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY view_in_id ASC
     LIMIT v_limit OFFSET v_offset;
 
     SELECT COUNT(*) AS total
-    FROM view_in
-    WHERE is_deleted = 0 AND is_active = 1
-      AND (v_search = '' OR view_in_name LIKE CONCAT('%', v_search, '%'));
+    FROM status_view_types
+    WHERE (v_search = '' OR view_in_name LIKE CONCAT('%', v_search, '%'));
       
   ELSEIF p_type = 'custom_field_section' THEN
     SELECT section_id AS id, section_name AS label
