@@ -139,19 +139,28 @@ function mapLeadRow(row) {
     phone: row.phone || '',
     phoneNumber: row.phone || '',
     email: row.email || '',
+    sourceId: row.source_id ?? null,
+    sourceName: row.source_name || '',
     address: row.address || '',
+    assignedToId: row.assigned_to ?? null,
     assignedTo: row.assigned_to_name || '',
     assignedToName: row.assigned_to_name || '',
     userList: row.user_list || '',
+    companyId: row.company_id ?? null,
     companyName: row.company_name || '',
+    branchId: row.branch_id ?? null,
     branchName: row.branch_name || '',
+    departmentId: row.department_id ?? null,
     departmentName: row.department_name || '',
     enquiryFor: enquiryForDisplay,
     enquiryForName: enquiryForDisplay,
+    statusId: row.status_id ?? null,
     statusName: row.status_name || '',
     isFollow: Boolean(row.is_follow),
     color: row.color || '#000000',
+    statusTypeId: row.status_type_id ?? null,
     statusTypeName: row.status_type_name || '',
+    priorityId: row.priority_id ?? null,
     priority: row.priority_name || '',
     priorityName: row.priority_name || '',
     followUpCount: Number(row.follow_up_count) || 0,
@@ -160,6 +169,7 @@ function mapLeadRow(row) {
     saleWonByName: row.sale_won_by_name || '',
     saleLostDate: formatDateTimeInput(row.sale_lost_date),
     saleLostByName: row.sale_lost_by_name || '',
+    remarks: row.remarks || '',
     lossReason: row.loss_reason || '',
     createdByUserName: row.created_by_user_name || '',
     dateAdded: formatDateAdded(row.created_at),
@@ -448,8 +458,63 @@ async function getMobileLeads(filters = {}) {
   });
 }
 
+const BUILTIN_LEAD_FIELD_NAMES = new Set([
+  'lead_name',
+  'country_code',
+  'phone',
+  'email',
+  'source_name',
+  'address',
+  'priority_name',
+]);
+
+function formatCustomFieldDate(value) {
+  if (!value) return '';
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value.trim())) {
+    return value.trim().slice(0, 10);
+  }
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+}
+
+async function resolveEnquiryItemsForLead(row, leadEnquiryRows) {
+  if (Array.isArray(leadEnquiryRows) && leadEnquiryRows.length > 0) {
+    return leadEnquiryRows
+      .filter((r) => r.enquiry_for_id || r.enquiry_for_name)
+      .map((r) => ({
+        id: Number(r.enquiry_for_id) || 0,
+        name: String(r.enquiry_for_name || '').trim(),
+      }));
+  }
+
+  // Fallback for legacy rows where enquiry_for JSON or comma-separated name was stored
+  const names = extractEnquiryForName(row)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (names.length === 0) return [];
+
+  const [efRows] = await pool.query(
+    'SELECT enquiry_for_id, enquiry_for_name FROM enquiry_for WHERE is_deleted = 0'
+  );
+  const byLowerName = new Map(
+    efRows.map((e) => [String(e.enquiry_for_name || '').trim().toLowerCase(), e])
+  );
+
+  return names.map((name) => {
+    const match = byLowerName.get(name.toLowerCase());
+    return {
+      id: match ? Number(match.enquiry_for_id) : 0,
+      name: match ? match.enquiry_for_name : name,
+    };
+  });
+}
+
 /**
- * GET (single lead by primary key) directly from leads table.
+ * GET (single lead by primary key) directly from leads table, including
+ * enquiry_for mappings, country_id, and dynamic custom_fields values.
  */
 async function getLeadById(leadId) {
   const [rows] = await pool.query(
@@ -459,7 +524,53 @@ async function getLeadById(leadId) {
      LIMIT 1`,
     [leadId]
   );
-  return rows.length > 0 ? mapLeadRow(rows[0]) : null;
+  if (rows.length === 0) return null;
+
+  const row = rows[0];
+  const mapped = mapLeadRow(row);
+
+  const [
+    [leadEnquiryRows],
+    [cfRows],
+    [countryRows],
+  ] = await Promise.all([
+    pool.query(
+      `SELECT enquiry_for_id, enquiry_for_name
+       FROM lead_enquire_for
+       WHERE lead_id = ? AND is_deleted = 0
+       ORDER BY lead_enquire_id ASC`,
+      [leadId]
+    ),
+    pool.query(
+      'SELECT field_name, field_type FROM custom_fields WHERE is_deleted = 0 AND is_active = 1'
+    ),
+    row.country_code
+      ? pool.query(
+          'SELECT country_id FROM countries WHERE phone_code = ? AND is_deleted = 0 LIMIT 1',
+          [row.country_code]
+        )
+      : Promise.resolve([[]]),
+  ]);
+
+  const enquiryForItems = await resolveEnquiryItemsForLead(row, leadEnquiryRows);
+  const customFields = {};
+  for (const cf of cfRows) {
+    if (BUILTIN_LEAD_FIELD_NAMES.has(cf.field_name)) continue;
+    if (!Object.prototype.hasOwnProperty.call(row, cf.field_name)) continue;
+    const rawVal = row[cf.field_name];
+    if (rawVal === null || rawVal === undefined) continue;
+    customFields[cf.field_name] =
+      cf.field_type === 'date' ? formatCustomFieldDate(rawVal) : rawVal;
+  }
+
+  return {
+    ...mapped,
+    countryId: countryRows[0]?.country_id ?? null,
+    enquiryForItems,
+    enquiryFor: mapped.enquiryFor || enquiryForItems.map((i) => i.name).join(', '),
+    enquiryForName: mapped.enquiryForName || enquiryForItems.map((i) => i.name).join(', '),
+    customFields,
+  };
 }
 
 /**
@@ -535,6 +646,7 @@ async function resolveLeadRefs(payload) {
     departmentId,
     enquiryForId,
     priorityId,
+    sourceId,
     statusMeta,
     explicitStatusTypeId,
   ] = await Promise.all([
@@ -550,6 +662,8 @@ async function resolveLeadRefs(payload) {
       lookupIdByName('enquiry_for', 'enquiry_for_id', 'enquiry_for_name', payload.enquiryForName),
     payload.priorityId ??
       lookupIdByName('priorities', 'priority_id', 'priority_name', payload.priorityName),
+    payload.sourceId ??
+      lookupIdByName('lead_source', 'source_id', 'source_name', payload.sourceName),
     resolveStatusMeta(payload.statusName),
     payload.statusTypeName
       ? lookupIdByName('status_types', 'status_type_id', 'status_type_name', payload.statusTypeName, false)
@@ -596,6 +710,7 @@ async function resolveLeadRefs(payload) {
     departmentId,
     enquiryForId,
     priorityId,
+    sourceId,
     statusId: statusMeta.statusId,
     statusName: statusMeta.statusName,
     color: cleanStr(payload.color) ?? statusMeta.color,
@@ -894,7 +1009,7 @@ async function createLead(payload) {
       cleanStr(payload.countryCode),
       cleanStr(payload.phone),
       cleanStr(payload.email),
-      payload.sourceId ? Number(payload.sourceId) : null,
+      refs.sourceId,
       cleanStr(payload.sourceName),
       cleanStr(payload.address),
       refs.assignedToId,
@@ -1026,14 +1141,14 @@ async function updateLead(leadId, payload) {
       cleanStr(payload.countryCode),
       cleanStr(payload.phone),
       cleanStr(payload.email),
-      payload.sourceId ? Number(payload.sourceId) : null,
+      refs.sourceId,
       cleanStr(payload.sourceName),
       cleanStr(payload.address),
       refs.assignedToId,
       cleanStr(payload.assignedToName),
       Array.from(
         new Set(
-          [createdByUserId, refs.assignedToId].filter((id) => Number.isInteger(Number(id)) && Number(id) > 0)
+          [actor.userId, refs.assignedToId].filter((id) => Number.isInteger(Number(id)) && Number(id) > 0)
         )
       ).join(', ') || null,
       refs.companyId,

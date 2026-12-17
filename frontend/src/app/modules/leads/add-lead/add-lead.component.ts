@@ -720,10 +720,10 @@ export class AddLeadComponent implements OnInit {
     this.selectedStatus = items;
     const name = items[0]?.label ?? '';
     this.statusName = name;
-    this.onStatusChange(name);
+    this.onStatusChange(name, false);
   }
 
-  onStatusChange(statusName: string): void {
+  onStatusChange(statusName: string, preserveExisting = false): void {
     if (!statusName) {
       this.statusTransferType.set(0);
       this.statusIsFollow.set(false);
@@ -760,6 +760,20 @@ export class AddLeadComponent implements OnInit {
           this.statusIsFollow.set(isFollow);
           this.statusIsRemark.set(isRemark);
           this.lockedTransferId.set(transferId);
+
+          if (preserveExisting) {
+            if (transferType === 1 && transferId && !this.departmentName) {
+              this.departmentName = transferName;
+              this.selectedDepartment = [{ id: transferId, label: transferName }];
+            } else if (transferType === 2 && transferId && !this.branchName) {
+              this.branchName = transferName;
+              this.selectedBranch = [{ id: transferId, label: transferName }];
+            } else if (transferType === 3 && transferId && !this.companyName) {
+              this.companyName = transferName;
+              this.selectedCompany = [{ id: transferId, label: transferName }];
+            }
+            return;
+          }
 
           if (!isFollow) this.followUpDate = '';
           if (!isRemark) this.lossReason = '';
@@ -926,23 +940,64 @@ export class AddLeadComponent implements OnInit {
       .pipe(finalize(() => this.loadingLead.set(false)))
       .subscribe({
         next: (existing) => {
-          this.leadName = existing.leadName;
-          this.countryCode = existing.countryCode;
-          this.phone = existing.phone || existing.phoneNumber;
-          this.email = existing.email;
-          this.address = existing.address;
-          this.assignedToName = existing.assignedToName || existing.assignedTo;
-          this.companyName = existing.companyName;
-          this.branchName = existing.branchName;
-          this.departmentName = existing.departmentName;
-          this.enquiryForName = existing.enquiryForName || existing.enquiryFor;
-          this.statusName = existing.statusName;
-          this.followUpDate = existing.followUpDate;
-          this.lossReason = existing.lossReason;
-          this.isFollow = existing.isFollow;
-          this.preservedPriority = existing.priorityName || existing.priority;
-          this.preservedStatusType = existing.statusTypeName;
-          this.preservedUserList = existing.userList;
+          this.leadName = existing.leadName || '';
+          this.countryCode = existing.countryCode || '';
+          this.phone = existing.phone || existing.phoneNumber || '';
+          this.email = existing.email || '';
+          this.address = existing.address || '';
+          this.sourceName = existing.sourceName || '';
+          this.assignedToName = existing.assignedToName || existing.assignedTo || '';
+          this.companyName = existing.companyName || '';
+          this.branchName = existing.branchName || '';
+          this.departmentName = existing.departmentName || '';
+          this.enquiryForName = existing.enquiryForName || existing.enquiryFor || '';
+          this.statusName = existing.statusName || '';
+          this.followUpDate = existing.followUpDate ? existing.followUpDate.slice(0, 10) : '';
+          this.lossReason = existing.lossReason || existing.remarks || '';
+          this.isFollow = Boolean(existing.isFollow);
+          this.preservedPriority = existing.priorityName || existing.priority || '';
+          this.preservedStatusType = existing.statusTypeName || '';
+          this.preservedUserList = existing.userList || '';
+
+          this.customFieldValues = { ...(existing.customFields ?? {}) };
+
+          this.selectedCountryCode = this.countryCode
+            ? [{ id: Number(existing.countryId) || 0, label: this.countryCode }]
+            : [];
+          this.selectedSource = this.sourceName
+            ? [{ id: Number(existing.sourceId) || 0, label: this.sourceName }]
+            : [];
+          this.selectedPriority = this.preservedPriority
+            ? [{ id: Number(existing.priorityId) || 0, label: this.preservedPriority }]
+            : [];
+          this.selectedStatus = this.statusName
+            ? [{ id: Number(existing.statusId) || 0, label: this.statusName }]
+            : [];
+          this.selectedCompany = this.companyName
+            ? [{ id: Number(existing.companyId) || 0, label: this.companyName }]
+            : [];
+          this.selectedBranch = this.branchName
+            ? [{ id: Number(existing.branchId) || 0, label: this.branchName }]
+            : [];
+          this.selectedDepartment = this.departmentName
+            ? [{ id: Number(existing.departmentId) || 0, label: this.departmentName }]
+            : [];
+          this.selectedEmployee = this.assignedToName
+            ? [{ id: Number(existing.assignedToId) || 0, label: this.assignedToName }]
+            : [];
+
+          const enquiryItems = (existing.enquiryForItems ?? [])
+            .filter((item) => item && (item.id || item.name))
+            .map((item) => ({ id: Number(item.id) || 0, label: item.name }));
+          if (enquiryItems.length > 0) {
+            this.selectedEnquiryItems = enquiryItems;
+            this.enquiryForName = enquiryItems.map((i) => i.label).join(', ');
+            this.loadCustomFieldsForEnquiries(enquiryItems);
+          }
+
+          if (this.statusName) {
+            this.onStatusChange(this.statusName, true);
+          }
         },
         error: () => {
           void this.router.navigate(['/leads']);
@@ -996,8 +1051,8 @@ export class AddLeadComponent implements OnInit {
       countryCode: this.countryCode,
       phone: this.phone,
       email: this.email,
-      sourceId: this.selectedSource[0]?.id ?? null,
-      sourceName: this.selectedSource[0]?.label ?? '',
+      sourceId: this.selectedSource[0]?.id && this.selectedSource[0].id > 0 ? this.selectedSource[0].id : null,
+      sourceName: this.selectedSource[0]?.label ?? this.sourceName ?? '',
       address: this.address,
       assignedToName: this.assignedToName,
       userList: this.preservedUserList,
@@ -1008,7 +1063,7 @@ export class AddLeadComponent implements OnInit {
       enquiryForItems: this.selectedEnquiryItems.map((i) => ({ id: i.id, name: i.label })),
       statusName: this.statusName,
       statusTypeName: this.preservedStatusType,
-      priorityId: this.selectedPriority[0]?.id ?? null,
+      priorityId: this.selectedPriority[0]?.id && this.selectedPriority[0].id > 0 ? this.selectedPriority[0].id : null,
       priorityName: this.selectedPriority[0]?.label ?? this.preservedPriority,
       followUpDate: this.followUpDate ? this.followUpDate.slice(0, 10) : '',
       remarks: this.lossReason,
