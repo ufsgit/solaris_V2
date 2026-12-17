@@ -110,7 +110,7 @@
               <label>Branch</label>
               <app-dropdown
                 type="branch"
-                [parentId]="selectedCompany()[0]?.id ?? null"
+                [parentId]="selectedCompany().length ? selectedCompany()[0].id : null"
                 [requireParent]="true"
                 [disabled]="selectedCompany().length === 0"
                 [selectedItems]="selectedBranch()"
@@ -126,7 +126,7 @@
               <label>Department <span class="req">*</span></label>
               <app-dropdown
                 type="department"
-                [parentId]="selectedBranch()[0]?.id ?? null"
+                [parentId]="selectedBranch().length ? selectedBranch()[0].id : null"
                 [requireParent]="true"
                 [disabled]="selectedBranch().length === 0"
                 [selectedItems]="selectedDepartment()"
