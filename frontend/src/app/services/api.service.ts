@@ -70,7 +70,24 @@ export class ApiService {
       .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
   }
 
+  getBlob(endpoint: string): Observable<Blob> {
+    return this.http
+      .get(`${this.getBaseUrl()}${endpoint}`, {
+        headers: this.getHeaders(),
+        responseType: 'blob',
+      })
+      .pipe(catchError((err: HttpErrorResponse) => this.handleError(err)));
+  }
+
   getApiOrigin(): string {
+    const companyUrl = sessionStorage.getItem(COMPANY_URL_STORAGE_KEY)?.trim();
+    if (companyUrl) {
+      return companyUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
+    }
+    const envBase = (environment as { baseUrl?: string }).baseUrl?.trim();
+    if (envBase) {
+      return envBase.replace(/\/+$/, '');
+    }
     return this.getBaseUrl().replace(/\/api$/i, '');
   }
 
