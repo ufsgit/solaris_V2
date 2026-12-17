@@ -147,6 +147,10 @@ import { ActionButtonComponent } from '../../../../shared/components/action-butt
                 </label>
               }
               <label class="cf-check">
+                <input type="checkbox" [(ngModel)]="updateInTask" name="updateInTask" />
+                Update in Task
+              </label>
+              <label class="cf-check">
                 <input type="checkbox" [(ngModel)]="isActive" name="isActive" />
                 Active
               </label>
@@ -334,6 +338,7 @@ export class FieldModalComponent implements OnChanges {
   hasMultiOptions = false;
   hasOneValue = false;
   showInProcessFlow = false;
+  updateInTask = false;
   sortOrder: number | null = null;
   isRequired = false;
   isDuplicateCheck = false;
@@ -410,6 +415,7 @@ export class FieldModalComponent implements OnChanges {
       this.isIndexed = this.field.isIndexed;
       this.showInLead = Boolean(this.field.showInLead);
       this.showInProcessFlow = Boolean((this.field as any).showInProcessFlow);
+      this.updateInTask = Boolean((this.field as any).updateInTask);
       this.hasMultiOptions = Boolean((this.field as any).hasMultioption);
       this.hasOneValue = Boolean((this.field as any).hasOneValue);
       this.isActive = Boolean(this.field.isActive);
@@ -427,6 +433,7 @@ export class FieldModalComponent implements OnChanges {
       this.isIndexed = false;
       this.showInLead = false;
       this.showInProcessFlow = false;
+      this.updateInTask = false;
       this.hasMultiOptions = false;
       this.hasOneValue = false;
       this.isActive = true;
@@ -475,6 +482,7 @@ export class FieldModalComponent implements OnChanges {
       isIndexed: this.fieldType === 'textarea' ? false : this.isIndexed,
       showInLead: this.showInLead,
       showInProcessFlow: this.showInProcessFlow,
+      updateInTask: this.updateInTask,
       hasMultioption: this.hasMultiOptions,
       hasOneValue: this.hasOneValue,
       isActive: this.isActive,
