@@ -10,6 +10,7 @@ import { DebouncedSearchComponent } from '../../../shared/components/debounced-s
 import { FollowUpModalComponent } from '../../leads/follow-up-modal/follow-up-modal.component';
 import { Lead, LeadPriority } from '../../leads/lead.model';
 import { LeadService, PaginationMeta } from '../../leads/lead.service';
+import { PendingPrintButtonComponent } from '../../../shared/components/print/pending-print-button.component';
 import { FollowupReportType, ReportsService } from '../reports.service';
 
 @Component({
@@ -23,10 +24,15 @@ import { FollowupReportType, ReportsService } from '../reports.service';
     DebouncedSearchComponent,
     DataTableComponent,
     FollowUpModalComponent,
+    PendingPrintButtonComponent,
   ],
   template: `
     <div class="um-shell leads-shell">
-      <app-navbar [activeId]="activeNavId || 'reports-' + reportType" />
+      <app-navbar [activeId]="activeNavId || 'reports-' + reportType">
+        @if (showPrintButton) {
+          <app-pending-print-button navbar-actions [search]="searchQuery()" />
+        }
+      </app-navbar>
       <main class="leads-main">
         <section class="leads-card">
           <header class="leads-header-bar">
@@ -581,6 +587,7 @@ export class FollowupReportComponent implements OnInit {
   @Input() activeNavId = '';
   @Input() emptyHeading = 'No follow-ups found';
   @Input() emptyMessage = 'No records match your current search.';
+  @Input() showPrintButton = false;
 
   readonly pageSizeOptions = [5, 10, 15, 20, 50];
 

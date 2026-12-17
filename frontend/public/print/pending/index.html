@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{COMPANY_NAME}} — Pending Follow-ups Report</title>
+    <style>
+      @page {
+        size: A4 landscape;
+        margin: 12mm;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        color: #0f172a;
+        background: #ffffff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .print-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: #0f172a;
+        color: #f8fafc;
+        border-left: 6px solid /*PRIMARY_COLOR*/#ea580c;
+        margin-bottom: 14px;
+      }
+
+      .print-header h1 {
+        margin: 0 0 4px;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .print-meta {
+        font-size: 11px;
+        color: #94a3b8;
+      }
+
+      .print-badge {
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: /*PRIMARY_COLOR*/#ea580c;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+
+      thead {
+        display: table-header-group;
+      }
+
+      th {
+        text-align: left;
+        padding: 8px 10px;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        border-bottom: 1.5px solid #cbd5e1;
+      }
+
+      td {
+        padding: 8px 10px;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: middle;
+      }
+
+      tbody tr:nth-child(even) {
+        background: #f8fafc;
+      }
+
+      .lead-name {
+        font-weight: 700;
+        color: #0f172a;
+        font-size: 11.5px;
+      }
+
+      .lead-sub {
+        color: #64748b;
+        font-size: 10px;
+        margin-top: 2px;
+      }
+
+      .status-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 700;
+        background: #eff6ff;
+        color: #1d4ed8;
+        text-transform: uppercase;
+      }
+
+      .followup-date {
+        font-weight: 700;
+        color: #059669;
+        white-space: nowrap;
+      }
+
+      .empty-row {
+        text-align: center;
+        padding: 28px;
+        color: #64748b;
+        font-size: 12px;
+      }
+
+      .print-footer {
+        margin-top: 12px;
+        font-size: 10px;
+        color: #94a3b8;
+        text-align: right;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="print-header">
+      <div>
+        <h1>{{COMPANY_NAME}} — Pending Follow-ups Report</h1>
+        <div class="print-meta">{{META_LINE}}</div>
+      </div>
+      <span class="print-badge">{{TOTAL_COUNT}} Leads</span>
+    </header>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 38px">#</th>
+          <th>Lead &amp; Contact</th>
+          <th>Created Date</th>
+          <th>Employee</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Follow Up</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ROWS_HTML}}
+      </tbody>
+    </table>
+
+    <footer class="print-footer">
+      {{COMPANY_NAME}} • Pending Follow-ups
+    </footer>
+  </body>
+</html>

@@ -12,6 +12,7 @@ import { FollowupReportComponent } from '../followup-report/followup-report.comp
       activeNavId="reports-pending"
       emptyHeading="No pending follow-ups"
       emptyMessage="All past-due follow-ups are completed or none match your current search."
+      [showPrintButton]="true"
     />
   `,
 })
