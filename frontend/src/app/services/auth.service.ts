@@ -88,8 +88,8 @@ export class AuthService {
 
     const storedCompanyUrl = this.companyUrl();
     if (storedCompanyUrl) {
-      const baseUrl = storedCompanyUrl.replace(/\/+$/, '');
-      const apiBase = baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
+      const filePath = storedCompanyUrl.replace(/\/+$/, '');
+      const apiBase = filePath.endsWith('/api') ? filePath : `${filePath}/api`;
       this.http
         .get<{
           success: boolean;
@@ -154,9 +154,9 @@ export class AuthService {
   }
 
   fetchCompanyBranding(companyUrl: string, companyCode: string): void {
-    const baseUrl = companyUrl.replace(/\/+$/, '');
-    const apiBase = baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
-    const originBase = baseUrl.replace(/\/api$/, '');
+    const filePath = companyUrl.replace(/\/+$/, '');
+    const apiBase = filePath.endsWith('/api') ? filePath : `${filePath}/api`;
+    const originBase = filePath.replace(/\/api$/, '');
     const endpoint = `${apiBase}/shared/companyconfig`;
 
     this.http

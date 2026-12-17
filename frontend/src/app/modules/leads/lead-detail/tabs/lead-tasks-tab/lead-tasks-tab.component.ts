@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { Lead } from '../../../lead.model';
 
 @Component({
@@ -9,16 +10,22 @@ import { Lead } from '../../../lead.model';
   template: `
     <section class="tab-card">
       <div class="section-head">
-        <div class="head-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-            <path d="m9 12 2 2 4-4" />
-          </svg>
+        <div class="head-left">
+          <div class="head-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <h2>Lead Tasks</h2>
+            <p>Assigned follow-ups and action items for {{ lead.leadName }}</p>
+          </div>
         </div>
-        <div>
-          <h2>Lead Tasks</h2>
-          <p>Assigned follow-ups and action items for {{ lead.leadName }}</p>
-        </div>
+
+        <button type="button" class="create-task-btn" (click)="openCreateTask()">
+          + Created Task
+        </button>
       </div>
 
       @if (lead.followUpDate || lead.isFollow) {
@@ -60,8 +67,30 @@ import { Lead } from '../../../lead.model';
       .section-head {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 0.85rem;
         margin-bottom: 1.1rem;
+        flex-wrap: wrap;
+      }
+      .head-left {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+      }
+      .create-task-btn {
+        height: 34px;
+        padding: 0 0.95rem;
+        border: none;
+        border-radius: 8px;
+        background: var(--color-primary, #2563eb);
+        color: #ffffff;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+      }
+      .create-task-btn:hover {
+        background: var(--color-primary-hover, #1d4ed8);
       }
       .head-icon {
         width: 34px;
@@ -164,5 +193,13 @@ import { Lead } from '../../../lead.model';
   ],
 })
 export class LeadTasksTabComponent {
+  private readonly router = inject(Router);
+
   @Input({ required: true }) lead!: Lead;
+
+  openCreateTask(): void {
+    void this.router.navigate(['/tasks/add-task'], {
+      state: { returnUrl: this.router.url },
+    });
+  }
 }

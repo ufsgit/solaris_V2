@@ -39,6 +39,7 @@ const webSourceRoutes = require('./modules/web/source/source.routes');
 const webCampaignRoutes = require('./modules/web/campaign/campaign.routes');
 const webCampaignCustomFieldsRoutes = require('./modules/web/campaign-custom-fields/campaign-custom-fields.routes');
 const webLeadChatbotRoutes = require('./modules/web/lead-chatbot/lead-chatbot.routes');
+const webTasksRoutes = require('./modules/web/tasks/tasks.routes');
 
 // Web Chatbot routes (inside modules/web/chatbot)
 const webChatbotsRoutes = require('./modules/web/chatbot/chatbots/chatbots.routes');
@@ -163,6 +164,7 @@ app.use('/api/web/source', webSourceRoutes);
 app.use('/api/web/campaign', webCampaignRoutes);
 app.use('/api/web/campaign-custom-fields', webCampaignCustomFieldsRoutes);
 app.use('/api/web/lead-chatbot', webLeadChatbotRoutes);
+app.use('/api/web/tasks', webTasksRoutes);
 
 // Web Chatbot routes
 app.use('/api/web/chatbots', webChatbotsRoutes);
@@ -190,8 +192,8 @@ app.get('/health', (_req, res) => {
 app.get('/privacy-policy', (_req, res) => {
   res.status(200).type('html').send(
     '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Privacy Policy - Solaris CRM</title></head>' +
-      '<body><h1>Privacy Policy</h1><p>Solaris CRM processes messaging and lead inquiries solely to respond to customer support and sales requests.</p>' +
-      '<p>Contact: work@ufstechnologies.com</p></body></html>'
+    '<body><h1>Privacy Policy</h1><p>Solaris CRM processes messaging and lead inquiries solely to respond to customer support and sales requests.</p>' +
+    '<p>Contact: work@ufstechnologies.com</p></body></html>'
   );
 });
 

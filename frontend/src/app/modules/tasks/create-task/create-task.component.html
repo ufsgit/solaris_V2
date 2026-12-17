@@ -1,0 +1,97 @@
+@if (isOpen) {
+  <div class="ct-backdrop" (click)="onCancel()">
+    <div
+      class="ct-modal"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="isEditMode ? 'Edit Task' : 'Create Task'"
+    >
+      <header class="ct-header">
+        <div class="ct-title-wrap">
+          <h2>{{ isEditMode ? 'Edit Task' : 'Create Task' }}</h2>
+          <p>Enter task details, status, start date, and assigned user</p>
+        </div>
+        <button type="button" class="ct-close-btn" (click)="onCancel()" aria-label="Close">
+          ×
+        </button>
+      </header>
+
+      <form class="ct-form" (ngSubmit)="onSubmit()">
+        <div class="ct-body">
+          <!-- Row 1: Task Name | Start Date | Task Status Name -->
+          <div class="ct-grid-3">
+            <section class="ct-card">
+              <label class="ct-section-label" for="ctTaskName">
+                TASK NAME <span class="req">*</span>
+              </label>
+              <input
+                id="ctTaskName"
+                name="taskName"
+                type="text"
+                class="ct-input"
+                [(ngModel)]="taskName"
+                placeholder="Enter task name"
+                required
+              />
+            </section>
+
+            <section class="ct-card">
+              <label class="ct-section-label">START DATE</label>
+              <app-date-picker
+                name="taskStartDate"
+                [(ngModel)]="taskStartDate"
+                placeholder="Select Start Date"
+              ></app-date-picker>
+            </section>
+
+            <section class="ct-card">
+              <label class="ct-section-label">TASK STATUS NAME</label>
+              <app-dropdown
+                type="task_status"
+                placeholder="Select Task Status"
+                [selectedItems]="selectedTaskStatusItems"
+                (selectionChange)="onTaskStatusChange($event)"
+              ></app-dropdown>
+            </section>
+          </div>
+
+          <!-- Row 2: Assigned To | Description -->
+          <div class="ct-grid-2-assign">
+            <section class="ct-card">
+              <label class="ct-section-label">ASSIGNED TO</label>
+              <app-dropdown
+                type="user"
+                placeholder="Select User"
+                [selectedItems]="selectedAssignedToItems"
+                (selectionChange)="onAssignedToChange($event)"
+              ></app-dropdown>
+            </section>
+
+            <section class="ct-card">
+              <label class="ct-section-label" for="ctDescription">DESCRIPTION</label>
+              <textarea
+                id="ctDescription"
+                name="description"
+                class="ct-textarea"
+                rows="3"
+                [(ngModel)]="description"
+                placeholder="Enter task description..."
+              ></textarea>
+            </section>
+          </div>
+        </div>
+
+        <!-- Sticky Footer Actions -->
+        <footer class="ct-footer">
+          <button type="button" class="ct-btn-cancel" (click)="onCancel()" [disabled]="submitting()">
+            Cancel
+          </button>
+          <button type="submit" class="ct-btn-submit" [disabled]="submitting()">
+            {{ submitting() ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Task +' }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

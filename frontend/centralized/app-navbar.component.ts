@@ -386,6 +386,7 @@ export class AppNavbarComponent {
   @Input() navItems: AppNavItem[] = [
     { id: 'overview', label: 'Dashboard', route: '/dashboard' },
     { id: 'leads', label: 'Leads', route: '/leads' },
+    { id: 'tasks', label: 'Tasks', route: '/tasks' },
     {
       id: 'settings',
       label: 'Settings',

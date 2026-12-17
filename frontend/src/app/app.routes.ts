@@ -148,6 +148,27 @@ export const routes: Routes = [
       import('./modules/status/status.component').then((m) => m.StatusComponent),
   },
   {
+    path: 'tasks',
+    loadComponent: () =>
+      import('./modules/tasks/tasks.component').then((m) => m.TasksComponent),
+    children: [
+      {
+        path: 'add-task',
+        loadComponent: () =>
+          import('./modules/tasks/create-task/create-task.component').then(
+            (m) => m.CreateTaskComponent
+          ),
+      },
+      {
+        path: 'add-tasks',
+        loadComponent: () =>
+          import('./modules/tasks/create-task/create-task.component').then(
+            (m) => m.CreateTaskComponent
+          ),
+      },
+    ],
+  },
+  {
     path: 'departments',
     loadComponent: () =>
       import('./modules/departments/department-list/department-list.component').then(

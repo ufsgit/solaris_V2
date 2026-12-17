@@ -1,0 +1,269 @@
+const { pool } = require('../../../../db');
+
+function formatDateDisplay(value) {
+  if (!value) return '—';
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return String(value);
+  return dt.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatDateIso(value) {
+  if (!value) return '';
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    return value.slice(0, 10);
+  }
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return '';
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function mapTaskRow(row) {
+  const taskName = row.task_type_name || row.description || `Task #${row.task_id}`;
+  const toUserName = row.resolved_to_user_name || row.to_user_name || '';
+  const taskStatusName = row.resolved_task_status_name || row.task_status_name || '';
+
+  return {
+    id: row.task_id,
+    taskId: row.task_id,
+    taskName,
+    taskTypeId: row.task_type_id ?? null,
+    taskTypeName: row.task_type_name || '',
+    taskStatusId: row.task_status_id ?? null,
+    taskStatusName,
+    description: row.description || '',
+    taskStartDate: formatDateIso(row.task_start_date || row.task_date),
+    taskStartDateDisplay: formatDateDisplay(row.task_start_date || row.task_date),
+    toUserId: row.to_user_id ?? null,
+    toUserName,
+    actionRequired: toUserName || row.description || '—',
+    createdById: row.created_by_id ?? null,
+    createdByName: row.created_by_name || '',
+    createdAt: row.created_at,
+    createdDate: formatDateDisplay(row.created_at),
+  };
+}
+
+async function resolveTaskStatus(taskStatusId, fallbackName = '') {
+  if (taskStatusId) {
+    const [rows] = await pool.query(
+      'SELECT status_id, status_name FROM status WHERE status_id = ? AND is_deleted = 0 LIMIT 1',
+      [Number(taskStatusId)]
+    );
+    if (rows.length) {
+      return {
+        taskStatusId: rows[0].status_id,
+        taskStatusName: rows[0].status_name,
+      };
+    }
+  }
+  return {
+    taskStatusId: taskStatusId ? Number(taskStatusId) : null,
+    taskStatusName: fallbackName ? String(fallbackName).trim() : null,
+  };
+}
+
+async function resolveAssignedUser(toUserId, fallbackName = '') {
+  if (toUserId) {
+    const [rows] = await pool.query(
+      'SELECT user_id, user_name FROM users WHERE user_id = ? AND is_deleted = 0 LIMIT 1',
+      [Number(toUserId)]
+    );
+    if (rows.length) {
+      return {
+        toUserId: rows[0].user_id,
+        toUserName: rows[0].user_name,
+      };
+    }
+  }
+  return {
+    toUserId: toUserId ? Number(toUserId) : null,
+    toUserName: fallbackName ? String(fallbackName).trim() : null,
+  };
+}
+
+async function listTasks({ search = '' } = {}) {
+  const conditions = ['t.is_deleted = 0'];
+  const params = [];
+
+  if (search && String(search).trim()) {
+    const term = `%${String(search).trim()}%`;
+    conditions.push(
+      '(t.task_type_name LIKE ? OR t.description LIKE ? OR COALESCE(u.user_name, t.to_user_name) LIKE ? OR COALESCE(s.status_name, t.task_status_name) LIKE ?)'
+    );
+    params.push(term, term, term, term);
+  }
+
+  const [rows] = await pool.query(
+    `SELECT
+      t.task_id,
+      t.task_type_id,
+      t.task_type_name,
+      t.task_status_id,
+      t.task_status_name,
+      s.status_name AS resolved_task_status_name,
+      t.description,
+      t.to_user_id,
+      t.to_user_name,
+      u.user_name AS resolved_to_user_name,
+      t.created_by_id,
+      t.created_by_name,
+      t.task_date,
+      t.task_start_date,
+      t.created_at
+    FROM task t
+    LEFT JOIN status s ON s.status_id = t.task_status_id
+    LEFT JOIN users u ON u.user_id = t.to_user_id
+    WHERE ${conditions.join(' AND ')}
+    ORDER BY t.task_id DESC`,
+    params
+  );
+
+  return (rows || []).map(mapTaskRow);
+}
+
+async function getTaskById(taskId) {
+  const [rows] = await pool.query(
+    `SELECT
+      t.task_id,
+      t.task_type_id,
+      t.task_type_name,
+      t.task_status_id,
+      t.task_status_name,
+      s.status_name AS resolved_task_status_name,
+      t.description,
+      t.to_user_id,
+      t.to_user_name,
+      u.user_name AS resolved_to_user_name,
+      t.created_by_id,
+      t.created_by_name,
+      t.task_date,
+      t.task_start_date,
+      t.created_at
+    FROM task t
+    LEFT JOIN status s ON s.status_id = t.task_status_id
+    LEFT JOIN users u ON u.user_id = t.to_user_id
+    WHERE t.task_id = ? AND t.is_deleted = 0
+    LIMIT 1`,
+    [taskId]
+  );
+  return rows?.length ? mapTaskRow(rows[0]) : null;
+}
+
+async function createTask(payload = {}, user = null) {
+  const taskName = String(payload.taskName || '').trim();
+  if (!taskName) {
+    const err = new Error('Task Name is required.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const [statusRef, userRef] = await Promise.all([
+    resolveTaskStatus(payload.taskStatusId, payload.taskStatusName),
+    resolveAssignedUser(payload.toUserId, payload.toUserName),
+  ]);
+
+  const startDate = formatDateIso(payload.taskStartDate) || null;
+  const description = payload.description ? String(payload.description).trim() : null;
+  const createdById = user?.userId || user?.id || null;
+  const createdByName = user?.userName || user?.username || null;
+
+  const [result] = await pool.query(
+    `INSERT INTO task (
+      task_type_name,
+      task_status_id,
+      task_status_name,
+      description,
+      to_user_id,
+      to_user_name,
+      created_by_id,
+      created_by_name,
+      task_date,
+      task_start_date,
+      is_active,
+      is_deleted
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)`,
+    [
+      taskName,
+      statusRef.taskStatusId,
+      statusRef.taskStatusName,
+      description,
+      userRef.toUserId,
+      userRef.toUserName,
+      createdById,
+      createdByName,
+      startDate,
+      startDate,
+    ]
+  );
+
+  return getTaskById(result.insertId);
+}
+
+async function updateTask(taskId, payload = {}) {
+  const existing = await getTaskById(taskId);
+  if (!existing) return null;
+
+  const taskName = String(payload.taskName || '').trim();
+  if (!taskName) {
+    const err = new Error('Task Name is required.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const [statusRef, userRef] = await Promise.all([
+    resolveTaskStatus(payload.taskStatusId, payload.taskStatusName),
+    resolveAssignedUser(payload.toUserId, payload.toUserName),
+  ]);
+
+  const startDate = formatDateIso(payload.taskStartDate) || null;
+  const description = payload.description ? String(payload.description).trim() : null;
+
+  await pool.query(
+    `UPDATE task SET
+      task_type_name = ?,
+      task_status_id = ?,
+      task_status_name = ?,
+      description = ?,
+      to_user_id = ?,
+      to_user_name = ?,
+      task_date = ?,
+      task_start_date = ?
+    WHERE task_id = ? AND is_deleted = 0`,
+    [
+      taskName,
+      statusRef.taskStatusId,
+      statusRef.taskStatusName,
+      description,
+      userRef.toUserId,
+      userRef.toUserName,
+      startDate,
+      startDate,
+      taskId,
+    ]
+  );
+
+  return getTaskById(taskId);
+}
+
+async function deleteTask(taskId) {
+  const [result] = await pool.query(
+    'UPDATE task SET is_deleted = 1 WHERE task_id = ? AND is_deleted = 0',
+    [taskId]
+  );
+  return (result?.affectedRows || 0) > 0;
+}
+
+module.exports = {
+  listTasks,
+  getTaskById,
+  createTask,
+  updateTask,
+  deleteTask,
+};

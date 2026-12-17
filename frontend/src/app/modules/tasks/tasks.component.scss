@@ -1,0 +1,36 @@
+.modal-card.sm {
+  max-width: 420px;
+}
+
+.confirm-text {
+  margin: 0.5rem 0 1.25rem;
+  font-size: 0.9rem;
+  color: var(--color-text-subtle);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+
+  button {
+    height: 36px;
+    padding: 0 1.1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-sec {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text-subtle);
+  }
+
+  .btn-danger {
+    border: none;
+    background: var(--color-error);
+    color: var(--color-on-primary);
+  }
+}
