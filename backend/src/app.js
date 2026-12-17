@@ -30,6 +30,7 @@ const webCustomFieldsRoutes = require('./modules/web/custom-fields/custom-fields
 const webEfMappingsRoutes = require('./modules/web/ef-mappings/ef-mappings.routes');
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 const webProcessFlowRoutes = require('./modules/web/process-flow/process-flow.routes');
+const webTaskTypeRoutes = require('./modules/web/task-type/task-type.routes');
 const webDocumentsRoutes = require('./modules/web/documents/documents.routes');
 const webDocumentCategoryRoutes = require('./modules/web/document-category/document-category.routes');
 const webBranchesRoutes = require('./modules/web/branches/branches.routes');
@@ -149,6 +150,7 @@ app.use('/api/web/companies', webCompaniesRoutes);
 app.use('/api/web/enquiry-for', webEnquiryForRoutes);
 app.use('/api/web/departments', webDepartmentsRoutes);
 app.use('/api/web/process-flow', webProcessFlowRoutes);
+app.use('/api/web/task-type', webTaskTypeRoutes);
 app.use('/api/web/documents', webDocumentsRoutes);
 app.use('/api/web/document-category', webDocumentCategoryRoutes);
 app.use('/api/web/branches', webBranchesRoutes);

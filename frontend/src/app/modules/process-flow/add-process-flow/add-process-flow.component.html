@@ -324,6 +324,7 @@
         <div class="apf-docs-header">
           <h3>Documents</h3>
           <div class="apf-docs-cols">
+            <span>View</span>
             <span>Select</span>
             <span>Mandatory</span>
           </div>
@@ -337,6 +338,12 @@
               <div class="apf-doc-row">
                 <span class="apf-doc-name" (click)="toggleDocumentSelection(doc)" style="cursor: pointer">{{ doc.name }}</span>
                 <div class="apf-doc-checks">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="doc.view"
+                    [name]="'doc_view_' + doc.name"
+                    aria-label="View document"
+                  />
                   <input
                     type="checkbox"
                     [(ngModel)]="doc.selected"

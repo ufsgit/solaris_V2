@@ -404,6 +404,7 @@ export class AppNavbarComponent {
         { id: 'custom-field-sections', label: 'Custom Field Sections', route: '/custom-field-sections' },
         { id: 'process-flow', label: 'Process Flow', route: '/process-flow' },
         { id: 'documents', label: 'Document Type', route: '/documents' },
+        { id: 'task-type', label: 'Task Type', route: '/task-type' },
         { id: 'document-category', label: 'Document Category', route: '/document-category' },
         { id: 'chatbot', label: 'Chatbot', route: '/chatbot' },
         { id: 'lead-import', label: 'Import Leads', route: '/leads/import' },

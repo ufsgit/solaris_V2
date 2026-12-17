@@ -53,6 +53,27 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'task-type',
+    loadComponent: () =>
+      import('./modules/task-type/task-type.component').then(
+        (m) => m.TaskTypeComponent
+      ),
+  },
+  {
+    path: 'task-type/add',
+    loadComponent: () =>
+      import('./modules/task-type/add-task-type/add-task-type.component').then(
+        (m) => m.AddTaskTypeComponent
+      ),
+  },
+  {
+    path: 'task-type/edit/:id',
+    loadComponent: () =>
+      import('./modules/task-type/add-task-type/add-task-type.component').then(
+        (m) => m.AddTaskTypeComponent
+      ),
+  },
+  {
     path: 'source',
     loadComponent: () =>
       import('./modules/source/source.component').then(

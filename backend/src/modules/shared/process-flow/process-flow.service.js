@@ -203,20 +203,22 @@ async function createProcessFlow(payload = {}) {
 
     const documents = Array.isArray(payload.documents) ? payload.documents : [];
     for (const doc of documents) {
-      if (!doc.selected && !doc.mandatory) continue;
+      if (!doc.view && !doc.selected && !doc.mandatory) continue;
       await conn.query(
         `INSERT INTO process_flow_documents (
           flow_id,
           Document_Type_Id,
           Document_Name,
+          is_view,
           is_select,
           is_mandatory,
           is_deleted
-        ) VALUES (?, ?, ?, ?, ?, 0)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
         [
           flowId,
           doc.id || null,
           doc.name || '',
+          doc.view ? 1 : 0,
           doc.selected ? 1 : 0,
           doc.mandatory ? 1 : 0,
         ]
@@ -276,6 +278,7 @@ async function getProcessFlowById(id) {
   const [documents] = await pool.query(
     `SELECT Document_Type_Id AS id,
             Document_Name AS name,
+            is_view AS view,
             is_select AS selected,
             is_mandatory AS mandatory
      FROM process_flow_documents
@@ -488,22 +491,22 @@ async function updateProcessFlow(id, payload = {}) {
     const documents = Array.isArray(payload.documents) ? payload.documents : [];
     const keptDocTypeIds = new Set();
     for (const doc of documents) {
-      if (!doc.selected && !doc.mandatory) continue;
+      if (!doc.view && !doc.selected && !doc.mandatory) continue;
       const docTypeId = Number(doc.id);
       if (existingDocSet.has(docTypeId)) {
         keptDocTypeIds.add(docTypeId);
         await conn.query(
           `UPDATE process_flow_documents SET
-            Document_Name = ?, is_select = ?, is_mandatory = ?
+            Document_Name = ?, is_view = ?, is_select = ?, is_mandatory = ?
            WHERE flow_id = ? AND Document_Type_Id = ? AND is_deleted = 0`,
-          [doc.name || '', doc.selected ? 1 : 0, doc.mandatory ? 1 : 0, id, docTypeId]
+          [doc.name || '', doc.view ? 1 : 0, doc.selected ? 1 : 0, doc.mandatory ? 1 : 0, id, docTypeId]
         );
       } else {
         await conn.query(
           `INSERT INTO process_flow_documents (
-            flow_id, Document_Type_Id, Document_Name, is_select, is_mandatory, is_deleted
-          ) VALUES (?, ?, ?, ?, ?, 0)`,
-          [id, doc.id || null, doc.name || '', doc.selected ? 1 : 0, doc.mandatory ? 1 : 0]
+            flow_id, Document_Type_Id, Document_Name, is_view, is_select, is_mandatory, is_deleted
+          ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+          [id, doc.id || null, doc.name || '', doc.view ? 1 : 0, doc.selected ? 1 : 0, doc.mandatory ? 1 : 0]
         );
       }
     }

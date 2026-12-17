@@ -1,0 +1,273 @@
+<div class="um-shell att-page">
+  <app-navbar activeId="task-type" />
+
+  <main class="um-content">
+    <section class="page-hero">
+      <div class="hero-title-row">
+        <h1>{{ editingId() !== null ? 'Edit Task Type' : 'Add Task Type' }}</h1>
+      </div>
+
+      <div class="att-hero-actions">
+        <app-action-button
+          label="Back"
+          variant="secondary"
+          [fullWidth]="false"
+          (pressed)="goBack()"
+        />
+      </div>
+    </section>
+
+    <section class="att-card">
+      <div class="att-grid">
+        <!-- Left Column: Details -->
+        <div class="att-details-col">
+          <h3 class="att-section-title">Details</h3>
+
+          <!-- Row 1: Task Name, Task Type Icon -->
+          <div class="att-row-2">
+            <div class="att-form-field">
+              <label for="att-name">Task Type name <span class="req">*</span></label>
+              <input
+                id="att-name"
+                type="text"
+                [(ngModel)]="taskTypeName"
+                placeholder="Enter task type name"
+                [class.is-invalid]="formSubmitted() && !taskTypeName.trim()"
+              />
+              @if (formSubmitted() && !taskTypeName.trim()) {
+                <span class="att-error-msg">Task Type name is required.</span>
+              }
+            </div>
+
+            <div class="att-form-field">
+              <label for="att-icon">Task Type Icon</label>
+              <div class="att-upload-wrap">
+                <label for="att-icon" class="att-upload-btn">
+                  {{ uploadingIcon() ? 'Uploading...' : (iconFileName() || 'Upload Icon') }}
+                </label>
+                <input
+                  id="att-icon"
+                  type="file"
+                  accept="image/*"
+                  (change)="onIconFileSelected($event)"
+                  class="att-file-input"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Color -->
+          <div class="att-form-field">
+            <label for="att-color">Color</label>
+            <div class="att-color-wrap">
+              <input id="att-color" type="color" [(ngModel)]="color" class="att-color-picker" />
+              <input type="text" [(ngModel)]="color" placeholder="#2563eb" />
+            </div>
+          </div>
+
+          <!-- Row 3: Order By, Default Status -->
+          <div class="att-row-2">
+            <div class="att-form-field">
+              <label for="att-order">Sort Order</label>
+              <input
+                id="att-order"
+                type="number"
+                step="1"
+                min="0"
+                (keydown)="blockNonIntegerKey($event)"
+                [(ngModel)]="orderBy"
+                placeholder="Enter sort order"
+              />
+            </div>
+
+            <div class="att-form-field">
+              <label>Default Status <span class="req">*</span></label>
+              <app-dropdown
+                type="task_status"
+                [selectedItems]="selectedStatus()"
+                placeholder="Default Status *"
+                (selectionChange)="selectedStatus.set($event)"
+              />
+              @if (formSubmitted() && selectedStatus().length === 0) {
+                <span class="att-error-msg">Default Status is required.</span>
+              }
+            </div>
+          </div>
+
+          <!-- Row 4: Company, Branch -->
+          <div class="att-row-2">
+            <div class="att-form-field">
+              <label>Company</label>
+              <app-dropdown
+                type="company"
+                [selectedItems]="selectedCompany()"
+                placeholder="Select Company"
+                (selectionChange)="onCompanyChange($event)"
+              />
+            </div>
+
+            <div class="att-form-field">
+              <label>Branch</label>
+              <app-dropdown
+                type="branch"
+                [parentId]="selectedCompany()[0]?.id ?? null"
+                [requireParent]="true"
+                [disabled]="selectedCompany().length === 0"
+                [selectedItems]="selectedBranch()"
+                placeholder="Select Branch"
+                (selectionChange)="onBranchChange($event)"
+              />
+            </div>
+          </div>
+
+          <!-- Row 5: Department, Duration -->
+          <div class="att-row-2">
+            <div class="att-form-field">
+              <label>Department <span class="req">*</span></label>
+              <app-dropdown
+                type="department"
+                [parentId]="selectedBranch()[0]?.id ?? null"
+                [requireParent]="true"
+                [disabled]="selectedBranch().length === 0"
+                [selectedItems]="selectedDepartment()"
+                placeholder="Department *"
+                (selectionChange)="selectedDepartment.set($event)"
+              />
+              @if (formSubmitted() && selectedDepartment().length === 0) {
+                <span class="att-error-msg">Department is required.</span>
+              }
+            </div>
+
+            <div class="att-form-field">
+              <label for="att-duration">Duration <span class="req">*</span></label>
+              <input
+                id="att-duration"
+                type="number"
+                step="1"
+                min="0"
+                (keydown)="blockNonIntegerKey($event)"
+                [(ngModel)]="duration"
+                placeholder="Enter duration"
+                [class.is-invalid]="formSubmitted() && (duration === null || duration === undefined)"
+              />
+              @if (formSubmitted() && (duration === null || duration === undefined)) {
+                <span class="att-error-msg">Duration is required.</span>
+              }
+            </div>
+          </div>
+
+          <!-- Row 6: Description -->
+          <div class="att-form-field">
+            <label for="att-desc">Description</label>
+            <textarea
+              id="att-desc"
+              rows="3"
+              [(ngModel)]="description"
+              placeholder="Enter description"
+            ></textarea>
+          </div>
+
+          <!-- Row 7: Location Tracking, Manual Creation -->
+          <div class="att-row-2">
+            <label class="att-checkbox-field">
+              <input type="checkbox" [(ngModel)]="locationTracking" />
+              <span>Location Tracking</span>
+            </label>
+
+            <label class="att-checkbox-field">
+              <input type="checkbox" [(ngModel)]="manualCreation" />
+              <span>Manual Creation</span>
+            </label>
+          </div>
+
+          <!-- Row 8: Daily Target, Monthly Target -->
+          <div class="att-row-2">
+            <div class="att-form-field">
+              <label for="att-daily">Daily Target</label>
+              <input
+                id="att-daily"
+                type="number"
+                step="1"
+                min="0"
+                (keydown)="blockNonIntegerKey($event)"
+                [(ngModel)]="dailyTarget"
+                placeholder="0"
+              />
+            </div>
+
+            <div class="att-form-field">
+              <label for="att-monthly">Monthly Target</label>
+              <input
+                id="att-monthly"
+                type="number"
+                step="1"
+                min="0"
+                (keydown)="blockNonIntegerKey($event)"
+                [(ngModel)]="monthlyTarget"
+                placeholder="0"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Manage Status -->
+        <div class="att-status-col">
+          <h3 class="att-section-title">Manage Status</h3>
+
+          <div class="att-status-table">
+            <div class="att-status-header">
+              <span class="col-no">No.</span>
+              <span class="col-name">Status Name</span>
+              <span class="col-check">
+                <input
+                  type="checkbox"
+                  [checked]="allManageStatusesSelected()"
+                  (change)="toggleAllManageStatuses()"
+                  aria-label="Select all statuses"
+                />
+              </span>
+            </div>
+
+            <div class="att-status-rows" (scroll)="onManageStatusScroll($event)">
+              @if (manageStatusList().length === 0 && !statusLoading()) {
+                <p class="att-status-empty">No statuses found.</p>
+              } @else {
+                @for (st of manageStatusList(); track st.id; let i = $index) {
+                  <label class="att-status-row">
+                    <span class="col-no">{{ i + 1 }}</span>
+                    <span class="col-name">{{ st.name }}</span>
+                    <span class="col-check">
+                      <input
+                        type="checkbox"
+                        [checked]="isManageStatusSelected(st.id)"
+                        (change)="toggleManageStatus(st.id)"
+                      />
+                    </span>
+                  </label>
+                }
+              }
+              @if (statusLoading()) {
+                <p class="att-status-empty">Loading...</p>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="att-footer">
+        <app-action-button
+          label="Cancel"
+          variant="secondary"
+          [fullWidth]="false"
+          (pressed)="goBack()"
+        />
+        <app-action-button
+          label="Save"
+          variant="primary"
+          [fullWidth]="false"
+          (pressed)="saveTaskType()"
+        />
+      </footer>
+    </section>
+  </main>
+</div>

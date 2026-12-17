@@ -31,6 +31,7 @@ export interface AddedProcessFlowTask {
 export interface ProcessFlowDocument {
   id?: number;
   name: string;
+  view?: boolean;
   selected: boolean;
   mandatory: boolean;
 }
@@ -133,6 +134,7 @@ export class AddProcessFlowComponent implements OnInit {
           const docs: ProcessFlowDocument[] = (res?.data ?? []).map((d) => ({
             id: d.id,
             name: d.name,
+            view: false,
             selected: false,
             mandatory: false,
           }));
@@ -534,16 +536,22 @@ export class AddProcessFlowComponent implements OnInit {
           );
         }
         if (Array.isArray(d.documents) && d.documents.length > 0) {
-          const docMap = new Map<number, { selected: boolean; mandatory: boolean }>(
+          const docMap = new Map<number, { view: boolean; selected: boolean; mandatory: boolean }>(
             d.documents.map((doc: any) => [
               Number(doc.id),
-              { selected: Boolean(doc.selected), mandatory: Boolean(doc.mandatory) },
+              {
+                view: Boolean(doc.view),
+                selected: Boolean(doc.selected),
+                mandatory: Boolean(doc.mandatory),
+              },
             ])
           );
           this.documents.update((list) =>
             list.map((doc) => {
               const saved = docMap.get(Number(doc.id));
-              return saved ? { ...doc, selected: saved.selected, mandatory: saved.mandatory } : doc;
+              return saved
+                ? { ...doc, view: saved.view, selected: saved.selected, mandatory: saved.mandatory }
+                : doc;
             })
           );
         }

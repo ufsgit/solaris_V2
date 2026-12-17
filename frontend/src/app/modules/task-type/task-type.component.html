@@ -1,0 +1,120 @@
+<div class="um-shell tt-page">
+  <app-navbar activeId="task-type" />
+
+  <main class="um-content">
+    <section class="page-hero">
+      <div class="hero-title-row">
+        <h1>Task Type</h1>
+        <span class="user-count-badge">
+          {{ totalCount() }} {{ totalCount() === 1 ? 'task type' : 'task types' }}
+        </span>
+      </div>
+
+      <div class="tt-hero-right">
+        <div class="tt-search-box">
+          <svg class="tt-search-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+            />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search here...."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            aria-label="Search task types"
+          />
+          @if (searchQuery()) {
+            <button
+              type="button"
+              class="tt-clear-btn"
+              (click)="onSearchChange('')"
+              aria-label="Clear search"
+            >
+              ×
+            </button>
+          }
+        </div>
+
+        <div class="tt-filter-dropdown">
+          <app-dropdown
+            type="enquiry_for"
+            defaultOptionLabel="All Enquiry For"
+            [selectedItems]="selectedEnquiryForItems()"
+            placeholder="All Enquiry For"
+            (selectionChange)="onEnquiryForFilterChange($event)"
+          />
+        </div>
+
+        <app-action-button
+          label="New Task Type"
+          variant="primary"
+          [fullWidth]="false"
+          (pressed)="openAddModal()"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+          </svg>
+        </app-action-button>
+      </div>
+    </section>
+
+    <app-data-table
+      [columns]="columns"
+      [rows]="$any(pagedItems())"
+      [loading]="false"
+      [page]="currentPage()"
+      [total]="totalCount()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      emptyTitle="No task types found"
+      emptySubtitle="Try a different search or add a new task type."
+    >
+      <ng-template #actions let-item>
+        <div class="tt-actions-group">
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(item)"
+          />
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(item)"
+          />
+        </div>
+      </ng-template>
+    </app-data-table>
+  </main>
+</div>
+
+<!-- Delete Confirmation Modal -->
+@if (itemPendingDelete(); as target) {
+  <div class="tt-modal-backdrop" (click)="cancelDelete()">
+    <div class="tt-confirm-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <h3>Delete Task Type</h3>
+      <p>
+        Are you sure you want to delete <strong>{{ target.name }}</strong>?
+      </p>
+      <div class="tt-confirm-actions">
+        <app-action-button
+          label="Cancel"
+          variant="secondary"
+          [fullWidth]="false"
+          (pressed)="cancelDelete()"
+        />
+        <app-action-button
+          label="Delete"
+          variant="danger"
+          [fullWidth]="false"
+          (pressed)="deleteConfirmed()"
+        />
+      </div>
+    </div>
+  </div>
+}
+
