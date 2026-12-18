@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 
 const PUBLIC_API_PREFIXES = [
   '/web/auth',
+  '/web/print',
   '/mobile/auth',
   '/shared/app-config',
   '/health',
@@ -13,7 +14,12 @@ function authMiddleware(req, res, next) {
   }
 
   const reqPath = req.path || '';
-  if (PUBLIC_API_PREFIXES.some((prefix) => reqPath.startsWith(prefix))) {
+  const origUrl = req.originalUrl || '';
+  if (
+    PUBLIC_API_PREFIXES.some(
+      (prefix) => reqPath.startsWith(prefix) || origUrl.startsWith(`/api${prefix}`)
+    )
+  ) {
     return next();
   }
 
