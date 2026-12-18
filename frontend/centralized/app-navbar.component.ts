@@ -252,6 +252,8 @@ export interface AppNavItem {
       gap: 2px;
       max-height: min(62vh, 380px);
       overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-behavior: smooth;
       padding-right: 2px;
       scrollbar-width: thin;
       scrollbar-color: #64748b transparent;
@@ -447,6 +449,32 @@ export class AppNavbarComponent {
     }
     return name.slice(0, 2).toUpperCase();
   });
+
+  private readonly wheelListener = (event: WheelEvent): void => {
+    if (!this.openDropdownId) return;
+    const target = event.target as Element | null;
+    const list = target?.closest('.nav-dropdown-list') as HTMLElement | null;
+    if (list) {
+      list.scrollTop += event.deltaY;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('wheel', this.wheelListener, { passive: false, capture: true });
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('wheel', this.wheelListener, { capture: true });
+    }
+  }
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
