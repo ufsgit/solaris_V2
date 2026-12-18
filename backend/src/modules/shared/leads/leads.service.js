@@ -1012,8 +1012,8 @@ async function createLead(payload) {
       refs.sourceId,
       cleanStr(payload.sourceName),
       cleanStr(payload.address),
-      refs.assignedToId,
-      cleanStr(payload.assignedToName),
+      refs.assignedToId ?? createdByUserId,
+      (refs.assignedToId ? cleanStr(payload.assignedToName) : null) ?? createdByUserName,
       Array.from(
         new Set(
           [createdByUserId, refs.assignedToId].filter((id) => Number.isInteger(Number(id)) && Number(id) > 0)
@@ -1144,8 +1144,8 @@ async function updateLead(leadId, payload) {
       refs.sourceId,
       cleanStr(payload.sourceName),
       cleanStr(payload.address),
-      refs.assignedToId,
-      cleanStr(payload.assignedToName),
+      refs.assignedToId ?? createdByUserId,
+      (refs.assignedToId ? cleanStr(payload.assignedToName) : null) ?? createdByUserName,
       Array.from(
         new Set(
           [actor.userId, refs.assignedToId].filter((id) => Number.isInteger(Number(id)) && Number(id) > 0)
