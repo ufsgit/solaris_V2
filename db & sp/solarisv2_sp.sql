@@ -1030,6 +1030,49 @@ BEGIN
     WHERE is_deleted = 0 AND is_active = 1
       AND (p_parent_id IS NULL OR company_id = p_parent_id)
       AND (v_search = '' OR campaign_name LIKE CONCAT('%', v_search, '%')); 
+      
+ELSEIF p_type = 'task_type' THEN
+    SELECT
+        task_type_id AS id,
+        task_type_name AS label
+    FROM task_type
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR task_type_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY task_type_name ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM task_type
+    WHERE is_deleted = 0 AND is_active = 1
+      AND (v_search = '' OR task_type_name LIKE CONCAT('%', v_search, '%'));
+      
+  ELSEIF p_type = 'user_type' THEN
+    SELECT
+        user_type_id AS id,
+        user_type_name AS label
+    FROM user_type
+    WHERE delete_status = 0
+      AND (v_search = '' OR user_type_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY user_type_id ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM user_type
+    WHERE delete_status = 0
+      AND (v_search = '' OR user_type_name LIKE CONCAT('%', v_search, '%'));
+
+  ELSEIF p_type = 'role' THEN
+    SELECT
+        role_id AS id,
+        role_name AS label
+    FROM user_roles
+    WHERE (v_search = '' OR role_name LIKE CONCAT('%', v_search, '%'))
+    ORDER BY role_id ASC
+    LIMIT v_limit OFFSET v_offset;
+
+    SELECT COUNT(*) AS total
+    FROM user_roles
+    WHERE (v_search = '' OR role_name LIKE CONCAT('%', v_search, '%'));
  
   END IF;
   
