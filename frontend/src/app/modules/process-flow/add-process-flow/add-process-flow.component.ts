@@ -70,13 +70,6 @@ export class AddProcessFlowComponent implements OnInit {
   readonly editingFlowId = signal<number | null>(null);
 
   selectedEnquiryForItems: SingleDropdownOption[] = [];
-  selectedTaskTypeId: number | null = null;
-  selectedCreateTaskTypeId: number | null = null;
-  readonly taskTypeOptions: SingleDropdownOption[] = [
-    { id: 1, label: 'Site Visit' },
-    { id: 2, label: 'Installation' },
-    { id: 3, label: 'Documentation' },
-  ];
   selectedTaskTypeItems: SingleDropdownOption[] = [];
   selectedTaskTypeStatusItems: SingleDropdownOption[] = [];
   selectedLeadStatusItems: SingleDropdownOption[] = [];
@@ -394,7 +387,7 @@ export class AddProcessFlowComponent implements OnInit {
     const co = this.selectedCompanyItems[0];
     const br = this.selectedBranchItems[0];
     const dp = this.selectedDepartmentItems[0];
-    const ct = this.taskTypeOptions.find((o) => o.id === this.selectedCreateTaskTypeId);
+    const ct = this.selectedCreateTaskTypeItems[0];
     const usr = this.selectedUserItems[0];
 
     if (!ct || !co || !br || !dp) {
@@ -432,7 +425,7 @@ export class AddProcessFlowComponent implements OnInit {
     this.selectedBranchItems = [];
     this.selectedBranchId = null;
     this.selectedDepartmentItems = [];
-    this.selectedCreateTaskTypeId = null;
+    this.selectedCreateTaskTypeItems = [];
     this.showUserField = false;
     this.selectedUserItems = [];
   }
@@ -447,7 +440,9 @@ export class AddProcessFlowComponent implements OnInit {
     this.selectedBranchItems = t.branchId ? [{ id: t.branchId, label: t.branchName }] : [];
     this.selectedDepartmentId = t.departmentId;
     this.selectedDepartmentItems = t.departmentId ? [{ id: t.departmentId, label: t.departmentName }] : [];
-    this.selectedCreateTaskTypeId = t.taskTypeId;
+    this.selectedCreateTaskTypeItems = t.taskTypeId
+      ? [{ id: t.taskTypeId, label: t.taskName || '' }]
+      : [];
     this.showUserField = t.showUser;
     this.selectedUserItems = t.userId ? [{ id: t.userId, label: t.userName }] : [];
     document
@@ -484,7 +479,9 @@ export class AddProcessFlowComponent implements OnInit {
           const ids = Array.isArray(rawEnquiryForId) ? rawEnquiryForId : [rawEnquiryForId];
           this.selectedEnquiryForItems = ids.map((eid: number) => ({ id: eid, label: '' }));
         }
-        this.selectedTaskTypeId = d.taskTypeId ?? null;
+        this.selectedTaskTypeItems = d.taskTypeId
+          ? [{ id: d.taskTypeId, label: d.taskTypeName || '' }]
+          : [];
         if (d.statusId) {
           this.selectedTaskTypeStatusItems = [{ id: d.statusId, label: d.statusName || '' }];
         }
@@ -563,7 +560,7 @@ export class AddProcessFlowComponent implements OnInit {
     if (this.saving()) return;
 
     const efList = this.selectedEnquiryForItems;
-    const tt = this.taskTypeOptions.find((o) => o.id === this.selectedTaskTypeId);
+    const tt = this.selectedTaskTypeItems[0];
     const st = this.selectedTaskTypeStatusItems[0];
 
     if (efList.length === 0 || !tt || !st) {
@@ -578,7 +575,7 @@ export class AddProcessFlowComponent implements OnInit {
     const ls = this.selectedLeadStatusItems[0];
     const br = this.selectedBranchItems[0];
     const dp = this.selectedDepartmentItems[0];
-    const ct = this.taskTypeOptions.find((o) => o.id === this.selectedCreateTaskTypeId);
+    const ct = this.selectedCreateTaskTypeItems[0];
     const usr = this.selectedUserItems[0];
 
     const payload = {

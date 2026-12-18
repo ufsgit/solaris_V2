@@ -120,6 +120,12 @@ async function createUser(req, res) {
       data: created,
     });
   } catch (error) {
+    if (error.code === 'ER_DATA_TOO_LONG') {
+      return res.status(400).json({
+        success: false,
+        message: 'Input value is too long. Please shorten the username or other fields.',
+      });
+    }
     const status = error.statusCode || 500;
     console.error('Error creating user:', error.message);
     return res.status(status).json({

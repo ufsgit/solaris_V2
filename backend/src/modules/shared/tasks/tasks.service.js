@@ -32,6 +32,16 @@ function mapTaskRow(row) {
   return {
     id: row.task_id,
     taskId: row.task_id,
+    leadId: row.lead_id ?? null,
+    leadName: row.lead_name || '',
+    enquiryForId:
+      typeof row.enquiry_for_id === 'string'
+        ? JSON.parse(row.enquiry_for_id)
+        : row.enquiry_for_id ?? null,
+    enquiryFor:
+      typeof row.enquiry_for === 'string'
+        ? JSON.parse(row.enquiry_for)
+        : row.enquiry_for ?? null,
     taskName,
     taskTypeId: row.task_type_id ?? null,
     taskTypeName: row.task_type_name || '',
@@ -108,6 +118,12 @@ async function listTasks({ search = '' } = {}) {
       t.task_status_id,
       t.task_status_name,
       s.status_name AS resolved_task_status_name,
+      t.lead_id,
+      t.lead_name,
+      t.enquiry_for_id,
+      t.enquiry_for,
+      t.next_followup_date,
+      t.remark,
       t.description,
       t.to_user_id,
       t.to_user_name,
@@ -137,6 +153,12 @@ async function getTaskById(taskId) {
       t.task_status_id,
       t.task_status_name,
       s.status_name AS resolved_task_status_name,
+      t.lead_id,
+      t.lead_name,
+      t.enquiry_for_id,
+      t.enquiry_for,
+      t.next_followup_date,
+      t.remark,
       t.description,
       t.to_user_id,
       t.to_user_name,
@@ -169,6 +191,11 @@ async function createTask(payload = {}, user = null) {
     resolveAssignedUser(payload.toUserId, payload.toUserName),
   ]);
 
+  const leadId = payload.leadId ? Number(payload.leadId) : null;
+  const leadName = payload.leadName ? String(payload.leadName).trim() : null;
+  const taskTypeId = payload.taskTypeId ? Number(payload.taskTypeId) : null;
+  const enquiryForId = payload.enquiryForId ? JSON.stringify(payload.enquiryForId) : null;
+  const enquiryFor = payload.enquiryFor ? JSON.stringify(payload.enquiryFor) : null;
   const startDate = formatDateIso(payload.taskStartDate) || null;
   const description = payload.description ? String(payload.description).trim() : null;
   const createdById = user?.userId || user?.id || null;
@@ -176,6 +203,11 @@ async function createTask(payload = {}, user = null) {
 
   const [result] = await pool.query(
     `INSERT INTO task (
+      lead_id,
+      lead_name,
+      enquiry_for_id,
+      enquiry_for,
+      task_type_id,
       task_type_name,
       task_status_id,
       task_status_name,
@@ -188,8 +220,13 @@ async function createTask(payload = {}, user = null) {
       task_start_date,
       is_active,
       is_deleted
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)`,
     [
+      leadId,
+      leadName,
+      enquiryForId,
+      enquiryFor,
+      taskTypeId,
       taskName,
       statusRef.taskStatusId,
       statusRef.taskStatusName,

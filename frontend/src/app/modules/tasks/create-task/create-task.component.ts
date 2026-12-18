@@ -57,6 +57,8 @@ export class CreateTaskComponent implements OnInit, OnChanges, OnDestroy {
 
   @Input() isOpen = false;
   @Input() task: TaskRow | null = null;
+  @Input() leadId: number | null = null;
+  @Input() leadName: string | null = null;
   @Output() readonly closed = new EventEmitter<void>();
   @Output() readonly created = new EventEmitter<CreateTaskFormValue>();
 
@@ -196,7 +198,11 @@ export class CreateTaskComponent implements OnInit, OnChanges, OnDestroy {
       return;
     }
 
-    this.created.emit(payload);
+    this.created.emit({
+      ...payload,
+      ...(this.leadId !== null ? { leadId: this.leadId } : {}),
+      ...(this.leadName ? { leadName: this.leadName } : {}),
+    } as CreateTaskFormValue);
   }
 
   private getTodayIso(): string {

@@ -17,26 +17,6 @@ function paginateRows(rows, safePage, safeLimit) {
 async function getFallbackDropdownOptions({ type, search, safePage, safeLimit }) {
   const term = search.trim().toLowerCase();
 
-  if (type === 'user_type') {
-    const [rows] = await pool.query(
-      'SELECT user_type_id AS id, user_type_name AS label FROM user_type WHERE delete_status = 0 ORDER BY user_type_id ASC'
-    );
-    const filtered = rows
-      .filter((r) => !term || String(r.label || '').toLowerCase().includes(term))
-      .map((r) => ({ id: r.id, label: r.label }));
-    return paginateRows(filtered, safePage, safeLimit);
-  }
-
-  if (type === 'role') {
-    const [rows] = await pool.query(
-      'SELECT role_id AS id, role_name AS label FROM user_roles ORDER BY role_id ASC'
-    );
-    const filtered = rows
-      .filter((r) => !term || String(r.label || '').toLowerCase().includes(term))
-      .map((r) => ({ id: r.id, label: r.label }));
-    return paginateRows(filtered, safePage, safeLimit);
-  }
-
   if (type === 'user_status') {
     const statusRows = [
       { id: 1, label: 'Active' },

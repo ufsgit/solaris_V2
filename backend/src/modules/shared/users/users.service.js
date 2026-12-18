@@ -375,6 +375,7 @@ function mapUserListRow(row) {
     username: row.username,
     email: row.email || '',
     role,
+    companyName: row.company_name || '',
     department: row.department_name || '—',
     branch: row.branch_name || '—',
     status,
@@ -443,7 +444,7 @@ async function fetchPermissionsMapForUsers(userIds) {
 async function listUsers() {
   const [rows] = await pool.query(
     `SELECT u.user_id, u.user_name, u.username, u.email,
-            u.branch_name, u.department_name, u.role_name,
+            u.company_name, u.branch_name, u.department_name, u.role_name,
             COALESCE(ws.work_status_id, u.work_status_id) AS work_status_id,
             COALESCE(ws.name, u.work_status_name) AS work_status_name,
             COALESCE(ws.color, u.work_status_color) AS work_status_color,
@@ -485,7 +486,7 @@ async function getUserById(userId) {
 async function getUserListRowById(userId) {
   const [rows] = await pool.query(
     `SELECT u.user_id, u.user_name, u.username, u.email,
-            u.branch_name, u.department_name, u.role_name,
+            u.company_name, u.branch_name, u.department_name, u.role_name,
             COALESCE(ws.work_status_id, u.work_status_id) AS work_status_id,
             COALESCE(ws.name, u.work_status_name) AS work_status_name,
             COALESCE(ws.color, u.work_status_color) AS work_status_color,

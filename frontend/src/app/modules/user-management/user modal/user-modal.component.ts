@@ -104,6 +104,12 @@ export class UserModalComponent implements OnChanges {
     this.formModel.workStatusName = items[0]?.label ?? '';
   }
 
+  formatTeamMemberMeta(member: ManagedUser): string {
+    return [member.companyName, member.branch, member.department]
+      .filter((v): v is string => Boolean(v && v !== '—'))
+      .join(' - ');
+  }
+
   isTeamMemberSelected(memberId: number | string): boolean {
     return this.formModel.teamMembers.includes(Number(memberId));
   }

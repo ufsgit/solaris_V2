@@ -1,12 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
 import { Lead } from '../../../lead.model';
+import {
+  DataTableComponent,
+  TableColumn,
+} from '../../../../../shared/components/data-table/data-table.component';
+import {
+  CreateTaskComponent,
+  CreateTaskFormValue,
+} from '../../../../tasks/create-task/create-task.component';
+import { TasksStateService } from '../../../../tasks/tasks-state.service';
 
 @Component({
   selector: 'app-lead-tasks-tab',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DataTableComponent, CreateTaskComponent],
   template: `
     <section class="tab-card">
       <div class="section-head">
@@ -28,20 +36,41 @@ import { Lead } from '../../../lead.model';
         </button>
       </div>
 
-      @if (lead.followUpDate || lead.isFollow) {
-        <div class="task-row">
-          <div class="task-main">
-            <span class="task-badge">Follow-up</span>
-            <span class="task-title">Follow up with {{ lead.leadName }}</span>
-            @if (lead.lossReason) {
-              <p class="task-notes">{{ lead.lossReason }}</p>
-            }
-          </div>
-          <div class="task-meta">
-            <span>Assignee: <strong>{{ lead.assignedTo || 'Unassigned' }}</strong></span>
-            <span>Due: <strong>{{ lead.followUpDate ? lead.followUpDate.slice(0, 10) : lead.dateAdded }}</strong></span>
-          </div>
-        </div>
+      @if (loading() || taskRows().length > 0) {
+        <app-data-table
+          [columns]="columns"
+          [rows]="taskRows()"
+          [loading]="loading()"
+          emptyText="No pending tasks"
+          [showPagination]="false"
+        >
+          <ng-template #actions let-row>
+            <div class="row-actions">
+              <button
+                type="button"
+                class="action-chip-btn edit"
+                title="Edit task"
+                aria-label="Edit task"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                </svg>
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                class="action-chip-btn danger"
+                title="Delete task"
+                aria-label="Delete task"
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                </svg>
+                <span>Delete</span>
+              </button>
+            </div>
+          </ng-template>
+        </app-data-table>
       } @else {
         <div class="empty-box">
           <div class="empty-icon" aria-hidden="true">
@@ -55,6 +84,14 @@ import { Lead } from '../../../lead.model';
         </div>
       }
     </section>
+
+    <app-create-task
+      [isOpen]="isCreateTaskOpen()"
+      [leadId]="lead.id"
+      [leadName]="lead.leadName"
+      (closed)="isCreateTaskOpen.set(false)"
+      (created)="handleTaskCreated($event)"
+    ></app-create-task>
   `,
   styles: [
     `
@@ -189,17 +226,85 @@ import { Lead } from '../../../lead.model';
         font-size: 0.75rem;
         color: #64748b;
       }
+      .row-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .action-chip-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+        cursor: pointer;
+        transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+      }
+      .action-chip-btn svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+      }
+      .action-chip-btn.edit:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        color: #0f172a;
+      }
+      .action-chip-btn.danger {
+        color: #dc2626;
+      }
+      .action-chip-btn.danger:hover {
+        background: #fef2f2;
+        border-color: #fecaca;
+      }
     `,
   ],
 })
-export class LeadTasksTabComponent {
-  private readonly router = inject(Router);
+export class LeadTasksTabComponent implements OnInit {
+  private readonly tasksState = inject(TasksStateService);
 
   @Input({ required: true }) lead!: Lead;
 
+  readonly isCreateTaskOpen = signal(false);
+  readonly loading = this.tasksState.loading;
+  readonly columns: TableColumn[] = [
+    { key: 'rowNo', label: '#' },
+    { key: 'taskName', label: 'Task Name' },
+    { key: 'actionRequiredDisplay', label: 'Action Required' },
+    { key: 'taskStatusDisplay', label: 'Task Status Name', type: 'badge' },
+    { key: 'createdDate', label: 'Created Date' },
+  ];
+
+  readonly taskRows = computed<Record<string, unknown>[]>(() =>
+    this.tasksState.tasks().map((t, idx) => ({
+      ...t,
+      rowNo: idx + 1,
+      actionRequiredDisplay: t.actionRequired,
+      taskStatusDisplay: t.taskStatusName,
+    }))
+  );
+
+  ngOnInit(): void {
+    this.tasksState.loadTasks().subscribe();
+  }
+
   openCreateTask(): void {
-    void this.router.navigate(['/tasks/add-task'], {
-      state: { returnUrl: this.router.url },
+    this.isCreateTaskOpen.set(true);
+  }
+
+  handleTaskCreated(formValue: CreateTaskFormValue): void {
+    this.tasksState.createTask(formValue).subscribe({
+      next: () => {
+        this.isCreateTaskOpen.set(false);
+        this.tasksState.loadTasks().subscribe();
+      },
     });
   }
 }

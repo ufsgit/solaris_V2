@@ -54,11 +54,12 @@ export class TasksComponent implements OnInit {
   @Output() readonly taskDeleted = new EventEmitter<TaskRow>();
 
   readonly columns: TableColumn[] = [
-    { key: 'rowNo', label: '#' },
-    { key: 'taskName', label: 'Task Name' },
-    { key: 'actionRequiredDisplay', label: 'Action Required' },
-    { key: 'taskStatusDisplay', label: 'Task Status Name', type: 'badge' },
-    { key: 'createdDate', label: 'Created Date' },
+    { key: 'rowNo', label: 'No.' },
+    { key: 'leadName', label: 'Lead Name' },
+    { key: 'taskName', label: 'Task' },
+    { key: 'taskTypeName', label: 'Task Type' },
+    { key: 'taskStatusDisplay', label: 'Status', type: 'badge' },
+    { key: 'toUserName', label: 'Staff' },
   ];
 
   readonly tasks = this.tasksState.tasks;

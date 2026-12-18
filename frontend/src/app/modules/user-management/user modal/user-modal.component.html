@@ -244,9 +244,9 @@
                       (change)="toggleTeamMember(member.id)"
                     />
                     <span class="team-member-info">
-                      <strong>{{ member.fullName }}</strong>
-                      @if (member.branch && member.branch !== '—') {
-                        <span class="team-member-branch">({{ member.branch }})</span>
+                      <strong>{{ member.fullName || member.username }}</strong>
+                      @if (formatTeamMemberMeta(member); as meta) {
+                        <span class="team-member-branch">({{ meta }})</span>
                       }
                     </span>
                     <span class="team-member-role">{{ member.role }}</span>

@@ -25,18 +25,13 @@
           </div>
 
           <div class="apf-field">
-            <label for="pfTaskType">Task type <span class="req">*</span></label>
-            <select
-              id="pfTaskType"
-              name="selectedTaskTypeId"
-              class="apf-native-select"
-              [(ngModel)]="selectedTaskTypeId"
-            >
-              <option [ngValue]="null">Task type *</option>
-              @for (opt of taskTypeOptions; track opt.id) {
-                <option [ngValue]="opt.id">{{ opt.label }}</option>
-              }
-            </select>
+            <label>Task type <span class="req">*</span></label>
+            <app-dropdown
+              type="task_type"
+              placeholder="Task type *"
+              [selectedItems]="selectedTaskTypeItems"
+              (selectionChange)="onTaskTypeSelect($event)"
+            />
           </div>
 
           <div class="apf-field">
@@ -183,18 +178,13 @@
 
           <div class="apf-user-row">
             <div class="apf-field">
-              <label for="pfCreateTaskType">Task type <span class="req">*</span></label>
-              <select
-                id="pfCreateTaskType"
-                name="selectedCreateTaskTypeId"
-                class="apf-native-select"
-                [(ngModel)]="selectedCreateTaskTypeId"
-              >
-                <option [ngValue]="null">Task type *</option>
-                @for (opt of taskTypeOptions; track opt.id) {
-                  <option [ngValue]="opt.id">{{ opt.label }}</option>
-                }
-              </select>
+              <label>Task type <span class="req">*</span></label>
+              <app-dropdown
+                type="task_type"
+                placeholder="Task type *"
+                [selectedItems]="selectedCreateTaskTypeItems"
+                (selectionChange)="onCreateTaskTypeSelect($event)"
+              />
             </div>
           </div>
 
@@ -257,6 +247,9 @@
               />
             </div>
           </div>
+          <p class="apf-field-hint" style="margin: 4px 0 0; font-size: 12px; color: #64748b;">
+            If checked, the next task will show the users dropdown; if not, round-robin will be used.
+          </p>
 
           <div class="apf-task-btn-row">
             <button type="button" class="primary-pill-btn" (click)="addTaskToFlow()">
