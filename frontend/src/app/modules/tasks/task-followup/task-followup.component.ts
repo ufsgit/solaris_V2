@@ -17,7 +17,9 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
           <div class="tf-head">
             <div>
               <h3>Task Follow-up</h3>
-              <p class="tf-sub">{{ task.taskTypeName || task.taskName }}@if (task.leadName || task.lead_name) { · {{ task.leadName || task.lead_name }} }</p>
+              <p class="tf-sub">
+                {{ task.taskTypeName || task.taskName }}@if (task.leadName || task.lead_name) { · {{ task.leadName || task.lead_name }} }@if (task.taskStatusName) { · Current Status: <strong>{{ task.taskStatusName }}</strong> }
+              </p>
             </div>
             <button type="button" class="tf-close" (click)="close.emit()">✕</button>
           </div>
@@ -53,6 +55,48 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
                 [(ngModel)]="remark"
               ></textarea>
             </div>
+
+            @if (processFlowData(); as pf) {
+              @if (pf.nextTasks?.length > 0) {
+                <div class="tf-pf-box">
+                  <div class="tf-pf-title">Next Task</div>
+                  @for (nt of pf.nextTasks; track nt.flowTaskId) {
+                    <div class="tf-pf-row">
+                      <strong>{{ nt.taskName }}</strong>
+                      <span>
+                        {{ nt.branchName || '' }}
+                        @if (nt.departmentName) { · {{ nt.departmentName }} }
+                        @if (nt.showUser && nt.userName) { · {{ nt.userName }} }
+                      </span>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (pf.customFields?.length > 0) {
+                <div class="tf-pf-box">
+                  <div class="tf-pf-title">Custom Fields</div>
+                  @for (cf of pf.customFields; track cf.id) {
+                    <div class="tf-pf-row">
+                      <span>{{ cf.customFieldName }}@if (cf.isMandatory) { <span class="req">*</span> }</span>
+                      <span>{{ cf.optionName || '—' }}</span>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (pf.documents?.length > 0) {
+                <div class="tf-pf-box">
+                  <div class="tf-pf-title">Documents</div>
+                  @for (doc of pf.documents; track doc.processFlowDocumentId) {
+                    <div class="tf-pf-row">
+                      <span>{{ doc.documentName }}@if (doc.isMandatory) { <span class="req">*</span> }</span>
+                      <span>{{ doc.isView ? 'View' : '' }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            }
 
             <div class="tf-actions">
               <button type="button" class="tf-btn-cancel" [disabled]="saving()" (click)="close.emit()">
@@ -157,6 +201,28 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
         font-weight: 600;
         cursor: pointer;
       }
+      .tf-pf-box {
+        border: 1px solid var(--color-border, #e2e8f0);
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .tf-pf-title {
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--color-text-muted, #64748b);
+      }
+      .tf-pf-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.88rem;
+        gap: 8px;
+      }
     `,
   ],
 })
@@ -170,24 +236,50 @@ export class TaskFollowupComponent implements OnChanges {
   @Output() saved = new EventEmitter<any>();
 
   readonly saving = signal(false);
+  readonly processFlowData = signal<any>(null);
   selectedStatus: SingleDropdownOption[] = [];
   nextFollowupDate = '';
   remark = '';
 
   ngOnChanges(changes: SimpleChanges): void {
     if ((changes['open'] || changes['task']) && this.open && this.task) {
-      this.selectedStatus = this.task.taskStatusId
-        ? [{ id: Number(this.task.taskStatusId), label: this.task.taskStatusName || 'Selected' }]
-        : [];
+      this.selectedStatus = [];
       this.nextFollowupDate = this.task.nextFollowupDate
         ? String(this.task.nextFollowupDate).slice(0, 10)
         : '';
       this.remark = '';
+      this.processFlowData.set(null);
     }
   }
 
   onStatusSelect(items: SingleDropdownOption[]): void {
     this.selectedStatus = items;
+    const statusId = items[0]?.id;
+    if (statusId) {
+      this.loadProcessFlow(statusId);
+    }
+  }
+
+  private loadProcessFlow(statusId: number): void {
+    const taskTypeId = Number(this.task?.taskTypeId ?? this.task?.task_type_id);
+    if (!taskTypeId || !statusId) return;
+
+    const query = new URLSearchParams();
+    const pfString = String(
+      this.task?.processFlowString ?? this.task?.process_flow_string ?? ''
+    ).trim();
+    if (pfString) {
+      query.set('processFlowString', pfString);
+    }
+    query.set('taskTypeId', String(taskTypeId));
+    query.set('statusId', String(statusId));
+    const leadId = Number(this.task?.leadId ?? this.task?.lead_id);
+    if (leadId) query.set('leadId', String(leadId));
+
+    this.api.get<{ success: boolean; data: any }>(`/web/task-process-flow/next-task?${query.toString()}`).subscribe({
+      next: (res) => this.processFlowData.set(res?.data ?? null),
+      error: () => this.processFlowData.set(null),
+    });
   }
 
   onSubmit(): void {
