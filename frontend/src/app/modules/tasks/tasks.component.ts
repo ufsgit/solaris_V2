@@ -23,6 +23,7 @@ import {
   CreateTaskFormValue,
 } from './create-task/create-task.component';
 import { TaskRow, TasksStateService } from './tasks-state.service';
+import { TaskFollowupComponent } from './task-followup/task-followup.component';
 
 export type { TaskRow } from './tasks-state.service';
 
@@ -36,6 +37,7 @@ export type { TaskRow } from './tasks-state.service';
     AppNavbarComponent,
     DataTableComponent,
     CreateTaskComponent,
+    TaskFollowupComponent,
   ],
   templateUrl: './tasks.component.html',
   styleUrl: './tasks.component.scss',
@@ -98,6 +100,20 @@ export class TasksComponent implements OnInit {
         taskStatusDisplayVariant: this.getStatusVariant(row.taskStatusName),
       }));
   });
+
+  readonly followupTask = signal<TaskRow | null>(null);
+
+  openFollowup(row: TaskRow): void {
+    this.followupTask.set(row);
+  }
+
+  closeFollowup(): void {
+    this.followupTask.set(null);
+  }
+
+  onFollowupSaved(): void {
+    this.tasksState.loadTasks().subscribe();
+  }
 
   ngOnInit(): void {
     if (this.initialTasks) {

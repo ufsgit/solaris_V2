@@ -25,6 +25,7 @@
         [total]="filteredTasks().length"
         [totalPages]="totalPages()"
         (pageChange)="goToPage($event)"
+        (rowClick)="openFollowup($any($event))"
       >
         <div table-toolbar class="toolbar-top">
           <div class="filter-controls">
@@ -57,6 +58,15 @@
           <div class="row-actions">
             <button
               type="button"
+              class="action-chip-btn"
+              (click)="openFollowup(row)"
+              title="Task follow-up"
+              aria-label="Task follow-up"
+            >
+              <span>Follow-up</span>
+            </button>
+            <button
+              type="button"
               class="action-chip-btn edit"
               (click)="openEdit(row)"
               title="Edit task"
@@ -85,6 +95,13 @@
     </section>
   </main>
 </div>
+
+<app-task-followup
+  [open]="!!followupTask()"
+  [task]="followupTask()"
+  (close)="closeFollowup()"
+  (saved)="onFollowupSaved()"
+/>
 
 <!-- Route-based Create Task Modal (#/tasks/add-task or #/add-tasks) -->
 <router-outlet></router-outlet>

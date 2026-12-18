@@ -78,7 +78,7 @@ export interface TableColumn {
                   </tr>
                 } @else {
                   @for (row of rows; track row['id'] ?? $index) {
-                    <tr class="data-row">
+                    <tr class="data-row" (click)="rowClick.emit(row)" style="cursor: pointer;">
                       @for (col of columns; track col.key) {
                         <td>
                           @if (col.type === 'badge') {
@@ -1191,6 +1191,7 @@ export class DataTableComponent implements AfterViewInit, OnDestroy {
   @Input() rowGlider = true;
 
   @Output() readonly pageChange = new EventEmitter<number>();
+  @Output() readonly rowClick = new EventEmitter<Record<string, unknown>>();
 
   get showingStart(): number {
     return this.total === 0 ? 0 : (this.page - 1) * this.limit + 1;
