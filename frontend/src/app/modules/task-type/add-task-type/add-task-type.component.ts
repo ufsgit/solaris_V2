@@ -226,10 +226,12 @@ export class AddTaskTypeComponent implements OnInit {
       this.duration !== null &&
       this.duration !== undefined &&
       Number.isInteger(Number(this.duration));
+    const company = this.selectedCompany()[0] ?? null;
+    const branch = this.selectedBranch()[0] ?? null;
     const dept = this.selectedDepartment()[0] ?? null;
     const status = this.selectedStatus()[0] ?? null;
 
-    if (!name || !hasDuration || !dept || !status) {
+    if (!name || !hasDuration || !company || !branch || !dept || !status) {
       return;
     }
 

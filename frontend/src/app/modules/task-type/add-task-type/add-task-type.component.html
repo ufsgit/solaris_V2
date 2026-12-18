@@ -97,26 +97,32 @@
           <!-- Row 4: Company, Branch -->
           <div class="att-row-2">
             <div class="att-form-field">
-              <label>Company</label>
+              <label>Company <span class="req">*</span></label>
               <app-dropdown
                 type="company"
                 [selectedItems]="selectedCompany()"
-                placeholder="Select Company"
+                placeholder="Company *"
                 (selectionChange)="onCompanyChange($event)"
               />
+              @if (formSubmitted() && selectedCompany().length === 0) {
+                <span class="att-error-msg">Company is required.</span>
+              }
             </div>
 
             <div class="att-form-field">
-              <label>Branch</label>
+              <label>Branch <span class="req">*</span></label>
               <app-dropdown
                 type="branch"
                 [parentId]="selectedCompany().length ? selectedCompany()[0].id : null"
                 [requireParent]="true"
                 [disabled]="selectedCompany().length === 0"
                 [selectedItems]="selectedBranch()"
-                placeholder="Select Branch"
+                placeholder="Branch *"
                 (selectionChange)="onBranchChange($event)"
               />
+              @if (formSubmitted() && selectedBranch().length === 0) {
+                <span class="att-error-msg">Branch is required.</span>
+              }
             </div>
           </div>
 

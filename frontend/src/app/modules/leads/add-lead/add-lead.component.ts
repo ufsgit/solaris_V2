@@ -255,6 +255,7 @@ import { LeadService } from '../lead.service';
             }
           }
 
+          @if (!isEditMode()) {
           <section class="section-card">
             <div
               class="section-banner"
@@ -370,6 +371,7 @@ import { LeadService } from '../lead.service';
               </div>
             }
           </section>
+          }
         </div>
 
         <footer class="bottom-bar">
