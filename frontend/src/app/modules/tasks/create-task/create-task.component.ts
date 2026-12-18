@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ApiService } from '../../../services/api.service';
 import { finalize } from 'rxjs';
 import { AlertService } from '../../../services/alert.service';
 import { DatePickerComponent } from '../../../shared/components/date-picker/date-picker.component';
@@ -63,6 +64,9 @@ export class CreateTaskComponent implements OnInit, OnChanges, OnDestroy {
   @Output() readonly created = new EventEmitter<CreateTaskFormValue>();
 
   taskName = '';
+  private readonly api = inject(ApiService);
+  selectedTaskTypeItems: SingleDropdownOption[] = [];
+  selectedTaskTypeDepartmentId: number | null = null;
   selectedTaskStatusItems: SingleDropdownOption[] = [];
   selectedAssignedToItems: SingleDropdownOption[] = [];
   description = '';
@@ -100,6 +104,15 @@ export class CreateTaskComponent implements OnInit, OnChanges, OnDestroy {
         this.lockBodyScroll();
         if (this.task) {
           this.taskName = this.task.taskName || '';
+          this.selectedTaskTypeItems =
+            this.task.taskTypeId || this.task.taskTypeName || this.task.taskName
+              ? [
+                  {
+                    id: this.task.taskTypeId ?? 0,
+                    label: this.task.taskTypeName || this.task.taskName,
+                  },
+                ]
+              : [];
           this.selectedTaskStatusItems = this.task.taskStatusName
             ? [{ id: this.task.taskStatusId || 0, label: this.task.taskStatusName }]
             : [];
@@ -123,6 +136,8 @@ export class CreateTaskComponent implements OnInit, OnChanges, OnDestroy {
 
   private resetForm(): void {
     this.taskName = '';
+    this.selectedTaskTypeItems = [];
+    this.selectedTaskTypeDepartmentId = null;
     this.selectedTaskStatusItems = [];
     this.selectedAssignedToItems = [];
     this.description = '';
@@ -143,6 +158,26 @@ export class CreateTaskComponent implements OnInit, OnChanges, OnDestroy {
     if (!body || this.previousBodyOverflow === null) return;
     body.style.overflow = this.previousBodyOverflow;
     this.previousBodyOverflow = null;
+  }
+
+  onTaskTypeChange(items: SingleDropdownOption[]): void {
+    this.selectedTaskTypeItems = items;
+    this.taskName = items[0]?.label ?? '';
+    this.selectedAssignedToItems = [];
+    this.selectedTaskTypeDepartmentId = null;
+    const taskTypeId = items[0]?.id;
+    if (taskTypeId) {
+      this.api
+        .get<{ data?: { departmentId?: number | null; department_id?: number | null } }>(
+          `/web/task-type/${taskTypeId}`
+        )
+        .subscribe({
+          next: (res) => {
+            this.selectedTaskTypeDepartmentId =
+              res?.data?.departmentId ?? res?.data?.department_id ?? null;
+          },
+        });
+    }
   }
 
   onTaskStatusChange(items: SingleDropdownOption[]): void {
@@ -200,6 +235,9 @@ export class CreateTaskComponent implements OnInit, OnChanges, OnDestroy {
 
     this.created.emit({
       ...payload,
+      ...(this.selectedTaskTypeItems[0]?.id !== undefined
+        ? { taskTypeId: this.selectedTaskTypeItems[0].id }
+        : {}),
       ...(this.leadId !== null ? { leadId: this.leadId } : {}),
       ...(this.leadName ? { leadName: this.leadName } : {}),
     } as CreateTaskFormValue);

@@ -10,7 +10,6 @@
       <header class="ct-header">
         <div class="ct-title-wrap">
           <h2>{{ isEditMode ? 'Edit Task' : 'Create Task' }}</h2>
-          <p>Enter task details, status, start date, and assigned user</p>
         </div>
         <button type="button" class="ct-close-btn" (click)="onCancel()" aria-label="Close">
           ×
@@ -22,18 +21,15 @@
           <!-- Row 1: Task Name | Start Date | Task Status Name -->
           <div class="ct-grid-3">
             <section class="ct-card">
-              <label class="ct-section-label" for="ctTaskName">
-                TASK NAME <span class="req">*</span>
+              <label class="ct-section-label">
+                TASK TYPE NAME <span class="req">*</span>
               </label>
-              <input
-                id="ctTaskName"
-                name="taskName"
-                type="text"
-                class="ct-input"
-                [(ngModel)]="taskName"
-                placeholder="Enter task name"
-                required
-              />
+              <app-dropdown
+                type="task_type"
+                placeholder="Select Task Type"
+                [selectedItems]="selectedTaskTypeItems"
+                (selectionChange)="onTaskTypeChange($event)"
+              ></app-dropdown>
             </section>
 
             <section class="ct-card">
@@ -62,6 +58,8 @@
               <label class="ct-section-label">ASSIGNED TO</label>
               <app-dropdown
                 type="user"
+                [parentId]="selectedTaskTypeDepartmentId"
+                [disabled]="selectedTaskTypeItems.length === 0"
                 placeholder="Select User"
                 [selectedItems]="selectedAssignedToItems"
                 (selectionChange)="onAssignedToChange($event)"

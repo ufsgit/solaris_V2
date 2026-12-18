@@ -6,19 +6,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 0;
   overflow: hidden;
   overscroll-behavior: contain;
   z-index: 1050;
 }
 
 .ct-modal {
-  width: 100%;
-  max-width: 820px;
-  max-height: 90vh;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100vh;
+  max-height: 100vh;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -92,13 +93,13 @@
 
 .ct-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 0.85rem;
 }
 
 .ct-grid-2-assign {
   display: grid;
-  grid-template-columns: 1fr 1.6fr;
+  grid-template-columns: 1fr;
   gap: 0.85rem;
   align-items: start;
 }
