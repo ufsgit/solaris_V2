@@ -334,6 +334,9 @@ export class DropdownComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['disabled'] && this.disabled) {
+      this.open.set(false);
+    }
     if (changes['type'] && !changes['type'].firstChange) {
       this.options.set([]);
       this.page.set(1);

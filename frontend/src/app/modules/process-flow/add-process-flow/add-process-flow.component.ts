@@ -571,6 +571,14 @@ export class AddProcessFlowComponent implements OnInit {
       return;
     }
 
+    if (this.addedTasks().length === 0) {
+      this.alertService.error(
+        'Validation',
+        'Please add at least one task to the flow (Task type, Company, Branch, Department).'
+      );
+      return;
+    }
+
     this.saving.set(true);
     const ls = this.selectedLeadStatusItems[0];
     const br = this.selectedBranchItems[0];
