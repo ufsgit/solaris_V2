@@ -365,10 +365,163 @@ async function deleteTask(taskId) {
   return (result?.affectedRows || 0) > 0;
 }
 
+async function saveTaskFollowup(taskId, payload = {}, user = null) {
+  const existingTask = await getTaskById(taskId);
+  if (!existingTask) {
+    return null;
+  }
+
+  const { taskStatusId, taskStatusName } = await resolveTaskStatus(
+    payload.taskStatusId,
+    payload.taskStatusName
+  );
+  if (!taskStatusId) {
+    throw new Error('taskStatusId is required');
+  }
+
+  const nextFollowupDate = payload.nextFollowupDate || null;
+  const remark = payload.remark ?? null;
+  const location = payload.location ?? existingTask.location ?? null;
+  const description = payload.description ?? existingTask.description ?? null;
+  const byUserId = user?.userId ?? user?.user_id ?? payload.byUserId ?? null;
+  const byUserName = user?.name ?? user?.userName ?? payload.byUserName ?? '';
+  const enquiryForJson = existingTask.enquiryFor ? JSON.stringify(existingTask.enquiryFor) : null;
+
+  const [followupResult] = await pool.query(
+    `INSERT INTO task_followup (
+      task_id, lead_id, lead_name, enquiry_for,
+      task_type_id, task_type_name, task_status_id, task_status_name,
+      company_id, company_name, branch_id, branch_name, department_id, department_name,
+      by_user_id, by_user_name, date_time, next_followup_date, location, description, remark, is_deleted
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, 0)`,
+    [
+      existingTask.taskId,
+      existingTask.leadId ?? null,
+      existingTask.leadName ?? '',
+      enquiryForJson,
+      existingTask.taskTypeId ?? null,
+      existingTask.taskTypeName ?? '',
+      taskStatusId,
+      taskStatusName ?? '',
+      existingTask.companyId ?? null,
+      existingTask.companyName ?? '',
+      existingTask.branchId ?? null,
+      existingTask.branchName ?? '',
+      existingTask.departmentId ?? null,
+      existingTask.departmentName ?? '',
+      byUserId,
+      byUserName,
+      nextFollowupDate,
+      location,
+      description,
+      remark,
+    ]
+  );
+
+  await pool.query(
+    `UPDATE task
+     SET task_status_id = ?,
+         task_status_name = ?,
+         remark = ?,
+         next_followup_date = ?
+     WHERE task_id = ? AND is_deleted = 0`,
+    [taskStatusId, taskStatusName ?? '', remark, nextFollowupDate, taskId]
+  );
+
+  if (existingTask.leadId) {
+    const leadUpdates = [];
+    const leadParams = [];
+
+    if (Number(payload.updateInLeadStatus) === 1 && payload.leadStatusId) {
+      leadUpdates.push('status_id = ?', 'status_name = ?');
+      leadParams.push(Number(payload.leadStatusId), payload.leadStatusName ?? '');
+    }
+
+    const customFieldUpdates = Array.isArray(payload.customFieldUpdates)
+      ? payload.customFieldUpdates
+      : [];
+    if (customFieldUpdates.length > 0) {
+      const fieldIds = customFieldUpdates
+        .map((f) => Number(f.customFieldId))
+        .filter((id) => Number.isInteger(id) && id > 0);
+
+      if (fieldIds.length > 0) {
+        const [cfRows] = await pool.query(
+          `SELECT field_id AS fieldId, field_name AS fieldName, update_in_task AS updateInTask
+           FROM custom_fields
+           WHERE field_id IN (?) AND is_deleted = 0`,
+          [fieldIds]
+        );
+        const cfMap = new Map(cfRows.map((r) => [Number(r.fieldId), r]));
+
+        for (const item of customFieldUpdates) {
+          const cf = cfMap.get(Number(item.customFieldId));
+          if (!cf || !cf.fieldName) continue;
+          const safeCol = String(cf.fieldName).replace(/[^a-zA-Z0-9_]/g, '');
+          if (!safeCol) continue;
+
+          if (item.optionId !== undefined) {
+            leadUpdates.push(`\`${safeCol}_option_id\` = ?`);
+            leadParams.push(item.optionId === null || item.optionId === '' ? null : String(item.optionId));
+          }
+          if (item.value !== undefined) {
+            leadUpdates.push(`\`${safeCol}\` = ?`);
+            leadParams.push(item.value === null || item.value === '' ? null : item.value);
+          }
+        }
+      }
+    }
+
+    if (leadUpdates.length > 0) {
+      leadParams.push(existingTask.leadId);
+      await pool.query(
+        `UPDATE leads SET ${leadUpdates.join(', ')} WHERE lead_id = ? AND is_deleted = 0`,
+        leadParams
+      );
+    }
+  }
+
+  const nextTasks = Array.isArray(payload.nextTasks) ? payload.nextTasks : [];
+  const createdNextTasks = [];
+  for (const nt of nextTasks) {
+    if (!nt?.taskTypeId) continue;
+    const created = await createTask(
+      {
+        leadId: existingTask.leadId ?? null,
+        leadName: existingTask.leadName ?? '',
+        enquiryForId: existingTask.enquiryForId ?? null,
+        enquiryFor: existingTask.enquiryFor ?? null,
+        taskTypeId: nt.taskTypeId,
+        taskTypeName: nt.taskName ?? nt.taskTypeName ?? '',
+        companyId: nt.companyId ?? existingTask.companyId ?? null,
+        companyName: nt.companyName ?? existingTask.companyName ?? '',
+        branchId: nt.branchId ?? existingTask.branchId ?? null,
+        branchName: nt.branchName ?? existingTask.branchName ?? '',
+        departmentId: nt.departmentId ?? existingTask.departmentId ?? null,
+        departmentName: nt.departmentName ?? existingTask.departmentName ?? '',
+        toUserId: nt.userId ?? existingTask.toUserId ?? null,
+        toUserName: nt.userName ?? existingTask.toUserName ?? '',
+        description: nt.description ?? description ?? '',
+        taskDate: nextFollowupDate || undefined,
+      },
+      user
+    );
+    if (created) createdNextTasks.push(created);
+  }
+
+  const updatedTask = await getTaskById(taskId);
+  return {
+    followupId: followupResult.insertId,
+    task: updatedTask,
+    createdNextTasks,
+  };
+}
+
 module.exports = {
   listTasks,
   getTaskById,
   createTask,
   updateTask,
   deleteTask,
+  saveTaskFollowup,
 };

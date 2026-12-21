@@ -92,10 +92,35 @@ async function deleteTask(req, res) {
   }
 }
 
+async function saveTaskFollowup(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid task ID.' });
+  }
+  try {
+    const data = await tasksService.saveTaskFollowup(id, req.body || {}, req.user || null);
+    if (!data) {
+      return res.status(404).json({ success: false, message: 'Task not found.' });
+    }
+    return res.status(200).json({
+      success: true,
+      message: 'Task follow-up saved successfully.',
+      data,
+    });
+  } catch (error) {
+    console.error('Error saving task follow-up:', error.message);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : 'Failed to save task follow-up.',
+    });
+  }
+}
+
 module.exports = {
   getTasks,
   getTaskById,
   createTask,
+  saveTaskFollowup,
   updateTask,
   deleteTask,
 };

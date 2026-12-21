@@ -73,13 +73,38 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
                 </div>
               }
 
-              @if (pf.customFields?.length > 0) {
+              @if (visibleCustomFields().length > 0) {
                 <div class="tf-pf-box">
                   <div class="tf-pf-title">Custom Fields</div>
-                  @for (cf of pf.customFields; track cf.id) {
+                  @for (cf of visibleCustomFields(); track cf.id) {
                     <div class="tf-pf-row">
                       <span>{{ cf.customFieldName }}@if (cf.isMandatory) { <span class="req">*</span> }</span>
-                      <span>{{ cf.optionName || '—' }}</span>
+                      @if (cf.isDataEntry) {
+                        @if (cf.options?.length > 0) {
+                          <select
+                            class="tf-cf-input"
+                            [name]="'cf_' + cf.customFieldId"
+                            [(ngModel)]="customFieldValues[cf.customFieldId]"
+                            (ngModelChange)="onCustomFieldChange(cf, $event)"
+                          >
+                            <option value="">-- Select --</option>
+                            @for (opt of cf.options; track opt.optionId) {
+                              <option [value]="opt.optionId">{{ opt.optionLabel }}</option>
+                            }
+                          </select>
+                        } @else {
+                          <input
+                            class="tf-cf-input"
+                            [type]="cf.customFieldType === 'number' ? 'number' : (cf.customFieldType === 'date' ? 'date' : 'text')"
+                            [name]="'cf_' + cf.customFieldId"
+                            [(ngModel)]="customFieldValues[cf.customFieldId]"
+                            (ngModelChange)="onCustomFieldChange(cf, $event)"
+                            [placeholder]="cf.optionName || 'Enter value...'"
+                          />
+                        }
+                      } @else {
+                        <span>{{ cf.currentValue || cf.optionName || '—' }}</span>
+                      }
                     </div>
                   }
                 </div>
@@ -91,7 +116,22 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
                   @for (doc of pf.documents; track doc.processFlowDocumentId) {
                     <div class="tf-pf-row">
                       <span>{{ doc.documentName }}@if (doc.isMandatory) { <span class="req">*</span> }</span>
-                      <span>{{ doc.isView ? 'View' : '' }}</span>
+                      <div class="tf-doc-actions">
+                        @if (doc.isView) {
+                          @if (doc.documentPath) {
+                            <button type="button" class="tf-doc-btn" (click)="viewDocument(doc)">View</button>
+                          } @else {
+                            <span class="tf-doc-empty">No file</span>
+                          }
+                        }
+                        @if (doc.isSelect) {
+                          <input
+                            type="file"
+                            class="tf-doc-file"
+                            (change)="onDocumentFileSelect(doc, $event)"
+                          />
+                        }
+                      </div>
                     </div>
                   }
                 </div>
@@ -223,6 +263,34 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
         font-size: 0.88rem;
         gap: 8px;
       }
+      .tf-cf-input {
+        padding: 6px 10px;
+        border: 1px solid var(--color-border, #dbe2ea);
+        border-radius: 6px;
+        font-size: 0.88rem;
+        min-width: 180px;
+      }
+      .tf-doc-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .tf-doc-btn {
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border, #dbe2ea);
+        background: #ffffff;
+        font-size: 0.8rem;
+        cursor: pointer;
+      }
+      .tf-doc-empty {
+        font-size: 0.8rem;
+        color: var(--color-text-muted, #64748b);
+      }
+      .tf-doc-file {
+        font-size: 0.8rem;
+        max-width: 190px;
+      }
     `,
   ],
 })
@@ -240,6 +308,13 @@ export class TaskFollowupComponent implements OnChanges {
   selectedStatus: SingleDropdownOption[] = [];
   nextFollowupDate = '';
   remark = '';
+  customFieldValues: Record<number, any> = {};
+
+  visibleCustomFields(): any[] {
+    const fields = this.processFlowData()?.customFields;
+    if (!Array.isArray(fields)) return [];
+    return fields.filter((cf: any) => Boolean(cf.isViewOnly || cf.isDataEntry));
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if ((changes['open'] || changes['task']) && this.open && this.task) {
@@ -248,6 +323,7 @@ export class TaskFollowupComponent implements OnChanges {
         ? String(this.task.nextFollowupDate).slice(0, 10)
         : '';
       this.remark = '';
+      this.customFieldValues = {};
       this.processFlowData.set(null);
     }
   }
@@ -258,6 +334,43 @@ export class TaskFollowupComponent implements OnChanges {
     if (statusId) {
       this.loadProcessFlow(statusId);
     }
+  }
+
+  onCustomFieldChange(cf: any, value: any): void {
+    this.customFieldValues[cf.customFieldId] = value;
+    if (cf.isEvent && cf.isDataEntry && this.selectedStatus[0]?.id) {
+      this.loadProcessFlow(this.selectedStatus[0].id);
+    }
+  }
+
+  viewDocument(doc: any): void {
+    if (!doc?.documentPath) return;
+    window.open(doc.documentPath, '_blank', 'noopener');
+  }
+
+  onDocumentFileSelect(doc: any, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const leadId = Number(this.task?.leadId ?? this.task?.lead_id);
+    if (!file || !leadId) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('documentTypeId', String(doc.documentTypeId));
+    formData.append('documentTypeName', String(doc.documentName || ''));
+
+    this.api.post<{ success: boolean; data: any }>(`/web/lead-documents/${leadId}`, formData).subscribe({
+      next: (res) => {
+        if (res?.data?.documentPath) {
+          doc.documentPath = res.data.documentPath;
+          doc.uploadedFileName = res.data.documentName || file.name;
+        }
+        void this.alertService.success('Document uploaded.', 'Success');
+      },
+      error: () => {
+        // Handled by ApiService
+      },
+    });
   }
 
   private loadProcessFlow(statusId: number): void {
@@ -276,8 +389,43 @@ export class TaskFollowupComponent implements OnChanges {
     const leadId = Number(this.task?.leadId ?? this.task?.lead_id);
     if (leadId) query.set('leadId', String(leadId));
 
+    const efIds: number[] = Array.isArray(this.task?.enquiryForId)
+      ? this.task.enquiryForId.map((id: any) => Number(id)).filter((id: number) => id > 0)
+      : Array.isArray(this.task?.enquiryFor)
+        ? this.task.enquiryFor.map((item: any) => Number(item?.id ?? item)).filter((id: number) => id > 0)
+        : [];
+    if (efIds.length > 0) {
+      query.set('enquiryForIds', efIds.join(','));
+    }
+
+    const eventEntries = Object.entries(this.customFieldValues)
+      .filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== '')
+      .map(([customFieldId, optionId]) => ({
+        customFieldId: Number(customFieldId),
+        optionId: String(optionId).trim(),
+      }))
+      .sort((a, b) => a.customFieldId - b.customFieldId);
+    if (eventEntries.length > 0) {
+      query.set('eventFields', JSON.stringify(eventEntries));
+    }
+    if (!pfString && efIds.length > 0) {
+      const base = `${efIds[0]}-${taskTypeId}-${statusId}`;
+      const cfPart = eventEntries.map((e) => `${e.customFieldId}-${e.optionId}`).join('-');
+      query.set('processFlowString', cfPart ? `${base}-${cfPart}` : base);
+    }
+
     this.api.get<{ success: boolean; data: any }>(`/web/task-process-flow/next-task?${query.toString()}`).subscribe({
-      next: (res) => this.processFlowData.set(res?.data ?? null),
+      next: (res) => {
+        const data = res?.data ?? null;
+        this.processFlowData.set(data);
+        if (Array.isArray(data?.customFields)) {
+          for (const cf of data.customFields) {
+            if (this.customFieldValues[cf.customFieldId] === undefined && cf.currentValue !== undefined && cf.currentValue !== null) {
+              this.customFieldValues[cf.customFieldId] = cf.currentValue;
+            }
+          }
+        }
+      },
       error: () => this.processFlowData.set(null),
     });
   }
@@ -288,6 +436,33 @@ export class TaskFollowupComponent implements OnChanges {
       return;
     }
 
+    const pf = this.processFlowData();
+    const dataEntryFields = (Array.isArray(pf?.customFields) ? pf.customFields : []).filter(
+      (cf: any) => Boolean(cf.isDataEntry)
+    );
+    for (const cf of dataEntryFields) {
+      const val = this.customFieldValues[cf.customFieldId];
+      if (cf.isMandatory && (val === undefined || val === null || String(val).trim() === '')) {
+        void this.alertService.warning('Validation', `${cf.customFieldName} is required.`);
+        return;
+      }
+    }
+
+    const docs = Array.isArray(pf?.documents) ? pf.documents : [];
+    for (const doc of docs) {
+      if (doc.isSelect && doc.isMandatory && !doc.documentPath) {
+        void this.alertService.warning('Validation', `${doc.documentName} is required.`);
+        return;
+      }
+    }
+
+    const customFieldUpdates = dataEntryFields
+      .filter((cf: any) => this.customFieldValues[cf.customFieldId] !== undefined)
+      .map((cf: any) => ({
+        customFieldId: cf.customFieldId,
+        value: this.customFieldValues[cf.customFieldId],
+      }));
+
     this.saving.set(true);
     this.api
       .post<{ success: boolean; data: any }>(`/web/tasks/${this.task.taskId}/followup`, {
@@ -295,6 +470,11 @@ export class TaskFollowupComponent implements OnChanges {
         taskStatusName: this.selectedStatus[0].label,
         nextFollowupDate: this.nextFollowupDate || null,
         remark: this.remark.trim(),
+        customFieldUpdates,
+        updateInLeadStatus: pf?.flow?.updateInLeadStatus ?? 0,
+        leadStatusId: pf?.flow?.leadStatusId ?? null,
+        leadStatusName: pf?.flow?.leadStatusName ?? '',
+        nextTasks: Array.isArray(pf?.nextTasks) ? pf.nextTasks : [],
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({

@@ -25,12 +25,22 @@ async function getNextTask(req, res) {
       });
     }
 
+    let eventFields = {};
+    if (typeof req.query?.eventFields === 'string' && req.query.eventFields.trim()) {
+      try {
+        eventFields = JSON.parse(req.query.eventFields);
+      } catch {
+        eventFields = {};
+      }
+    }
+
     const data = await taskProcessFlowService.getNextTask({
       processFlowString,
       taskTypeId,
       leadId,
       statusId,
       enquiryForIds,
+      eventFields,
       loginUserId,
     });
     return res.status(200).json({ success: true, data });
