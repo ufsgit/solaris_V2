@@ -194,8 +194,60 @@ async function createTask(payload = {}, user = null) {
   const leadId = payload.leadId ? Number(payload.leadId) : null;
   const leadName = payload.leadName ? String(payload.leadName).trim() : null;
   const taskTypeId = payload.taskTypeId ? Number(payload.taskTypeId) : null;
-  const enquiryForId = payload.enquiryForId ? JSON.stringify(payload.enquiryForId) : null;
-  const enquiryFor = payload.enquiryFor ? JSON.stringify(payload.enquiryFor) : null;
+  let enquiryForId = payload.enquiryForId ? JSON.stringify(payload.enquiryForId) : null;
+  let enquiryFor = payload.enquiryFor ? JSON.stringify(payload.enquiryFor) : null;
+  let taskTypeColor = payload.taskTypeColor || '#000000';
+  let companyId = payload.companyId ? Number(payload.companyId) : null;
+  let companyName = payload.companyName ? String(payload.companyName).trim() : null;
+  let branchId = payload.branchId ? Number(payload.branchId) : null;
+  let branchName = payload.branchName ? String(payload.branchName).trim() : null;
+  let departmentId = payload.departmentId ? Number(payload.departmentId) : null;
+  let departmentName = payload.departmentName ? String(payload.departmentName).trim() : null;
+
+  if (leadId && (!enquiryFor || !enquiryForId)) {
+    const [[leadRow]] = await pool.query(
+      'SELECT enquiry_for FROM leads WHERE lead_id = ? AND is_deleted = 0 LIMIT 1',
+      [leadId]
+    );
+    if (leadRow?.enquiry_for) {
+      const parsedEf =
+        typeof leadRow.enquiry_for === 'string'
+          ? JSON.parse(leadRow.enquiry_for)
+          : leadRow.enquiry_for;
+      if (Array.isArray(parsedEf) && parsedEf.length > 0) {
+        if (!enquiryFor) enquiryFor = JSON.stringify(parsedEf);
+        if (!enquiryForId) {
+          enquiryForId = JSON.stringify(
+            parsedEf.map((e) => Number(e?.id)).filter((id) => Number.isInteger(id) && id > 0)
+          );
+        }
+      }
+    }
+  }
+
+  if (taskTypeId) {
+    const [[ttRow]] = await pool.query(
+      'SELECT color FROM task_type WHERE task_type_id = ? AND is_deleted = 0 LIMIT 1',
+      [taskTypeId]
+    );
+    if (ttRow?.color) taskTypeColor = ttRow.color;
+  }
+
+  if (userRef.toUserId && (!companyId || !branchId || !departmentId)) {
+    const [[uRow]] = await pool.query(
+      'SELECT company_id, company_name, branch_id, branch_name, department_id, department_name FROM users WHERE user_id = ? AND is_deleted = 0 LIMIT 1',
+      [userRef.toUserId]
+    );
+    if (uRow) {
+      companyId = companyId ?? uRow.company_id ?? null;
+      companyName = companyName || uRow.company_name || null;
+      branchId = branchId ?? uRow.branch_id ?? null;
+      branchName = branchName || uRow.branch_name || null;
+      departmentId = departmentId ?? uRow.department_id ?? null;
+      departmentName = departmentName || uRow.department_name || null;
+    }
+  }
+
   const startDate = formatDateIso(payload.taskStartDate) || null;
   const description = payload.description ? String(payload.description).trim() : null;
   const createdById = user?.userId || user?.id || null;
@@ -209,18 +261,27 @@ async function createTask(payload = {}, user = null) {
       enquiry_for,
       task_type_id,
       task_type_name,
+      task_type_color,
       task_status_id,
       task_status_name,
       description,
+      company_id,
+      company_name,
+      branch_id,
+      branch_name,
+      department_id,
+      department_name,
       to_user_id,
       to_user_name,
       created_by_id,
       created_by_name,
       task_date,
+      task_time,
       task_start_date,
+      task_start_time,
       is_active,
       is_deleted
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURTIME(), ?, CURTIME(), 1, 0)`,
     [
       leadId,
       leadName,
@@ -228,9 +289,16 @@ async function createTask(payload = {}, user = null) {
       enquiryFor,
       taskTypeId,
       taskName,
+      taskTypeColor,
       statusRef.taskStatusId,
       statusRef.taskStatusName,
       description,
+      companyId,
+      companyName,
+      branchId,
+      branchName,
+      departmentId,
+      departmentName,
       userRef.toUserId,
       userRef.toUserName,
       createdById,

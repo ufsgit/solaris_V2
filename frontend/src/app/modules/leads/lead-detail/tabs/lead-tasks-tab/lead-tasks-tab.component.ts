@@ -10,11 +10,13 @@ import {
   CreateTaskFormValue,
 } from '../../../../tasks/create-task/create-task.component';
 import { TasksStateService } from '../../../../tasks/tasks-state.service';
+import { TaskFollowupComponent } from '../../../../tasks/task-followup/task-followup.component';
+import { ConfirmModalComponent } from '../../../../../shared/components/confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-lead-tasks-tab',
   standalone: true,
-  imports: [CommonModule, DataTableComponent, CreateTaskComponent],
+  imports: [CommonModule, DataTableComponent, CreateTaskComponent, TaskFollowupComponent, ConfirmModalComponent],
   template: `
     <section class="tab-card">
       <div class="section-head">
@@ -43,12 +45,14 @@ import { TasksStateService } from '../../../../tasks/tasks-state.service';
           [loading]="loading()"
           emptyText="No pending tasks"
           [showPagination]="false"
+          (rowClick)="openFollowup($any($event))"
         >
           <ng-template #actions let-row>
             <div class="row-actions">
               <button
                 type="button"
                 class="action-chip-btn edit"
+                (click)="$event.stopPropagation(); openEdit(row)"
                 title="Edit task"
                 aria-label="Edit task"
               >
@@ -60,6 +64,7 @@ import { TasksStateService } from '../../../../tasks/tasks-state.service';
               <button
                 type="button"
                 class="action-chip-btn danger"
+                (click)="$event.stopPropagation(); confirmDelete(row)"
                 title="Delete task"
                 aria-label="Delete task"
               >
@@ -89,9 +94,28 @@ import { TasksStateService } from '../../../../tasks/tasks-state.service';
       [isOpen]="isCreateTaskOpen()"
       [leadId]="lead.id"
       [leadName]="lead.leadName"
-      (closed)="isCreateTaskOpen.set(false)"
+      [task]="editingTask()"
+      (closed)="closeCreateTask()"
       (created)="handleTaskCreated($event)"
     ></app-create-task>
+
+    <app-confirm-modal
+      [open]="!!deletingTask()"
+      title="Delete Task"
+      [message]="'Are you sure you want to delete ' + (deletingTask()?.taskName || 'this task') + '?'"
+      confirmLabel="Delete"
+      confirmVariant="danger"
+      [loading]="deleting()"
+      (cancel)="deletingTask.set(null)"
+      (confirm)="executeDelete()"
+    />
+
+    <app-task-followup
+      [open]="!!followupTask()"
+      [task]="followupTask()"
+      (close)="followupTask.set(null)"
+      (saved)="onFollowupSaved()"
+    />
   `,
   styles: [
     `
@@ -273,6 +297,47 @@ export class LeadTasksTabComponent implements OnInit {
   @Input({ required: true }) lead!: Lead;
 
   readonly isCreateTaskOpen = signal(false);
+  readonly editingTask = signal<any>(null);
+  readonly deletingTask = signal<any>(null);
+  readonly deleting = signal(false);
+  readonly followupTask = signal<any>(null);
+
+  openEdit(row: any): void {
+    this.editingTask.set(row);
+    this.isCreateTaskOpen.set(true);
+  }
+
+  closeCreateTask(): void {
+    this.isCreateTaskOpen.set(false);
+    this.editingTask.set(null);
+  }
+
+  confirmDelete(row: any): void {
+    this.deletingTask.set(row);
+  }
+
+  executeDelete(): void {
+    const target = this.deletingTask();
+    if (!target?.taskId) return;
+    this.deleting.set(true);
+    this.tasksState.deleteTask(target.taskId).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.deletingTask.set(null);
+      },
+      error: () => {
+        this.deleting.set(false);
+      },
+    });
+  }
+
+  openFollowup(row: any): void {
+    this.followupTask.set(row);
+  }
+
+  onFollowupSaved(): void {
+    this.tasksState.loadTasks().subscribe();
+  }
   readonly loading = this.tasksState.loading;
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },

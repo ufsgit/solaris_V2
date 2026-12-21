@@ -59,7 +59,7 @@
             <button
               type="button"
               class="action-chip-btn"
-              (click)="openFollowup(row)"
+              (click)="$event.stopPropagation(); openFollowup(row)"
               title="Task follow-up"
               aria-label="Task follow-up"
             >
@@ -68,7 +68,7 @@
             <button
               type="button"
               class="action-chip-btn edit"
-              (click)="openEdit(row)"
+              (click)="$event.stopPropagation(); openEdit(row)"
               title="Edit task"
               aria-label="Edit task"
             >
@@ -80,7 +80,7 @@
             <button
               type="button"
               class="action-chip-btn danger"
-              (click)="confirmDelete(row)"
+              (click)="$event.stopPropagation(); confirmDelete(row)"
               title="Delete task"
               aria-label="Delete task"
             >
