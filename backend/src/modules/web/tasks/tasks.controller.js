@@ -12,6 +12,22 @@ async function getTasks(req, res) {
   }
 }
 
+async function getTasksByLeadId(req, res) {
+  const leadId = Number(req.params.leadId);
+  if (!Number.isInteger(leadId) || leadId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid lead ID.' });
+  }
+  try {
+    const tasks = await tasksService.listTasksByLeadId(leadId, {
+      search: typeof req.query?.search === 'string' ? req.query.search : '',
+    });
+    return res.status(200).json({ success: true, data: tasks });
+  } catch (error) {
+    console.error('Error listing tasks for lead:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to load lead tasks.' });
+  }
+}
+
 async function getTaskById(req, res) {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
@@ -118,6 +134,7 @@ async function saveTaskFollowup(req, res) {
 
 module.exports = {
   getTasks,
+  getTasksByLeadId,
   getTaskById,
   createTask,
   saveTaskFollowup,

@@ -99,49 +99,96 @@ async function resolveAssignedUser(toUserId, fallbackName = '') {
 }
 
 async function listTasks({ search = '' } = {}) {
-  const conditions = ['t.is_deleted = 0'];
+  const conditions = ['is_deleted = 0'];
   const params = [];
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push(
-      '(t.task_type_name LIKE ? OR t.description LIKE ? OR COALESCE(u.user_name, t.to_user_name) LIKE ? OR COALESCE(s.status_name, t.task_status_name) LIKE ?)'
-    );
-    params.push(term, term, term, term);
+    conditions.push('(task_type_name LIKE ? OR to_user_name LIKE ?)');
+    params.push(term, term);
   }
 
   const [rows] = await pool.query(
     `SELECT
-      t.task_id,
-      t.task_type_id,
-      t.task_type_name,
-      t.task_status_id,
-      t.task_status_name,
-      s.status_name AS resolved_task_status_name,
-      t.lead_id,
-      t.lead_name,
-      t.enquiry_for_id,
-      t.enquiry_for,
-      t.next_followup_date,
-      t.remark,
-      t.description,
-      t.to_user_id,
-      t.to_user_name,
-      u.user_name AS resolved_to_user_name,
-      t.created_by_id,
-      t.created_by_name,
-      t.task_date,
-      t.task_start_date,
-      t.created_at
-    FROM task t
-    LEFT JOIN status s ON s.status_id = t.task_status_id
-    LEFT JOIN users u ON u.user_id = t.to_user_id
+      task_id,
+      lead_id,
+      lead_name,
+      enquiry_for_id,
+      enquiry_for,
+      task_type_id,
+      task_type_name,
+      task_status_id,
+      task_status_name,
+      description,
+      to_user_id,
+      to_user_name,
+      task_date,
+      task_start_date,
+      created_at
+    FROM task
     WHERE ${conditions.join(' AND ')}
-    ORDER BY t.task_id DESC`,
+    ORDER BY task_id DESC`,
     params
   );
 
   return (rows || []).map(mapTaskRow);
+}
+
+async function listTasksByLeadId(leadId, { search = '' } = {}) {
+  const conditions = ['is_deleted = 0', 'lead_id = ?'];
+  const params = [Number(leadId)];
+
+  if (search && String(search).trim()) {
+    const term = `%${String(search).trim()}%`;
+    conditions.push('(task_type_name LIKE ? OR to_user_name LIKE ? OR task_status_name LIKE ?)');
+    params.push(term, term, term);
+  }
+
+  const [rows] = await pool.query(
+    `SELECT
+      task_id,
+      lead_id,
+      lead_name,
+      task_type_id,
+      task_type_name,
+      task_status_id,
+      task_status_name,
+      description,
+      to_user_id,
+      to_user_name,
+      task_date,
+      task_start_date,
+      created_at
+    FROM task
+    WHERE ${conditions.join(' AND ')}
+    ORDER BY task_id DESC`,
+    params
+  );
+
+  return (rows || []).map((row) => {
+    const toUserName = row.to_user_name || '';
+    const taskStatusName = row.task_status_name || '';
+
+    return {
+      id: row.task_id,
+      taskId: row.task_id,
+      leadId: row.lead_id ?? null,
+      leadName: row.lead_name || '',
+      taskName: row.task_type_name || row.description || `Task #${row.task_id}`,
+      taskTypeId: row.task_type_id ?? null,
+      taskTypeName: row.task_type_name || '',
+      taskStatusId: row.task_status_id ?? null,
+      taskStatusName,
+      description: row.description || '',
+      taskStartDate: formatDateIso(row.task_start_date || row.task_date),
+      taskStartDateDisplay: formatDateDisplay(row.task_start_date || row.task_date),
+      toUserId: row.to_user_id ?? null,
+      toUserName,
+      actionRequired: toUserName || row.description || '—',
+      createdAt: row.created_at,
+      createdDate: formatDateDisplay(row.created_at),
+    };
+  });
 }
 
 async function getTaskById(taskId) {
@@ -519,6 +566,7 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
 
 module.exports = {
   listTasks,
+  listTasksByLeadId,
   getTaskById,
   createTask,
   updateTask,

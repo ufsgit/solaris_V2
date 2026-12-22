@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { Lead } from '../../../lead.model';
 import {
   DataTableComponent,
@@ -296,7 +296,7 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
     `,
   ],
 })
-export class LeadTasksTabComponent implements OnInit {
+export class LeadTasksTabComponent implements OnInit, OnChanges {
   private readonly tasksState = inject(TasksStateService);
 
   @Input({ required: true }) lead!: Lead;
@@ -341,13 +341,13 @@ export class LeadTasksTabComponent implements OnInit {
   }
 
   onFollowupSaved(): void {
-    this.tasksState.loadTasks().subscribe();
+    this.loadLeadTasks();
   }
-  readonly loading = this.tasksState.loading;
+  readonly loading = this.tasksState.leadTasksLoading;
   readonly page = signal(1);
   readonly limit = 10;
 
-  readonly totalTasks = computed(() => this.tasksState.tasks().length);
+  readonly totalTasks = computed(() => this.tasksState.leadTasks().length);
   readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.totalTasks() / this.limit))
   );
@@ -355,7 +355,7 @@ export class LeadTasksTabComponent implements OnInit {
 
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
-    { key: 'taskName', label: 'Task Name' },
+    { key: 'taskTypeName', label: 'Task Type' },
     { key: 'actionRequiredDisplay', label: 'Action Required' },
     { key: 'taskStatusDisplay', label: 'Task Status Name', type: 'badge' },
     { key: 'createdDate', label: 'Created Date' },
@@ -364,7 +364,7 @@ export class LeadTasksTabComponent implements OnInit {
   readonly taskRows = computed<Record<string, unknown>[]>(() => {
     const start = (this.currentPage() - 1) * this.limit;
     return this.tasksState
-      .tasks()
+      .leadTasks()
       .slice(start, start + this.limit)
       .map((t, idx) => ({
         ...t,
@@ -379,19 +379,43 @@ export class LeadTasksTabComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.tasksState.loadTasks().subscribe();
+    this.loadLeadTasks();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['lead'] && !changes['lead'].firstChange) {
+      this.page.set(1);
+      this.loadLeadTasks();
+    }
+  }
+
+  private loadLeadTasks(): void {
+    if (!this.lead?.id) return;
+    this.tasksState.loadTasksByLead(this.lead.id).subscribe();
   }
 
   openCreateTask(): void {
+    this.editingTask.set(null);
     this.isCreateTaskOpen.set(true);
   }
 
   handleTaskCreated(formValue: CreateTaskFormValue): void {
+    const target = this.editingTask();
+    if (target?.taskId) {
+      this.tasksState.updateTask(target.taskId, formValue).subscribe({
+        next: () => {
+          this.closeCreateTask();
+          this.loadLeadTasks();
+        },
+      });
+      return;
+    }
+
     this.tasksState.createTask(formValue).subscribe({
       next: () => {
-        this.isCreateTaskOpen.set(false);
+        this.closeCreateTask();
         this.page.set(1);
-        this.tasksState.loadTasks().subscribe();
+        this.loadLeadTasks();
       },
     });
   }
