@@ -1,0 +1,83 @@
+<div class="po-page">
+  <app-navbar activeId="purchase-orders" />
+
+  <main class="po-shell">
+    <header class="po-header">
+      <h1>Purchase Orders</h1>
+      <app-action-button
+        label="+ Add Purchase Order"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="po-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="po-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No purchase orders found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="po-toolbar">
+          <app-debounced-search
+            placeholder="Search PO number, status..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-purchase-order-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [purchaseOrder]="editingPurchaseOrder()"
+    (close)="closeModal()"
+    (save)="savePurchaseOrder($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingPurchaseOrder()"
+    [loading]="saving()"
+    title="Delete Purchase Order"
+    [message]="'Are you sure you want to delete ' + (deletingPurchaseOrder()?.poNumber || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

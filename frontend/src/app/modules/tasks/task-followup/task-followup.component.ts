@@ -218,6 +218,8 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
         border: 1px solid var(--color-border, #dbe2ea);
         border-radius: 8px;
         font-size: 0.9rem;
+        background: var(--color-surface-subtle, #ffffff);
+        color: var(--color-text, inherit);
       }
       .tf-actions {
         display: flex;
@@ -229,7 +231,8 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
         padding: 8px 16px;
         border-radius: 8px;
         border: 1px solid var(--color-border, #dbe2ea);
-        background: #ffffff;
+        background: var(--color-surface-subtle, #ffffff);
+        color: var(--color-text, inherit);
         cursor: pointer;
       }
       .tf-btn-save {
@@ -245,7 +248,7 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
         border: 1px solid var(--color-border, #e2e8f0);
         border-radius: 10px;
         padding: 10px 12px;
-        background: #f8fafc;
+        background: var(--color-surface-subtle, #f8fafc);
         display: flex;
         flex-direction: column;
         gap: 6px;

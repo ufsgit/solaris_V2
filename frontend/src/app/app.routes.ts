@@ -81,6 +81,27 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'purchase-orders',
+    loadComponent: () =>
+      import('./modules/purchase-orders/purchase-orders.component').then(
+        (m) => m.PurchaseOrdersComponent
+      ),
+  },
+  {
+    path: 'purchase-invoices',
+    loadComponent: () =>
+      import('./modules/purchase-invoices/purchase-invoices.component').then(
+        (m) => m.PurchaseInvoicesComponent
+      ),
+  },
+  {
+    path: 'purchase-returns',
+    loadComponent: () =>
+      import('./modules/purchase-returns/purchase-returns.component').then(
+        (m) => m.PurchaseReturnsComponent
+      ),
+  },
+  {
     path: 'campaign',
     loadComponent: () =>
       import('./modules/campaign/campaign.component').then(

@@ -125,8 +125,8 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
   styles: [
     `
       .tab-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
+        background: var(--color-surface, #ffffff);
+        border: 1px solid var(--color-border, #e2e8f0);
         border-radius: 10px;
         padding: 1.35rem 1.5rem;
       }
@@ -162,8 +162,8 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
         width: 34px;
         height: 34px;
         border-radius: 8px;
-        background: #eef2ff;
-        color: #4f46e5;
+        background: var(--color-primary-soft, #eef2ff);
+        color: var(--color-primary, #4f46e5);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -177,12 +177,12 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
         margin: 0;
         font-size: 0.92rem;
         font-weight: 700;
-        color: #0f172a;
+        color: var(--color-text, #0f172a);
       }
       .section-head p {
         margin: 0.15rem 0 0;
         font-size: 0.76rem;
-        color: #64748b;
+        color: var(--color-text-muted, #64748b);
       }
       .task-row {
         display: flex;
@@ -190,15 +190,15 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
         justify-content: space-between;
         gap: 1rem;
         padding: 0.9rem 1.1rem;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--color-border, #e2e8f0);
         border-radius: 8px;
-        background: #f8fafc;
+        background: var(--color-surface-subtle, #f8fafc);
         flex-wrap: wrap;
       }
       .task-badge {
         display: inline-block;
-        background: #eef2ff;
-        color: #4f46e5;
+        background: var(--color-primary-soft, #eef2ff);
+        color: var(--color-primary, #4f46e5);
         font-size: 0.68rem;
         font-weight: 700;
         padding: 0.15rem 0.5rem;
@@ -208,24 +208,24 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
       .task-title {
         font-size: 0.84rem;
         font-weight: 700;
-        color: #0f172a;
+        color: var(--color-text, #0f172a);
       }
       .task-notes {
         margin: 0.3rem 0 0;
         font-size: 0.76rem;
-        color: #475569;
+        color: var(--color-text-muted, #475569);
       }
       .task-meta {
         display: flex;
         align-items: center;
         gap: 1.15rem;
         font-size: 0.76rem;
-        color: #64748b;
+        color: var(--color-text-muted, #64748b);
       }
       .empty-box {
-        border: 1px dashed #cbd5e1;
+        border: 1px dashed var(--color-border-hover, #cbd5e1);
         border-radius: 8px;
-        background: #f8fafc;
+        background: var(--color-surface-subtle, #f8fafc);
         padding: 2.25rem 1rem;
         text-align: center;
       }
@@ -234,8 +234,8 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
         height: 38px;
         margin: 0 auto 0.6rem;
         border-radius: 9999px;
-        background: #e0e7ff;
-        color: #4f46e5;
+        background: var(--color-primary-soft, #e0e7ff);
+        color: var(--color-primary, #4f46e5);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -248,12 +248,12 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
         margin: 0;
         font-size: 0.84rem;
         font-weight: 600;
-        color: #1e293b;
+        color: var(--color-text, #1e293b);
       }
       .empty-sub {
         margin: 0.25rem 0 0;
         font-size: 0.75rem;
-        color: #64748b;
+        color: var(--color-text-muted, #64748b);
       }
       .row-actions {
         display: inline-flex;
@@ -268,11 +268,11 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
         gap: 5px;
         padding: 5px 10px;
         border-radius: 8px;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
+        border: 1px solid var(--color-border, #e2e8f0);
+        background: var(--color-surface-subtle, #ffffff);
         font-size: 12px;
         font-weight: 600;
-        color: #334155;
+        color: var(--color-text, #334155);
         cursor: pointer;
         transition: background-color 0.14s, border-color 0.14s, color 0.14s;
       }
@@ -282,16 +282,16 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
         flex-shrink: 0;
       }
       .action-chip-btn.edit:hover {
-        background: #f8fafc;
-        border-color: #cbd5e1;
-        color: #0f172a;
+        background: var(--color-surface-muted, #f8fafc);
+        border-color: var(--color-border-hover, #cbd5e1);
+        color: var(--color-text, #0f172a);
       }
       .action-chip-btn.danger {
-        color: #dc2626;
+        color: var(--color-error-text, #dc2626);
       }
       .action-chip-btn.danger:hover {
-        background: #fef2f2;
-        border-color: #fecaca;
+        background: var(--color-error-soft, #fef2f2);
+        border-color: rgba(239, 68, 68, 0.35);
       }
     `,
   ],

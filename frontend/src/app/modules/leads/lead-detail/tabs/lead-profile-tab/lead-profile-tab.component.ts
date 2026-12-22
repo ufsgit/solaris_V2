@@ -77,8 +77,8 @@ import { Lead } from '../../../lead.model';
   styles: [
     `
       .info-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
+        background: var(--color-surface, #ffffff);
+        border: 1px solid var(--color-border, #e2e8f0);
         border-radius: 10px;
         padding: 1.35rem 1.5rem;
       }
@@ -92,8 +92,8 @@ import { Lead } from '../../../lead.model';
         width: 34px;
         height: 34px;
         border-radius: 8px;
-        background: #eef2ff;
-        color: #4f46e5;
+        background: var(--color-primary-soft, #eef2ff);
+        color: var(--color-primary, #4f46e5);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -107,17 +107,17 @@ import { Lead } from '../../../lead.model';
         margin: 0;
         font-size: 0.92rem;
         font-weight: 700;
-        color: #0f172a;
+        color: var(--color-text, #0f172a);
       }
       .card-sub {
         margin: 0.15rem 0 0;
         font-size: 0.76rem;
-        color: #64748b;
+        color: var(--color-text-muted, #64748b);
       }
       .priority-tag {
         font-size: 0.76rem;
         font-weight: 600;
-        color: #334155;
+        color: var(--color-text, #334155);
         margin-bottom: 0.65rem;
       }
       .kv-grid {
@@ -130,7 +130,7 @@ import { Lead } from '../../../lead.model';
         align-items: center;
         gap: 0.65rem;
         padding: 0.65rem 0;
-        border-bottom: 1px solid #f1f5f9;
+        border-bottom: 1px solid var(--color-border, #f1f5f9);
         font-size: 0.8rem;
       }
       .full-row {
@@ -142,12 +142,12 @@ import { Lead } from '../../../lead.model';
       .kv-label {
         font-size: 0.7rem;
         font-weight: 600;
-        color: #64748b;
+        color: var(--color-text-muted, #64748b);
         letter-spacing: 0.03em;
       }
       .kv-value {
         font-weight: 600;
-        color: #0f172a;
+        color: var(--color-text, #0f172a);
       }
       @media (max-width: 768px) {
         .kv-grid {

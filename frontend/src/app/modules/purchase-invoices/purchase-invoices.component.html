@@ -1,0 +1,83 @@
+<div class="pi-page">
+  <app-navbar activeId="purchase-invoices" />
+
+  <main class="pi-shell">
+    <header class="pi-header">
+      <h1>Purchase Invoices</h1>
+      <app-action-button
+        label="+ Add Purchase Invoice"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="pi-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="pi-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No purchase invoices found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="pi-toolbar">
+          <app-debounced-search
+            placeholder="Search invoice no, status..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-purchase-invoice-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [purchaseInvoice]="editingPurchaseInvoice()"
+    (close)="closeModal()"
+    (save)="savePurchaseInvoice($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingPurchaseInvoice()"
+    [loading]="saving()"
+    title="Delete Purchase Invoice"
+    [message]="'Are you sure you want to delete ' + (deletingPurchaseInvoice()?.invoiceNo || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

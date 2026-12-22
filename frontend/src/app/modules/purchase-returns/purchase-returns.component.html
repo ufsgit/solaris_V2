@@ -1,0 +1,77 @@
+<div class="pr-page">
+  <app-navbar activeId="purchase-returns" />
+
+  <main class="pr-shell">
+    <header class="pr-header">
+      <h1>Purchase Returns</h1>
+      <app-action-button
+        label="+ Add Purchase Return"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="pr-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="pr-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No purchase returns found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="pr-toolbar">
+          <app-debounced-search
+            placeholder="Search debit note no, reason..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-purchase-return-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [purchaseReturn]="editingPurchaseReturn()"
+    (close)="closeModal()"
+    (save)="savePurchaseReturn($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingPurchaseReturn()"
+    [loading]="saving()"
+    title="Delete Purchase Return"
+    [message]="'Are you sure you want to delete ' + (deletingPurchaseReturn()?.debitNoteNo || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

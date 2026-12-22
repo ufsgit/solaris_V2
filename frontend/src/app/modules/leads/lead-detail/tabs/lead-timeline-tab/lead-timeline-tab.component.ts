@@ -73,8 +73,8 @@ import { Lead } from '../../../lead.model';
   styles: [
     `
       .tab-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
+        background: var(--color-surface, #ffffff);
+        border: 1px solid var(--color-border, #e2e8f0);
         border-radius: 10px;
         padding: 1.35rem 1.5rem;
       }
@@ -84,14 +84,14 @@ import { Lead } from '../../../lead.model';
         gap: 0.85rem;
         margin-bottom: 1.25rem;
         padding-bottom: 0.85rem;
-        border-bottom: 1px solid #f1f5f9;
+        border-bottom: 1px solid var(--color-border, #f1f5f9);
       }
       .head-icon {
         width: 34px;
         height: 34px;
         border-radius: 8px;
-        background: #eef2ff;
-        color: #4f46e5;
+        background: var(--color-primary-soft, #eef2ff);
+        color: var(--color-primary, #4f46e5);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -105,12 +105,12 @@ import { Lead } from '../../../lead.model';
         margin: 0;
         font-size: 0.92rem;
         font-weight: 700;
-        color: #0f172a;
+        color: var(--color-text, #0f172a);
       }
       .section-head p {
         margin: 0.15rem 0 0;
         font-size: 0.76rem;
-        color: #64748b;
+        color: var(--color-text-muted, #64748b);
       }
       .timeline-list {
         position: relative;
@@ -126,7 +126,7 @@ import { Lead } from '../../../lead.model';
         top: 6px;
         bottom: 6px;
         width: 2px;
-        background: #e2e8f0;
+        background: var(--color-border, #e2e8f0);
       }
       .timeline-item {
         position: relative;
@@ -138,7 +138,7 @@ import { Lead } from '../../../lead.model';
         width: 12px;
         height: 12px;
         border-radius: 9999px;
-        border: 2px solid #ffffff;
+        border: 2px solid var(--color-surface, #ffffff);
       }
       .dot-upcoming {
         background: #d97706;
@@ -150,8 +150,8 @@ import { Lead } from '../../../lead.model';
         background: #10b981;
       }
       .tl-content {
-        background: #f8fafc;
-        border: 1px solid #f1f5f9;
+        background: var(--color-surface-subtle, #f8fafc);
+        border: 1px solid var(--color-border, #f1f5f9);
         border-radius: 8px;
         padding: 0.75rem 1rem;
       }
@@ -165,16 +165,16 @@ import { Lead } from '../../../lead.model';
       .tl-title {
         font-size: 0.82rem;
         font-weight: 700;
-        color: #0f172a;
+        color: var(--color-text, #0f172a);
       }
       .tl-date {
         font-size: 0.72rem;
-        color: #64748b;
+        color: var(--color-text-muted, #64748b);
       }
       .tl-desc {
         margin: 0.3rem 0 0;
         font-size: 0.78rem;
-        color: #475569;
+        color: var(--color-text-muted, #475569);
       }
     `,
   ],

@@ -445,8 +445,8 @@ import { ActionButtonComponent } from '../../../shared/components/action-button/
         font-weight: 600;
         padding: 2px 7px;
         border-radius: 999px;
-        background: #f1f5f9;
-        color: #64748b;
+        background: var(--color-surface-muted, #f1f5f9);
+        color: var(--color-text-muted, #64748b);
         letter-spacing: 0.01em;
       }
       .cmp-status-pill.active {
