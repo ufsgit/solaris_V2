@@ -341,7 +341,21 @@ BEGIN
     cfs.section_name AS sectionName,
     cf.sort_order AS sortOrder,
     cf.is_deletable AS isDeletable,
-    cf.is_active AS isActive
+    cf.is_active AS isActive,
+    COALESCE(
+      (
+        SELECT JSON_ARRAYAGG(
+          JSON_OBJECT('optionId', o.option_id, 'optionLabel', o.option_label)
+        )
+        FROM (
+          SELECT option_id, option_label
+          FROM custom_field_options
+          WHERE field_id = cf.field_id AND is_deleted = 0
+          ORDER BY sort_order ASC, option_id ASC
+        ) AS o
+      ),
+      JSON_ARRAY()
+    ) AS options
   FROM custom_fields cf
   LEFT JOIN custom_field_sections cfs ON cfs.section_id = cf.section_id
   WHERE cf.is_deleted = 0
@@ -2030,6 +2044,212 @@ BEGIN
     WHERE cf.is_deleted = 0;
 
     SELECT 'Truncated and seeded enquiry_for, sections, fields, and ef_custom_fields successfully.' AS message;
+  END IF;
+END$$
+DELIMITER ;
+
+DELIMITER $$
+CREATE DEFINER=`root`@`localhost` PROCEDURE `task_process_flow_get_next_task`(
+  IN p_process_flow_string VARCHAR(255),
+  IN p_lead_id INT,
+  IN p_login_user_id INT
+)
+BEGIN
+  DECLARE v_use_exact TINYINT(1) DEFAULT 0;
+  DECLARE v_match_count INT DEFAULT 0;
+  DECLARE v_flow_id INT DEFAULT NULL;
+
+  -- 1. Check exact match count first
+  SELECT COUNT(*) INTO v_match_count
+  FROM process_flow
+  WHERE is_deleted = 0
+    AND is_active = 1
+    AND process_flow_string = p_process_flow_string;
+
+  IF v_match_count > 0 THEN
+    SET v_use_exact = 1;
+  ELSE
+    -- 2. Fallback to prefix match count
+    SELECT COUNT(*) INTO v_match_count
+    FROM process_flow
+    WHERE is_deleted = 0
+      AND is_active = 1
+      AND process_flow_string LIKE CONCAT(p_process_flow_string, '-%');
+  END IF;
+
+  -- Result set 1: Matched flow(s)
+  SELECT
+    pf.flow_id AS flowId,
+    pf.process_flow_string AS processFlowString,
+    pf.enquiry_for_id AS enquiryForId,
+    pf.enquiry_for_name AS enquiryForName,
+    pf.task_type_id AS taskTypeId,
+    pf.task_type_name AS taskTypeName,
+    pf.status_id AS statusId,
+    pf.status_name AS statusName,
+    pf.update_in_lead_status AS updateInLeadStatus,
+    pf.lead_status_id AS leadStatusId,
+    pf.lead_status_name AS leadStatusName,
+    pf.template_id AS templateId,
+    pf.msg_template_id AS msgTemplateId
+  FROM process_flow pf
+  WHERE pf.is_deleted = 0
+    AND pf.is_active = 1
+    AND (
+      (v_use_exact = 1 AND pf.process_flow_string = p_process_flow_string)
+      OR
+      (v_use_exact = 0 AND pf.process_flow_string LIKE CONCAT(p_process_flow_string, '-%'))
+    )
+  ORDER BY pf.flow_id ASC;
+
+  IF v_match_count = 1 THEN
+    SELECT pf.flow_id INTO v_flow_id
+    FROM process_flow pf
+    WHERE pf.is_deleted = 0
+      AND pf.is_active = 1
+      AND (
+        (v_use_exact = 1 AND pf.process_flow_string = p_process_flow_string)
+        OR
+        (v_use_exact = 0 AND pf.process_flow_string LIKE CONCAT(p_process_flow_string, '-%'))
+      )
+    ORDER BY pf.flow_id ASC
+    LIMIT 1;
+
+    -- Result set 2: Custom fields for the single matched flow
+    SELECT
+      pfcf.id,
+      pfcf.flow_id AS flowId,
+      pfcf.custom_field_id AS customFieldId,
+      pfcf.custom_field_name AS customFieldName,
+      pfcf.custom_field_type AS customFieldType,
+      pfcf.option_id AS optionId,
+      pfcf.option_name AS optionName,
+      pfcf.is_view_only AS isViewOnly,
+      pfcf.is_event AS isEvent,
+      pfcf.is_data_entry AS isDataEntry,
+      pfcf.is_mandatory AS isMandatory,
+      cf.field_name AS fieldName,
+      cf.update_in_task AS updateInTask,
+      COALESCE(
+        (
+          SELECT JSON_ARRAYAGG(
+            JSON_OBJECT('optionId', o.option_id, 'optionLabel', o.option_label)
+          )
+          FROM (
+            SELECT option_id, option_label
+            FROM custom_field_options
+            WHERE field_id = pfcf.custom_field_id AND is_deleted = 0
+            ORDER BY sort_order ASC, option_id ASC
+          ) AS o
+        ),
+        JSON_ARRAY()
+      ) AS options
+    FROM process_flow_custom_fields pfcf
+    LEFT JOIN custom_fields cf ON cf.field_id = pfcf.custom_field_id
+    WHERE pfcf.flow_id = v_flow_id AND pfcf.is_deleted = 0
+    ORDER BY pfcf.id ASC;
+
+    -- Result set 3: Documents for the single matched flow + latest lead_documents
+    SELECT
+      pfd.Process_Flow_Documents_Id AS processFlowDocumentId,
+      pfd.flow_id AS flowId,
+      pfd.Document_Type_Id AS documentTypeId,
+      pfd.Document_Name AS documentName,
+      pfd.is_view AS isView,
+      pfd.is_select AS isSelect,
+      pfd.is_mandatory AS isMandatory,
+      (
+        SELECT ld.document_path
+        FROM lead_documents ld
+        WHERE ld.lead_id = p_lead_id
+          AND ld.document_type_id = pfd.Document_Type_Id
+          AND ld.is_deleted = 0
+        ORDER BY ld.lead_document_id DESC
+        LIMIT 1
+      ) AS documentPath,
+      (
+        SELECT ld.document_name
+        FROM lead_documents ld
+        WHERE ld.lead_id = p_lead_id
+          AND ld.document_type_id = pfd.Document_Type_Id
+          AND ld.is_deleted = 0
+        ORDER BY ld.lead_document_id DESC
+        LIMIT 1
+      ) AS uploadedFileName
+    FROM process_flow_documents pfd
+    WHERE pfd.flow_id = v_flow_id AND pfd.is_deleted = 0
+    ORDER BY pfd.Process_Flow_Documents_Id ASC;
+
+    -- Result set 4: Next tasks
+    SELECT
+      flow_task_id AS flowTaskId,
+      flow_id AS flowId,
+      company_id AS companyId,
+      company_name AS companyName,
+      branch_id AS branchId,
+      branch_name AS branchName,
+      department_id AS departmentId,
+      department_name AS departmentName,
+      task_type_id AS taskTypeId,
+      task_name AS taskName,
+      Show_User AS showUser,
+      user_id AS userId,
+      user_name AS userName
+    FROM process_flow_task
+    WHERE flow_id = v_flow_id AND is_deleted = 0
+    ORDER BY flow_task_id ASC;
+
+  ELSEIF v_match_count > 1 THEN
+    -- Result set 2: Distinct is_event = 1 custom fields across candidate flows
+    SELECT
+      MIN(pfcf.id) AS id,
+      MIN(pfcf.flow_id) AS flowId,
+      pfcf.custom_field_id AS customFieldId,
+      MAX(pfcf.custom_field_name) AS customFieldName,
+      MAX(pfcf.custom_field_type) AS customFieldType,
+      MAX(pfcf.option_id) AS optionId,
+      MAX(pfcf.option_name) AS optionName,
+      MAX(pfcf.is_view_only) AS isViewOnly,
+      1 AS isEvent,
+      MAX(pfcf.is_data_entry) AS isDataEntry,
+      MAX(pfcf.is_mandatory) AS isMandatory,
+      MAX(cf.field_name) AS fieldName,
+      MAX(cf.update_in_task) AS updateInTask,
+      COALESCE(
+        (
+          SELECT JSON_ARRAYAGG(
+            JSON_OBJECT('optionId', o.option_id, 'optionLabel', o.option_label)
+          )
+          FROM (
+            SELECT option_id, option_label
+            FROM custom_field_options
+            WHERE field_id = pfcf.custom_field_id AND is_deleted = 0
+            ORDER BY sort_order ASC, option_id ASC
+          ) AS o
+        ),
+        JSON_ARRAY()
+      ) AS options
+    FROM process_flow_custom_fields pfcf
+    INNER JOIN process_flow pf ON pf.flow_id = pfcf.flow_id
+    LEFT JOIN custom_fields cf ON cf.field_id = pfcf.custom_field_id
+    WHERE pf.is_deleted = 0
+      AND pf.is_active = 1
+      AND (
+        (v_use_exact = 1 AND pf.process_flow_string = p_process_flow_string)
+        OR
+        (v_use_exact = 0 AND pf.process_flow_string LIKE CONCAT(p_process_flow_string, '-%'))
+      )
+      AND pfcf.is_deleted = 0
+      AND pfcf.is_event = 1
+    GROUP BY pfcf.custom_field_id
+    ORDER BY pfcf.custom_field_id ASC;
+
+    SELECT NULL AS processFlowDocumentId WHERE 1 = 0;
+    SELECT NULL AS flowTaskId WHERE 1 = 0;
+  ELSE
+    SELECT NULL AS id WHERE 1 = 0;
+    SELECT NULL AS processFlowDocumentId WHERE 1 = 0;
+    SELECT NULL AS flowTaskId WHERE 1 = 0;
   END IF;
 END$$
 DELIMITER ;
