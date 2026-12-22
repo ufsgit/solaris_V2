@@ -430,6 +430,11 @@ export class AppNavbarComponent {
       label: 'CRM Setting',
       children: [
         { id: 'item-categories', label: 'Item Categories', route: '/item-categories' },
+        { id: 'items', label: 'Items', route: '/items' },
+        { id: 'purchase-orders', label: 'Purchase Orders', route: '/purchase-orders' },
+        { id: 'goods-receipts', label: 'Goods Receipts', route: '/goods-receipts' },
+        { id: 'purchase-invoices', label: 'Purchase Invoices', route: '/purchase-invoices' },
+        { id: 'purchase-returns', label: 'Purchase Returns', route: '/purchase-returns' },
       ],
     },
   ];
