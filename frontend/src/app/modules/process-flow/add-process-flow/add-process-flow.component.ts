@@ -488,10 +488,22 @@ export class AddProcessFlowComponent implements OnInit {
       next: (res) => {
         const d = res?.data;
         if (!d) return;
-        const rawEnquiryFor =
-          typeof d.enquiryFor === 'string' ? JSON.parse(d.enquiryFor) : d.enquiryFor;
-        const rawEnquiryForId =
-          typeof d.enquiryForId === 'string' ? JSON.parse(d.enquiryForId) : d.enquiryForId;
+        let rawEnquiryFor: unknown = d.enquiryFor;
+        if (typeof rawEnquiryFor === 'string') {
+          try {
+            rawEnquiryFor = JSON.parse(rawEnquiryFor);
+          } catch {
+            // plain string (enquiry_for_name)
+          }
+        }
+        let rawEnquiryForId: unknown = d.enquiryForId;
+        if (typeof rawEnquiryForId === 'string') {
+          try {
+            rawEnquiryForId = JSON.parse(rawEnquiryForId);
+          } catch {
+            rawEnquiryForId = Number(rawEnquiryForId) || null;
+          }
+        }
         if (Array.isArray(rawEnquiryFor) && rawEnquiryFor.length > 0) {
           this.selectedEnquiryForItems = rawEnquiryFor.map((e: any) => ({
             id: e.id,
@@ -499,7 +511,16 @@ export class AddProcessFlowComponent implements OnInit {
           }));
         } else if (rawEnquiryForId) {
           const ids = Array.isArray(rawEnquiryForId) ? rawEnquiryForId : [rawEnquiryForId];
-          this.selectedEnquiryForItems = ids.map((eid: number) => ({ id: eid, label: '' }));
+          const fallbackLabel =
+            typeof (d as any).enquiryForName === 'string' && (d as any).enquiryForName
+              ? (d as any).enquiryForName
+              : typeof rawEnquiryFor === 'string'
+              ? rawEnquiryFor
+              : '';
+          this.selectedEnquiryForItems = ids.map((eid: number) => ({
+            id: Number(eid),
+            label: fallbackLabel,
+          }));
         }
         this.selectedTaskTypeItems = d.taskTypeId
           ? [{ id: d.taskTypeId, label: d.taskTypeName || '' }]
