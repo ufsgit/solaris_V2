@@ -1,0 +1,48 @@
+.ic-page {
+  min-height: 100vh;
+  background: var(--color-bg, #f4f6fb);
+  color: var(--color-text, #0f172a);
+}
+
+.ic-shell {
+  width: 100%;
+  padding: 16px 16px 32px;
+}
+
+.ic-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+}
+
+.ic-alert {
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-error-soft, #fee2e2);
+  color: var(--color-error-text, #991b1b);
+  font-size: 0.9rem;
+}
+
+.ic-card {
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.ic-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}

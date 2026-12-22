@@ -102,6 +102,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'item-categories',
+    loadComponent: () =>
+      import('./modules/item-categories/item-categories.component').then(
+        (m) => m.ItemCategoriesComponent
+      ),
+  },
+  {
     path: 'campaign',
     loadComponent: () =>
       import('./modules/campaign/campaign.component').then(

@@ -1,0 +1,83 @@
+<div class="ic-page">
+  <app-navbar activeId="item-categories" />
+
+  <main class="ic-shell">
+    <header class="ic-header">
+      <h1>Item Categories</h1>
+      <app-action-button
+        label="+ Add Category"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="ic-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="ic-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No item categories found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="ic-form">
+          <app-debounced-search
+            placeholder="Search category ID or name..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="deleteItemCategory(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-item-category-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [category]="editingCategory()"
+    (close)="closeModal()"
+    (save)="saveItemCategory($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingCategory()"
+    [loading]="saving()"
+    title="Delete Item Category"
+    [message]="'Are you sure you want to delete ' + (deletingCategory()?.name || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="confirmDelete()"
+  />
+</div>

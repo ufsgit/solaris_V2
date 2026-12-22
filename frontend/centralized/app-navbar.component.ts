@@ -425,6 +425,13 @@ export class AppNavbarComponent {
         { id: 'reports-status', label: 'Status Report', route: '/reports/status' },
       ],
     },
+    {
+      id: 'crm-setting',
+      label: 'CRM Setting',
+      children: [
+        { id: 'item-categories', label: 'Item Categories', route: '/item-categories' },
+      ],
+    },
   ];
   @Input() activeId = '';
   @Output() readonly navSelect = new EventEmitter<AppNavItem>();
