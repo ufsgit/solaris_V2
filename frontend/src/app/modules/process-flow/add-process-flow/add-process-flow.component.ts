@@ -12,7 +12,6 @@ import {
   DropdownComponent,
   SingleDropdownOption,
 } from '../../../shared/components/dropdown/dropdown.component';
-import { DropdownSelectComponent } from '../../../shared/components/dropdown-select/dropdown-select.component';
 
 export interface AddedProcessFlowTask {
   companyId: number | null;
@@ -55,7 +54,7 @@ export interface SelectableCustomField {
 @Component({
   selector: 'app-add-process-flow',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent, DropdownSelectComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent],
   templateUrl: './add-process-flow.component.html',
   styleUrl: './add-process-flow.component.scss',
 })
@@ -187,7 +186,14 @@ export class AddProcessFlowComponent implements OnInit {
                   (f as any).has_multioption
               ),
               options: opts,
-              dropdownOptions: opts.map((opt, idx) => ({ id: idx + 1, label: opt })),
+              dropdownOptions: Array.isArray(f.options)
+                ? f.options
+                    .filter((opt: any) => opt && typeof opt === 'object' && (opt.optionId ?? opt.option_id ?? opt.id) != null)
+                    .map((opt: any) => ({
+                      id: Number(opt.optionId ?? opt.option_id ?? opt.id),
+                      label: String(opt.optionLabel ?? opt.option_label ?? opt.label ?? ''),
+                    }))
+                : [],
               selectedValueItems: [],
               selected: false,
               value: '',

@@ -35,26 +35,30 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
               />
             </div>
 
-            <div class="tf-field">
-              <label for="tf_next_date">Next Follow-up Date</label>
-              <input
-                id="tf_next_date"
-                name="nextFollowupDate"
-                type="date"
-                [(ngModel)]="nextFollowupDate"
-              />
-            </div>
+            @if (showFollowupDate()) {
+              <div class="tf-field">
+                <label for="tf_next_date">Next Follow-up Date</label>
+                <input
+                  id="tf_next_date"
+                  name="nextFollowupDate"
+                  type="date"
+                  [(ngModel)]="nextFollowupDate"
+                />
+              </div>
+            }
 
-            <div class="tf-field">
-              <label for="tf_remark">Remark</label>
-              <textarea
-                id="tf_remark"
-                name="remark"
-                rows="3"
-                placeholder="Enter remark..."
-                [(ngModel)]="remark"
-              ></textarea>
-            </div>
+            @if (showRemark()) {
+              <div class="tf-field">
+                <label for="tf_remark">Remark</label>
+                <textarea
+                  id="tf_remark"
+                  name="remark"
+                  rows="3"
+                  placeholder="Enter remark..."
+                  [(ngModel)]="remark"
+                ></textarea>
+              </div>
+            }
 
             @if (processFlowData(); as pf) {
               @if (pf.nextTasks?.length > 0) {
@@ -308,6 +312,8 @@ export class TaskFollowupComponent implements OnChanges {
 
   readonly saving = signal(false);
   readonly processFlowData = signal<any>(null);
+  readonly showFollowupDate = signal(false);
+  readonly showRemark = signal(false);
   selectedStatus: SingleDropdownOption[] = [];
   nextFollowupDate = '';
   remark = '';
@@ -322,11 +328,11 @@ export class TaskFollowupComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if ((changes['open'] || changes['task']) && this.open && this.task) {
       this.selectedStatus = [];
-      this.nextFollowupDate = this.task.nextFollowupDate
-        ? String(this.task.nextFollowupDate).slice(0, 10)
-        : '';
+      this.nextFollowupDate = '';
       this.remark = '';
       this.customFieldValues = {};
+      this.showFollowupDate.set(false);
+      this.showRemark.set(false);
       this.processFlowData.set(null);
     }
   }
@@ -334,9 +340,38 @@ export class TaskFollowupComponent implements OnChanges {
   onStatusSelect(items: SingleDropdownOption[]): void {
     this.selectedStatus = items;
     const statusId = items[0]?.id;
-    if (statusId) {
-      this.loadProcessFlow(statusId);
+    if (!statusId) {
+      this.showFollowupDate.set(false);
+      this.showRemark.set(false);
+      this.nextFollowupDate = '';
+      this.remark = '';
+      this.processFlowData.set(null);
+      return;
     }
+
+    this.api.get<{ success: boolean; data: any }>(`/web/status/${statusId}`).subscribe({
+      next: (res) => {
+        const s = res?.data;
+        const canFollow = Boolean(Number(s?.isFollow ?? s?.is_follow ?? 0));
+        const canRemark = Boolean(Number(s?.isRemark ?? s?.is_remark ?? 0));
+        this.showFollowupDate.set(canFollow);
+        this.showRemark.set(canRemark);
+        if (!canFollow) {
+          this.nextFollowupDate = '';
+        } else if (!this.nextFollowupDate && this.task?.nextFollowupDate) {
+          this.nextFollowupDate = String(this.task.nextFollowupDate).slice(0, 10);
+        }
+        if (!canRemark) {
+          this.remark = '';
+        }
+      },
+      error: () => {
+        this.showFollowupDate.set(false);
+        this.showRemark.set(false);
+      },
+    });
+
+    this.loadProcessFlow(statusId);
   }
 
   onCustomFieldChange(cf: any, value: any): void {
@@ -381,25 +416,16 @@ export class TaskFollowupComponent implements OnChanges {
     if (!taskTypeId || !statusId) return;
 
     const query = new URLSearchParams();
-    const pfString = String(
-      this.task?.processFlowString ?? this.task?.process_flow_string ?? ''
-    ).trim();
-    if (pfString) {
-      query.set('processFlowString', pfString);
-    }
-    query.set('taskTypeId', String(taskTypeId));
-    query.set('statusId', String(statusId));
     const leadId = Number(this.task?.leadId ?? this.task?.lead_id);
     if (leadId) query.set('leadId', String(leadId));
 
-    const efIds: number[] = Array.isArray(this.task?.enquiryForId)
-      ? this.task.enquiryForId.map((id: any) => Number(id)).filter((id: number) => id > 0)
-      : Array.isArray(this.task?.enquiryFor)
-        ? this.task.enquiryFor.map((item: any) => Number(item?.id ?? item)).filter((id: number) => id > 0)
-        : [];
-    if (efIds.length > 0) {
-      query.set('enquiryForIds', efIds.join(','));
-    }
+    const pfString = String(
+      this.task?.processFlowString ?? this.task?.process_flow_string ?? ''
+    ).trim();
+    const rawEfId = this.task?.enquiryForId ?? this.task?.enquiry_for_id;
+    const efId = Array.isArray(rawEfId)
+      ? Number(rawEfId[0])
+      : Number(rawEfId);
 
     const eventEntries = Object.entries(this.customFieldValues)
       .filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== '')
@@ -408,12 +434,12 @@ export class TaskFollowupComponent implements OnChanges {
         optionId: String(optionId).trim(),
       }))
       .sort((a, b) => a.customFieldId - b.customFieldId);
-    if (eventEntries.length > 0) {
-      query.set('eventFields', JSON.stringify(eventEntries));
-    }
-    if (!pfString && efIds.length > 0) {
-      const base = `${efIds[0]}-${taskTypeId}-${statusId}`;
-      const cfPart = eventEntries.map((e) => `${e.customFieldId}-${e.optionId}`).join('-');
+
+    if (pfString) {
+      query.set('processFlowString', pfString);
+    } else if (efId > 0) {
+      const base = `${efId}-${taskTypeId}-${statusId}`;
+      const cfPart = eventEntries.map((e) => `${e.customFieldId}[${e.optionId}]`).join('-');
       query.set('processFlowString', cfPart ? `${base}-${cfPart}` : base);
     }
 

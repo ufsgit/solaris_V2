@@ -28,11 +28,10 @@
           <div class="apf-grid-3">
             <div class="apf-field">
               <label>Enquiry For <span class="req">*</span></label>
-              <app-dropdown-select
+              <app-dropdown
                 type="enquiry_for"
                 placeholder="Enquiry For *"
-                [multiSelect]="true"
-                [selectedItems]="selectedEnquiryForItems"
+                  [selectedItems]="selectedEnquiryForItems"
                 (selectionChange)="onEnquiryForSelect($event)"
               />
             </div>

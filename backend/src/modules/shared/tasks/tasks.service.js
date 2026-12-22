@@ -34,14 +34,8 @@ function mapTaskRow(row) {
     taskId: row.task_id,
     leadId: row.lead_id ?? null,
     leadName: row.lead_name || '',
-    enquiryForId:
-      typeof row.enquiry_for_id === 'string'
-        ? JSON.parse(row.enquiry_for_id)
-        : row.enquiry_for_id ?? null,
-    enquiryFor:
-      typeof row.enquiry_for === 'string'
-        ? JSON.parse(row.enquiry_for)
-        : row.enquiry_for ?? null,
+    enquiryForId: row.enquiry_for_id ?? null,
+    enquiryForName: row.enquiry_for_name || '',
     taskName,
     taskTypeId: row.task_type_id ?? null,
     taskTypeName: row.task_type_name || '',
@@ -114,7 +108,7 @@ async function listTasks({ search = '' } = {}) {
       lead_id,
       lead_name,
       enquiry_for_id,
-      enquiry_for,
+      enquiry_for_name,
       task_type_id,
       task_type_name,
       task_status_id,
@@ -149,6 +143,8 @@ async function listTasksByLeadId(leadId, { search = '' } = {}) {
       task_id,
       lead_id,
       lead_name,
+      enquiry_for_id,
+      enquiry_for_name,
       task_type_id,
       task_type_name,
       task_status_id,
@@ -174,6 +170,8 @@ async function listTasksByLeadId(leadId, { search = '' } = {}) {
       taskId: row.task_id,
       leadId: row.lead_id ?? null,
       leadName: row.lead_name || '',
+      enquiryForId: row.enquiry_for_id ?? null,
+      enquiryForName: row.enquiry_for_name || '',
       taskName: row.task_type_name || row.description || `Task #${row.task_id}`,
       taskTypeId: row.task_type_id ?? null,
       taskTypeName: row.task_type_name || '',
@@ -203,7 +201,7 @@ async function getTaskById(taskId) {
       t.lead_id,
       t.lead_name,
       t.enquiry_for_id,
-      t.enquiry_for,
+      t.enquiry_for_name,
       t.next_followup_date,
       t.remark,
       t.description,
@@ -241,8 +239,12 @@ async function createTask(payload = {}, user = null) {
   const leadId = payload.leadId ? Number(payload.leadId) : null;
   const leadName = payload.leadName ? String(payload.leadName).trim() : null;
   const taskTypeId = payload.taskTypeId ? Number(payload.taskTypeId) : null;
-  let enquiryForId = payload.enquiryForId ? JSON.stringify(payload.enquiryForId) : null;
-  let enquiryFor = payload.enquiryFor ? JSON.stringify(payload.enquiryFor) : null;
+  let enquiryForId = payload.enquiryForId ? Number(payload.enquiryForId) : null;
+  let enquiryFor = payload.enquiryForName
+    ? String(payload.enquiryForName).trim()
+    : payload.enquiryFor
+      ? String(payload.enquiryFor).trim()
+      : null;
   let taskTypeColor = payload.taskTypeColor || '#000000';
   let companyId = payload.companyId ? Number(payload.companyId) : null;
   let companyName = payload.companyName ? String(payload.companyName).trim() : null;
@@ -253,31 +255,25 @@ async function createTask(payload = {}, user = null) {
 
   if (leadId && (!enquiryFor || !enquiryForId)) {
     const [[leadRow]] = await pool.query(
-      'SELECT enquiry_for FROM leads WHERE lead_id = ? AND is_deleted = 0 LIMIT 1',
+      'SELECT enquiry_for_id, enquiry_for_name FROM leads WHERE lead_id = ? AND is_deleted = 0 LIMIT 1',
       [leadId]
     );
-    if (leadRow?.enquiry_for) {
-      const parsedEf =
-        typeof leadRow.enquiry_for === 'string'
-          ? JSON.parse(leadRow.enquiry_for)
-          : leadRow.enquiry_for;
-      if (Array.isArray(parsedEf) && parsedEf.length > 0) {
-        if (!enquiryFor) enquiryFor = JSON.stringify(parsedEf);
-        if (!enquiryForId) {
-          enquiryForId = JSON.stringify(
-            parsedEf.map((e) => Number(e?.id)).filter((id) => Number.isInteger(id) && id > 0)
-          );
-        }
-      }
+    if (leadRow) {
+      if (!enquiryForId && leadRow.enquiry_for_id) enquiryForId = leadRow.enquiry_for_id;
+      if (!enquiryFor && leadRow.enquiry_for_name) enquiryFor = leadRow.enquiry_for_name;
     }
   }
 
   if (taskTypeId) {
     const [[ttRow]] = await pool.query(
-      'SELECT color FROM task_type WHERE task_type_id = ? AND is_deleted = 0 LIMIT 1',
+      'SELECT color, default_status_id, default_status_name FROM task_type WHERE task_type_id = ? AND is_deleted = 0 LIMIT 1',
       [taskTypeId]
     );
     if (ttRow?.color) taskTypeColor = ttRow.color;
+    if (!payload.taskStatusId && ttRow?.default_status_id) {
+      statusRef.taskStatusId = ttRow.default_status_id;
+      statusRef.taskStatusName = ttRow.default_status_name || null;
+    }
   }
 
   if (userRef.toUserId && (!companyId || !branchId || !departmentId)) {
@@ -295,7 +291,7 @@ async function createTask(payload = {}, user = null) {
     }
   }
 
-  const startDate = formatDateIso(payload.taskStartDate) || null;
+  const startDate = formatDateIso(payload.taskStartDate || payload.taskDate) || formatDateIso(new Date());
   const description = payload.description ? String(payload.description).trim() : null;
   const createdById = user?.userId || user?.id || null;
   const createdByName = user?.userName || user?.username || null;
@@ -305,7 +301,7 @@ async function createTask(payload = {}, user = null) {
       lead_id,
       lead_name,
       enquiry_for_id,
-      enquiry_for,
+      enquiry_for_name,
       task_type_id,
       task_type_name,
       task_type_color,
@@ -374,7 +370,7 @@ async function updateTask(taskId, payload = {}) {
     resolveAssignedUser(payload.toUserId, payload.toUserName),
   ]);
 
-  const startDate = formatDateIso(payload.taskStartDate) || null;
+  const startDate = formatDateIso(payload.taskStartDate || payload.taskDate) || formatDateIso(new Date());
   const description = payload.description ? String(payload.description).trim() : null;
 
   await pool.query(
@@ -432,20 +428,20 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
   const description = payload.description ?? existingTask.description ?? null;
   const byUserId = user?.userId ?? user?.user_id ?? payload.byUserId ?? null;
   const byUserName = user?.name ?? user?.userName ?? payload.byUserName ?? '';
-  const enquiryForJson = existingTask.enquiryFor ? JSON.stringify(existingTask.enquiryFor) : null;
 
   const [followupResult] = await pool.query(
     `INSERT INTO task_followup (
-      task_id, lead_id, lead_name, enquiry_for,
+      task_id, lead_id, lead_name, enquiry_for_id, enquiry_for_name,
       task_type_id, task_type_name, task_status_id, task_status_name,
       company_id, company_name, branch_id, branch_name, department_id, department_name,
       by_user_id, by_user_name, date_time, next_followup_date, location, description, remark, is_deleted
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, 0)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, 0)`,
     [
       existingTask.taskId,
       existingTask.leadId ?? null,
       existingTask.leadName ?? '',
-      enquiryForJson,
+      existingTask.enquiryForId ?? null,
+      existingTask.enquiryForName ?? '',
       existingTask.taskTypeId ?? null,
       existingTask.taskTypeName ?? '',
       taskStatusId,
@@ -537,7 +533,8 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
         leadId: existingTask.leadId ?? null,
         leadName: existingTask.leadName ?? '',
         enquiryForId: existingTask.enquiryForId ?? null,
-        enquiryFor: existingTask.enquiryFor ?? null,
+        enquiryFor: existingTask.enquiryForName ?? '',
+        taskName: nt.taskName ?? nt.taskTypeName ?? '',
         taskTypeId: nt.taskTypeId,
         taskTypeName: nt.taskName ?? nt.taskTypeName ?? '',
         companyId: nt.companyId ?? existingTask.companyId ?? null,

@@ -78,14 +78,19 @@ function buildProcessFlowString(payload = {}) {
     : '';
   const taskTypeId = payload.taskTypeId != null ? String(payload.taskTypeId) : '';
   const statusId = payload.statusId != null ? String(payload.statusId) : '';
-  const optionIds = Array.isArray(payload.customFields)
+  const cfParts = Array.isArray(payload.customFields)
     ? payload.customFields
-        .map((cf) => cf?.optionId)
-        .filter((id) => id != null && id !== '')
-        .join(',')
-    : '';
+        .map((cf) => ({
+          cfId: cf?.customFieldId ?? cf?.id,
+          optionId: cf?.optionId,
+          isEvent: cf?.isEvent ?? cf?.is_event ?? 1,
+        }))
+        .filter((cf) => Number(cf.isEvent) === 1 && cf.cfId != null && cf.optionId != null && cf.optionId !== '')
+        .sort((a, b) => Number(a.cfId) - Number(b.cfId))
+        .map((cf) => `${cf.cfId}[${cf.optionId}]`)
+    : [];
 
-  return [enquiryForIds, taskTypeId, statusId, optionIds].filter(Boolean).join('-') || 'Process Flow';
+  return [enquiryForIds, taskTypeId, statusId, ...cfParts].filter(Boolean).join('-') || 'Process Flow';
 }
 
 async function createProcessFlow(payload = {}) {
@@ -571,7 +576,7 @@ async function listProcessFlowCustomFields({ page = 1, limit = 20 } = {}) {
     const fieldIds = rows.map((r) => r.fieldId).filter(Boolean);
     if (fieldIds.length > 0) {
       const [optRows] = await pool.query(
-        `SELECT field_id AS fieldId, option_label AS optionLabel
+        `SELECT field_id AS fieldId, option_id AS optionId, option_label AS optionLabel
          FROM custom_field_options
          WHERE field_id IN (?) AND is_deleted = 0
          ORDER BY sort_order ASC, option_id ASC`,
@@ -580,7 +585,7 @@ async function listProcessFlowCustomFields({ page = 1, limit = 20 } = {}) {
       const optMap = new Map();
       for (const o of optRows || []) {
         if (!optMap.has(o.fieldId)) optMap.set(o.fieldId, []);
-        optMap.get(o.fieldId).push(o.optionLabel);
+        optMap.get(o.fieldId).push({ optionId: o.optionId, optionLabel: o.optionLabel });
       }
       for (const r of rows) {
         r.options = optMap.get(r.fieldId) || [];
