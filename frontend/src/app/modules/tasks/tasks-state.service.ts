@@ -44,6 +44,8 @@ export class TasksStateService {
 
   readonly tasks = signal<TaskRow[]>([]);
   readonly loading = signal(false);
+  readonly leadTasks = signal<TaskRow[]>([]);
+  readonly leadTasksLoading = signal(false);
 
   loadTasks(search = ''): Observable<TaskRow[]> {
     this.loading.set(true);
@@ -56,6 +58,20 @@ export class TasksStateService {
       map((res) => res.data ?? []),
       tap((rows) => this.tasks.set(rows)),
       finalize(() => this.loading.set(false))
+    );
+  }
+
+  loadTasksByLead(leadId: number, search = ''): Observable<TaskRow[]> {
+    this.leadTasksLoading.set(true);
+    const params: Record<string, string> = {};
+    if (search.trim()) {
+      params['search'] = search.trim();
+    }
+
+    return this.api.get<ApiResponse<TaskRow[]>>(`/web/tasks/lead/${leadId}`, params).pipe(
+      map((res) => res.data ?? []),
+      tap((rows) => this.leadTasks.set(rows)),
+      finalize(() => this.leadTasksLoading.set(false))
     );
   }
 
@@ -82,6 +98,9 @@ export class TasksStateService {
           this.tasks.update((list) =>
             list.map((item) => (item.taskId === taskId ? updated : item))
           );
+          this.leadTasks.update((list) =>
+            list.map((item) => (item.taskId === taskId ? updated : item))
+          );
         }
       })
     );
@@ -92,6 +111,7 @@ export class TasksStateService {
       map(() => undefined),
       tap(() => {
         this.tasks.update((list) => list.filter((item) => item.taskId !== taskId));
+        this.leadTasks.update((list) => list.filter((item) => item.taskId !== taskId));
       })
     );
   }

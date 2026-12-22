@@ -30,7 +30,7 @@ export interface Lead {
   departmentId?: number | null;
   departmentName: string;
   enquiryForName: string;
-  enquiryFor: string;
+  enquiryForId?: number | null;
   enquiryForItems?: Array<{ id: number; name: string }>;
   statusId?: number | null;
   statusName: LeadStatus;

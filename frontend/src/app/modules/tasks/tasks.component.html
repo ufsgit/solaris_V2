@@ -35,10 +35,10 @@
               </svg>
               <input
                 type="text"
-                placeholder="Search tasks..."
+                placeholder="Search task type, staff"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="onSearchChange($event)"
-                aria-label="Search tasks"
+                aria-label="Search task type, staff"
               />
               @if (searchQuery()) {
                 <button

@@ -197,11 +197,21 @@ export class EnquiryForComponent implements OnInit {
       .subscribe({
         next: (response) => {
           const savedItem = response.data;
+          const resetOthers = Boolean(savedItem?.isDefault);
           if (editingId === null) {
-            this.enquiryForItems.update((items) => [...items, savedItem]);
+            this.enquiryForItems.update((items) => [
+              ...(resetOthers ? items.map((i) => ({ ...i, isDefault: false })) : items),
+              savedItem,
+            ]);
           } else {
             this.enquiryForItems.update((items) =>
-              items.map((item) => (item.id === editingId ? savedItem : item))
+              items.map((item) =>
+                item.id === editingId
+                  ? savedItem
+                  : resetOthers
+                  ? { ...item, isDefault: false }
+                  : item
+              )
             );
           }
           this.isModalOpen.set(false);

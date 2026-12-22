@@ -228,6 +228,24 @@ export class AddProcessFlowComponent implements OnInit {
   }
 
   closeCustomFieldsModal(): void {
+    const committedById = new Map(this.committedCustomFields().map((f) => [f.id, f]));
+    this.customFields.update((fields) =>
+      fields.map((f) => {
+        const saved = committedById.get(f.id);
+        return saved
+          ? { ...f, ...saved, selectedValueItems: [...(saved.selectedValueItems ?? [])] }
+          : {
+              ...f,
+              selected: false,
+              isViewOnly: false,
+              isEvent: false,
+              isDataEntry: false,
+              isMandatory: false,
+              value: '',
+              selectedValueItems: [],
+            };
+      })
+    );
     this.isCustomFieldsModalOpen.set(false);
   }
 
@@ -275,14 +293,18 @@ export class AddProcessFlowComponent implements OnInit {
 
   onFieldControlChange(
     field: SelectableCustomField,
-    changed?: 'viewOnly' | 'dataEntry'
+    changed?: 'viewOnly' | 'dataEntry' | 'mandatory'
   ): void {
     if (changed === 'viewOnly' && field.isViewOnly) {
       field.isDataEntry = false;
+      field.isMandatory = false;
     } else if (changed === 'dataEntry' && field.isDataEntry) {
       field.isViewOnly = false;
+    } else if (changed === 'mandatory' && field.isMandatory) {
+      field.isDataEntry = true;
+      field.isViewOnly = false;
     }
-    if (!field.isEvent) {
+    if (!field.isEvent || field.isViewOnly || field.isDataEntry) {
       field.value = '';
       field.selectedValueItems = [];
     }
@@ -466,10 +488,22 @@ export class AddProcessFlowComponent implements OnInit {
       next: (res) => {
         const d = res?.data;
         if (!d) return;
-        const rawEnquiryFor =
-          typeof d.enquiryFor === 'string' ? JSON.parse(d.enquiryFor) : d.enquiryFor;
-        const rawEnquiryForId =
-          typeof d.enquiryForId === 'string' ? JSON.parse(d.enquiryForId) : d.enquiryForId;
+        let rawEnquiryFor: unknown = d.enquiryFor;
+        if (typeof rawEnquiryFor === 'string') {
+          try {
+            rawEnquiryFor = JSON.parse(rawEnquiryFor);
+          } catch {
+            // plain string (enquiry_for_name)
+          }
+        }
+        let rawEnquiryForId: unknown = d.enquiryForId;
+        if (typeof rawEnquiryForId === 'string') {
+          try {
+            rawEnquiryForId = JSON.parse(rawEnquiryForId);
+          } catch {
+            rawEnquiryForId = Number(rawEnquiryForId) || null;
+          }
+        }
         if (Array.isArray(rawEnquiryFor) && rawEnquiryFor.length > 0) {
           this.selectedEnquiryForItems = rawEnquiryFor.map((e: any) => ({
             id: e.id,
@@ -477,7 +511,16 @@ export class AddProcessFlowComponent implements OnInit {
           }));
         } else if (rawEnquiryForId) {
           const ids = Array.isArray(rawEnquiryForId) ? rawEnquiryForId : [rawEnquiryForId];
-          this.selectedEnquiryForItems = ids.map((eid: number) => ({ id: eid, label: '' }));
+          const fallbackLabel =
+            typeof (d as any).enquiryForName === 'string' && (d as any).enquiryForName
+              ? (d as any).enquiryForName
+              : typeof rawEnquiryFor === 'string'
+              ? rawEnquiryFor
+              : '';
+          this.selectedEnquiryForItems = ids.map((eid: number) => ({
+            id: Number(eid),
+            label: fallbackLabel,
+          }));
         }
         this.selectedTaskTypeItems = d.taskTypeId
           ? [{ id: d.taskTypeId, label: d.taskTypeName || '' }]

@@ -4,6 +4,7 @@ const tasksController = require('./tasks.controller');
 const router = express.Router();
 
 router.get('/', tasksController.getTasks);
+router.get('/lead/:leadId', tasksController.getTasksByLeadId);
 router.get('/:id', tasksController.getTaskById);
 router.post('/', tasksController.createTask);
 router.post('/:id/followup', tasksController.saveTaskFollowup);

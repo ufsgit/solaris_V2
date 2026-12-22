@@ -55,7 +55,7 @@ import { Lead } from '../../../lead.model';
         </div>
         <div class="kv-item">
           <span class="kv-label">ENQUIRY FOR :</span>
-          <span class="kv-value">{{ lead.enquiryFor || '-' }}</span>
+          <span class="kv-value">{{ lead.enquiryForName || '-' }}</span>
         </div>
         <div class="kv-item">
           <span class="kv-label">BRANCH / DEPT :</span>

@@ -56,7 +56,6 @@ export class TasksComponent implements OnInit {
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: 'No.' },
     { key: 'leadName', label: 'Lead Name' },
-    { key: 'taskName', label: 'Task' },
     { key: 'taskTypeName', label: 'Task Type' },
     { key: 'taskStatusDisplay', label: 'Status', type: 'badge' },
     { key: 'toUserName', label: 'Staff' },
@@ -78,10 +77,8 @@ export class TasksComponent implements OnInit {
     if (!q) return this.tasks();
     return this.tasks().filter(
       (t) =>
-        t.taskName.toLowerCase().includes(q) ||
-        t.actionRequired.toLowerCase().includes(q) ||
-        t.toUserName.toLowerCase().includes(q) ||
-        t.taskStatusName.toLowerCase().includes(q)
+        (t.taskTypeName || '').toLowerCase().includes(q) ||
+        (t.toUserName || '').toLowerCase().includes(q)
     );
   });
 
