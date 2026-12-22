@@ -393,14 +393,14 @@
                   <app-dropdown
                     [staticOptions]="field.dropdownOptions"
                     placeholder="-- Select --"
-                    [disabled]="!field.isEvent"
+                    [disabled]="!field.isEvent || field.isViewOnly || field.isDataEntry"
                     [selectedItems]="field.selectedValueItems"
                     (selectionChange)="onFieldDropdownSelect(field, $event)"
                   />
                 } @else if (field.fieldType === 'checkbox') {
                   <input
                     type="checkbox"
-                    [disabled]="!field.isEvent"
+                    [disabled]="!field.isEvent || field.isViewOnly || field.isDataEntry"
                     [ngModel]="field.value === 'true'"
                     (ngModelChange)="field.value = $event ? 'true' : 'false'; onFieldControlChange(field)"
                     [name]="'value_' + field.id"
@@ -410,7 +410,7 @@
                   <input
                     [type]="field.fieldType === 'number' ? 'number' : field.fieldType === 'date' ? 'date' : 'text'"
                     class="apf-cf-val-input"
-                    [disabled]="!field.isEvent"
+                    [disabled]="!field.isEvent || field.isViewOnly || field.isDataEntry"
                     [(ngModel)]="field.value"
                     (ngModelChange)="onFieldControlChange(field)"
                     [name]="'value_' + field.id"
@@ -447,13 +447,17 @@
                 } @else {
                   <span></span>
                 }
-                <input
-                  type="checkbox"
-                  [(ngModel)]="field.isMandatory"
-                  (ngModelChange)="onFieldControlChange(field)"
-                  [name]="'mandatory_' + field.id"
-                  aria-label="Mandatory"
-                />
+                @if (!field.isViewOnly) {
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="field.isMandatory"
+                    (ngModelChange)="onFieldControlChange(field, 'mandatory')"
+                    [name]="'mandatory_' + field.id"
+                    aria-label="Mandatory"
+                  />
+                } @else {
+                  <span></span>
+                }
               </div>
             </div>
           }

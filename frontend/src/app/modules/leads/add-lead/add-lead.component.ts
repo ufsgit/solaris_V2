@@ -9,7 +9,7 @@ import {
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { Subject, finalize, switchMap } from 'rxjs';
 import { AppNavbarComponent } from '../../../../../centralized/app-navbar.component';
 import { AlertService } from '../../../services/alert.service';
 import { LeadPriority, LeadStatus } from '../lead.model';
@@ -18,7 +18,7 @@ import { LeadService } from '../lead.service';
 @Component({
   selector: 'app-add-lead',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownSelectComponent, DropdownComponent, ActionButtonComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, DropdownComponent, ActionButtonComponent],
   template: `
     <app-navbar activeId="leads" />
     <div class="lead-editor-page">
@@ -70,13 +70,11 @@ import { LeadService } from '../lead.service';
               <div class="fields-grid">
                 <div class="field-item" style="grid-column: 1 / -1;">
                   <label>ENQUIRY FOR <span class="req">*</span></label>
-                  <app-dropdown-select
+                  <app-dropdown
                     type="enquiry_for"
-                    [multiSelect]="true"
                     placeholder="-- Select Enquiry For --"
                     [selectedItems]="selectedEnquiryItems"
                     (selectionChange)="onEnquirySelectionChange($event)"
-                    (dropdownClose)="loadCustomFieldsForEnquiries($event)"
                   />
                 </div>
               </div>
@@ -889,20 +887,34 @@ export class AddLeadComponent implements OnInit {
     this.loadCustomFieldsForEnquiries(items);
   }
 
+  private readonly customFieldsRequest$ = new Subject<{
+    ids: (string | number)[];
+    isCreate: boolean;
+  }>();
+
+  constructor() {
+    this.customFieldsRequest$
+      .pipe(
+        switchMap(({ ids, isCreate }) =>
+          this.api.get<{ success: boolean; data: any[] }>(
+            `/shared/leads/custom-fields?efIds=${ids.join(',')}&isCreate=${isCreate ? 1 : 0}`
+          )
+        )
+      )
+      .subscribe({
+        next: (res) => this.customFieldSections.set(res?.data ?? []),
+      });
+  }
+
   loadCustomFieldsForEnquiries(items: DropdownOption[]): void {
     const ids = items.map((i) => i.id).filter(Boolean);
     if (ids.length === 0) {
       this.customFieldSections.set([]);
       return;
     }
+    this.customFieldSections.set([]);
     const isCreate = !this.isEditMode();
-    this.api
-      .get<{ success: boolean; data: any[] }>(
-        `/shared/leads/custom-fields?efIds=${ids.join(',')}&isCreate=${isCreate ? 1 : 0}`
-      )
-      .subscribe({
-        next: (res) => this.customFieldSections.set(res?.data ?? []),
-      });
+    this.customFieldsRequest$.next({ ids, isCreate });
   }
   statusName: LeadStatus = '';
   followUpDate = '';
@@ -916,7 +928,9 @@ export class AddLeadComponent implements OnInit {
         .get<{ success: boolean; data: { id: number; name: string }[] }>('/web/enquiry-for?isDefault=1')
         .subscribe({
           next: (res) => {
-            const defaults = (res?.data ?? []).map((d) => ({ id: d.id, label: d.name }));
+            const defaults = (res?.data ?? [])
+              .slice(0, 1)
+              .map((d) => ({ id: d.id, label: d.name }));
             if (defaults.length > 0) {
               this.selectedEnquiryItems = defaults;
               this.enquiryForName = defaults.map((d) => d.label).join(', ');
@@ -952,7 +966,7 @@ export class AddLeadComponent implements OnInit {
           this.companyName = existing.companyName || '';
           this.branchName = existing.branchName || '';
           this.departmentName = existing.departmentName || '';
-          this.enquiryForName = existing.enquiryForName || existing.enquiryFor || '';
+          this.enquiryForName = existing.enquiryForName || '';
           this.statusName = existing.statusName || '';
           this.followUpDate = existing.followUpDate ? existing.followUpDate.slice(0, 10) : '';
           this.lossReason = existing.lossReason || existing.remarks || '';
@@ -988,9 +1002,15 @@ export class AddLeadComponent implements OnInit {
             ? [{ id: Number(existing.assignedToId) || 0, label: this.assignedToName }]
             : [];
 
-          const enquiryItems = (existing.enquiryForItems ?? [])
+          const rawItems = (existing.enquiryForItems ?? [])
             .filter((item) => item && (item.id || item.name))
             .map((item) => ({ id: Number(item.id) || 0, label: item.name }));
+          const enquiryItems =
+            rawItems.length > 0
+              ? rawItems
+              : existing.enquiryForId
+              ? [{ id: Number(existing.enquiryForId), label: existing.enquiryForName || '' }]
+              : [];
           if (enquiryItems.length > 0) {
             this.selectedEnquiryItems = enquiryItems;
             this.enquiryForName = enquiryItems.map((i) => i.label).join(', ');
@@ -1061,6 +1081,7 @@ export class AddLeadComponent implements OnInit {
       companyName: this.companyName,
       branchName: this.branchName,
       departmentName: this.departmentName,
+      enquiryForId: this.selectedEnquiryItems[0]?.id ?? null,
       enquiryForName: this.enquiryForName,
       enquiryForItems: this.selectedEnquiryItems.map((i) => ({ id: i.id, name: i.label })),
       statusName: this.statusName,

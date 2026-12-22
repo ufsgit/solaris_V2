@@ -228,6 +228,24 @@ export class AddProcessFlowComponent implements OnInit {
   }
 
   closeCustomFieldsModal(): void {
+    const committedById = new Map(this.committedCustomFields().map((f) => [f.id, f]));
+    this.customFields.update((fields) =>
+      fields.map((f) => {
+        const saved = committedById.get(f.id);
+        return saved
+          ? { ...f, ...saved, selectedValueItems: [...(saved.selectedValueItems ?? [])] }
+          : {
+              ...f,
+              selected: false,
+              isViewOnly: false,
+              isEvent: false,
+              isDataEntry: false,
+              isMandatory: false,
+              value: '',
+              selectedValueItems: [],
+            };
+      })
+    );
     this.isCustomFieldsModalOpen.set(false);
   }
 
@@ -275,14 +293,18 @@ export class AddProcessFlowComponent implements OnInit {
 
   onFieldControlChange(
     field: SelectableCustomField,
-    changed?: 'viewOnly' | 'dataEntry'
+    changed?: 'viewOnly' | 'dataEntry' | 'mandatory'
   ): void {
     if (changed === 'viewOnly' && field.isViewOnly) {
       field.isDataEntry = false;
+      field.isMandatory = false;
     } else if (changed === 'dataEntry' && field.isDataEntry) {
       field.isViewOnly = false;
+    } else if (changed === 'mandatory' && field.isMandatory) {
+      field.isDataEntry = true;
+      field.isViewOnly = false;
     }
-    if (!field.isEvent) {
+    if (!field.isEvent || field.isViewOnly || field.isDataEntry) {
       field.value = '';
       field.selectedValueItems = [];
     }

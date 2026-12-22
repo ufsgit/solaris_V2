@@ -8,12 +8,12 @@ async function listProcessFlows({ search = '', enquiryForId = null, page = 1, li
   const params = [];
 
   if (enquiryForId) {
-    whereClauses.push('JSON_CONTAINS(pf.enquiry_for_id, CAST(? AS JSON))');
-    params.push(JSON.stringify(Number(enquiryForId)));
+    whereClauses.push('pf.enquiry_for_id = ?');
+    params.push(Number(enquiryForId));
   }
   if (searchTerm) {
     whereClauses.push(
-      '(pf.task_type_name LIKE ? OR CAST(pf.enquiry_for AS CHAR) LIKE ? OR pf.status_name LIKE ? OR pf.process_flow_string LIKE ?)'
+      '(pf.task_type_name LIKE ? OR pf.enquiry_for_name LIKE ? OR pf.status_name LIKE ? OR pf.process_flow_string LIKE ?)'
     );
     params.push(searchTerm, searchTerm, searchTerm, searchTerm);
   }
@@ -25,7 +25,8 @@ async function listProcessFlows({ search = '', enquiryForId = null, page = 1, li
             pf.flow_id AS \`order\`,
             COALESCE(NULLIF(pf.task_type_name, ''), pf.process_flow_string, CONCAT('Flow #', pf.flow_id)) AS name,
             pf.enquiry_for_id AS enquiryForId,
-            pf.enquiry_for AS enquiryFor,
+            pf.enquiry_for_name AS enquiryForName,
+            pf.enquiry_for_name AS enquiryFor,
             pf.status_name AS status
      FROM process_flow pf
      WHERE ${whereSql}
@@ -98,7 +99,7 @@ async function createProcessFlow(payload = {}) {
       `INSERT INTO process_flow (
         process_flow_string,
         enquiry_for_id,
-        enquiry_for,
+        enquiry_for_name,
         task_type_id,
         task_type_name,
         status_id,
@@ -112,8 +113,8 @@ async function createProcessFlow(payload = {}) {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         processFlowString,
-        payload.enquiryForId ? JSON.stringify(Array.isArray(payload.enquiryForId) ? payload.enquiryForId : [payload.enquiryForId]) : null,
-        payload.enquiryFor ? JSON.stringify(payload.enquiryFor) : null,
+        Array.isArray(payload.enquiryForId) ? (payload.enquiryForId[0] ?? null) : (payload.enquiryForId ?? null),
+        payload.enquiryForName || (Array.isArray(payload.enquiryFor) ? payload.enquiryFor.map((e) => e.name || e.label || '').filter(Boolean).join(', ') : '') || null,
         payload.taskTypeId || null,
         payload.taskTypeName || '',
         payload.statusId || null,
@@ -289,7 +290,8 @@ async function getProcessFlowById(id) {
   return {
     flowId: flow.flow_id,
     enquiryForId: flow.enquiry_for_id,
-    enquiryFor: flow.enquiry_for,
+    enquiryForName: flow.enquiry_for_name || '',
+    enquiryFor: flow.enquiry_for_name || '',
     taskTypeId: flow.task_type_id,
     taskTypeName: flow.task_type_name,
     statusId: flow.status_id,
@@ -330,7 +332,7 @@ async function updateProcessFlow(id, payload = {}) {
       `UPDATE process_flow SET
         process_flow_string = ?,
         enquiry_for_id = ?,
-        enquiry_for = ?,
+        enquiry_for_name = ?,
         task_type_id = ?,
         task_type_name = ?,
         status_id = ?,
@@ -343,8 +345,8 @@ async function updateProcessFlow(id, payload = {}) {
        WHERE flow_id = ? AND is_deleted = 0`,
       [
         processFlowString,
-        payload.enquiryForId ? JSON.stringify(Array.isArray(payload.enquiryForId) ? payload.enquiryForId : [payload.enquiryForId]) : null,
-        payload.enquiryFor ? JSON.stringify(payload.enquiryFor) : null,
+        Array.isArray(payload.enquiryForId) ? (payload.enquiryForId[0] ?? null) : (payload.enquiryForId ?? null),
+        payload.enquiryForName || (Array.isArray(payload.enquiryFor) ? payload.enquiryFor.map((e) => e.name || e.label || '').filter(Boolean).join(', ') : '') || null,
         payload.taskTypeId || null,
         payload.taskTypeName || '',
         payload.statusId || null,

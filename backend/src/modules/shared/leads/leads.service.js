@@ -873,8 +873,24 @@ async function validateDynamicLeadFields(payload, excludeLeadId = null) {
   }
 
   const [cfRows] = await pool.query(
-    'SELECT field_name, field_label, is_required, is_duplicate_check FROM custom_fields WHERE is_deleted = 0 AND is_active = 1'
+    'SELECT field_name, field_label, is_required, is_duplicate_check, show_in_lead FROM custom_fields WHERE is_deleted = 0 AND is_active = 1'
   );
+  const efIds = [];
+  if (payload.enquiryForId) {
+    efIds.push(Number(payload.enquiryForId));
+  } else if (Array.isArray(payload.enquiryForItems)) {
+    for (const item of payload.enquiryForItems) {
+      const id = Number(item?.id);
+      if (Number.isInteger(id) && id > 0) efIds.push(id);
+    }
+  }
+  let scopedRequiredNames = null;
+  if (efIds.length > 0) {
+    const sections = await getCustomFieldsByEnquiries(efIds, !excludeLeadId);
+    scopedRequiredNames = new Set(
+      sections.flatMap((s) => (s.fields || []).filter((f) => f.isRequired).map((f) => f.fieldName))
+    );
+  }
   const customMap = payload.customFields && typeof payload.customFields === 'object' ? payload.customFields : {};
   const systemValues = {
     lead_name: cleanStr(payload.leadName),
@@ -896,7 +912,11 @@ async function validateDynamicLeadFields(payload, excludeLeadId = null) {
       ? ''
       : String(rawVal).trim();
 
-    if (Number(cf.is_required) === 1 && !strVal) {
+    const isRequiredForLead = scopedRequiredNames
+      ? scopedRequiredNames.has(cf.field_name)
+      : Number(cf.show_in_lead ?? 1) === 1 && Number(cf.is_required) === 1;
+
+    if (isRequiredForLead && !strVal) {
       const err = new Error(`${cf.field_label} is required.`);
       err.statusCode = 400;
       throw err;
