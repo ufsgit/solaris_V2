@@ -38,6 +38,7 @@ export class IntegrationComponent implements OnInit {
   readonly activeModal = signal<IntegrationChannel | null>(null);
   readonly pendingDisconnect = signal<IntegrationChannel | null>(null);
   readonly lookups = signal<IntegrationRoutingLookups>({
+    campaigns: [],
     departments: [],
     enquiryFors: [],
     statuses: [],
@@ -60,6 +61,7 @@ export class IntegrationComponent implements OnInit {
     const enabledForms = fb.config.leadForms.filter((f) => f.enabled).length;
     return [
       { label: 'Connected Page', value: fb.config.pageName || 'Not linked' },
+      { label: 'Campaign', value: fb.config.campaignName || 'Not linked' },
       { label: 'Active Forms', value: `${enabledForms} form(s)` },
       { label: 'Last Synced', value: fb.summary.lastSyncedAt || 'Never' },
       {
@@ -85,26 +87,38 @@ export class IntegrationComponent implements OnInit {
   }
 
   saveFacebook(config: FacebookIntegrationConfig): void {
-    this.integrationService.saveFacebookConfig(config);
-    this.activeModal.set(null);
-    void this.alertService.success('Facebook Lead Ads configuration saved.');
+    this.integrationService.saveFacebookConfig(config).subscribe({
+      next: () => {
+        this.activeModal.set(null);
+        void this.alertService.success('Facebook Lead Ads configuration saved.');
+      },
+    });
   }
 
   toggleChannel(channel: IntegrationChannel): void {
-    this.integrationService.toggleChannelActive(channel);
-    const entry = this.state()[channel].summary;
-    void this.alertService.success(
-      `${entry.name} is now ${entry.isActive ? 'Active' : 'Paused'}.`
-    );
+    if (this.state()[channel].summary.status !== 'connected') {
+      return;
+    }
+    this.integrationService.toggleChannelActive(channel).subscribe({
+      next: (nextState) => {
+        const entry = nextState[channel].summary;
+        void this.alertService.success(
+          `${entry.name} is now ${entry.isActive ? 'Active' : 'Paused'}.`
+        );
+      },
+    });
   }
 
   testChannel(channel: IntegrationChannel): void {
-    const result = this.integrationService.testConnection(channel);
-    if (result.ok) {
-      void this.alertService.success(result.message);
-    } else {
-      void this.alertService.warning(result.message);
-    }
+    this.integrationService.testConnection(channel).subscribe({
+      next: (result) => {
+        if (result.ok) {
+          void this.alertService.success(result.message);
+        } else {
+          void this.alertService.warning(result.message);
+        }
+      },
+    });
   }
 
   requestDisconnect(channel: IntegrationChannel): void {
@@ -119,8 +133,11 @@ export class IntegrationComponent implements OnInit {
     const channel = this.pendingDisconnect();
     if (!channel) return;
     const name = this.state()[channel].summary.name;
-    this.integrationService.disconnectChannel(channel);
-    this.pendingDisconnect.set(null);
-    void this.alertService.success(`${name} disconnected.`);
+    this.integrationService.disconnectChannel(channel).subscribe({
+      next: () => {
+        this.pendingDisconnect.set(null);
+        void this.alertService.success(`${name} disconnected.`);
+      },
+    });
   }
 }

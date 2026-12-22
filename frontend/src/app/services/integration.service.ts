@@ -1,13 +1,14 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { catchError, forkJoin, map, Observable, of } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, tap } from 'rxjs';
 import {
   FacebookIntegrationConfig,
-  IntegrationActivityLog,
   IntegrationChannel,
   IntegrationRoutingLookups,
   IntegrationState,
 } from '../models/integration.model';
+import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
+import { CampaignService } from './campaign.service';
 import { DepartmentService } from './department.service';
 import { EnquiryForService } from './enquiry-for.service';
 import { StatusService } from './status.service';
@@ -15,6 +16,7 @@ import { StatusService } from './status.service';
 const STORAGE_KEY_PREFIX = 'solaris_integrations_v1';
 
 const FALLBACK_LOOKUPS: IntegrationRoutingLookups = {
+  campaigns: [],
   departments: [
     { id: 1, name: 'Sales' },
     { id: 2, name: 'Solar Commercial' },
@@ -48,6 +50,8 @@ function createDefaultState(): IntegrationState {
         errorMessage: null,
       },
       config: {
+        campaignId: null,
+        campaignName: '',
         appId: '',
         appSecretMasked: '',
         pageId: '',
@@ -96,7 +100,9 @@ function createDefaultState(): IntegrationState {
 
 @Injectable({ providedIn: 'root' })
 export class IntegrationService {
+  private readonly api = inject(ApiService);
   private readonly authService = inject(AuthService);
+  private readonly campaignService = inject(CampaignService);
   private readonly departmentService = inject(DepartmentService);
   private readonly enquiryForService = inject(EnquiryForService);
   private readonly statusService = inject(StatusService);
@@ -141,11 +147,28 @@ export class IntegrationService {
   }
 
   reloadFromStorage(): void {
-    this.state.set(this.loadState());
+    this.api
+      .get<{ success: boolean; data: IntegrationState }>('/web/integrations')
+      .subscribe({
+        next: (res) => {
+          if (res?.data) {
+            this.persist(res.data);
+          }
+        },
+        error: () => {
+          this.state.set(this.loadState());
+        },
+      });
   }
 
   loadRoutingLookups(): Observable<IntegrationRoutingLookups> {
     return forkJoin({
+      campaigns: this.campaignService.getCampaigns({ status: 'active', limit: 200 }).pipe(
+        map((res) =>
+          (res.data || []).map((c) => ({ id: c.campaignId, name: c.campaignName }))
+        ),
+        catchError(() => of(FALLBACK_LOOKUPS.campaigns))
+      ),
       departments: this.departmentService.getDepartments().pipe(
         map((res) =>
           (res.data || []).map((d) => ({ id: d.departmentId, name: d.departmentName }))
@@ -164,6 +187,7 @@ export class IntegrationService {
       ),
     }).pipe(
       map((result) => ({
+        campaigns: result.campaigns,
         departments: result.departments.length
           ? result.departments
           : FALLBACK_LOOKUPS.departments,
@@ -175,157 +199,66 @@ export class IntegrationService {
     );
   }
 
-  saveFacebookConfig(config: FacebookIntegrationConfig): void {
-    const current = this.state();
-    const nowLabel = this.formatTimestamp();
-    const isConnected = Boolean(
-      config.appId.trim() && config.pageName.trim() && config.pageAccessToken.trim()
-    );
-
-    const next: IntegrationState = {
-      ...current,
-      facebook: {
-        summary: {
-          ...current.facebook.summary,
-          status: isConnected ? 'connected' : 'disconnected',
-          isActive: isConnected,
-          lastSyncedAt: isConnected ? nowLabel : current.facebook.summary.lastSyncedAt,
-          errorMessage: null,
-        },
-        config: structuredClone(config),
-      },
-      activityLogs: [
-        this.makeLog(
-          'facebook',
-          isConnected
-            ? `Connected Facebook Page "${config.pageName}"`
-            : 'Updated Facebook Lead Ads configuration',
-          isConnected
-            ? `${config.leadForms.filter((f) => f.enabled).length} lead form(s) active for auto-sync.`
-            : 'Saved draft settings. Add App ID, Page, and Token to connect.',
-          isConnected ? 'success' : 'info'
-        ),
-        ...current.activityLogs,
-      ].slice(0, 12),
-    };
-
-    this.persist(next);
-  }
-
-  toggleChannelActive(channel: IntegrationChannel): void {
-    const current = this.state();
-    const entry = current[channel];
-    if (entry.summary.status !== 'connected') {
-      return;
+  loadCampaignCustomFields(
+    campaignId: number
+  ): Observable<Array<{ fieldName: string; sectionName: string }>> {
+    if (!campaignId) {
+      return of([]);
     }
-
-    const nextActive = !entry.summary.isActive;
-    const next: IntegrationState = {
-      ...current,
-      [channel]: {
-        ...entry,
-        summary: {
-          ...entry.summary,
-          isActive: nextActive,
-        },
-      },
-      activityLogs: [
-        this.makeLog(
-          channel,
-          `${entry.summary.name} ${nextActive ? 'enabled' : 'paused'}`,
-          nextActive
-            ? 'Inbound sync and automation triggers are active.'
-            : 'Channel paused. No new events will be processed.',
-          nextActive ? 'success' : 'warning'
-        ),
-        ...current.activityLogs,
-      ].slice(0, 12),
-    };
-
-    this.persist(next);
+    return this.api
+      .get<{
+        success: boolean;
+        data: Array<{ fieldName: string; sectionName: string }>;
+      }>('/web/campaign-custom-fields', { campaignId })
+      .pipe(
+        map((res) => res.data || []),
+        catchError(() => of([]))
+      );
   }
 
-  testConnection(channel: IntegrationChannel): { ok: boolean; message: string } {
-    const current = this.state();
-    const entry = current[channel];
-
-    if (entry.summary.status !== 'connected') {
-      return {
-        ok: false,
-        message: `Please configure and connect ${entry.summary.name} first.`,
-      };
-    }
-
-    const nowLabel = this.formatTimestamp();
-    const next: IntegrationState = {
-      ...current,
-      [channel]: {
-        ...entry,
-        summary: {
-          ...entry.summary,
-          lastSyncedAt: nowLabel,
-          errorMessage: null,
-        },
-      },
-      activityLogs: [
-        this.makeLog(
-          channel,
-          `${entry.summary.name} connection test passed`,
-          'Verified webhook endpoint & API token configuration (UI preview).',
-          'success'
-        ),
-        ...current.activityLogs,
-      ].slice(0, 12),
-    };
-
-    this.persist(next);
-    return {
-      ok: true,
-      message: `${entry.summary.name} connection verified successfully.`,
-    };
+  saveFacebookConfig(config: FacebookIntegrationConfig): Observable<IntegrationState> {
+    return this.api
+      .put<{ success: boolean; data: IntegrationState }>('/web/integrations/facebook', config)
+      .pipe(
+        map((res) => res.data),
+        tap((next) => this.persist(next))
+      );
   }
 
-  disconnectChannel(channel: IntegrationChannel): void {
-    const current = this.state();
-    const defaults = createDefaultState();
-
-    const next: IntegrationState = {
-      ...current,
-      [channel]: defaults[channel],
-      activityLogs: [
-        this.makeLog(
-          channel,
-          `Disconnected ${current[channel].summary.name}`,
-          'Credentials and active channel sync were cleared.',
-          'warning'
-        ),
-        ...current.activityLogs,
-      ].slice(0, 12),
-    };
-
-    this.persist(next);
+  toggleChannelActive(channel: IntegrationChannel): Observable<IntegrationState> {
+    return this.api
+      .post<{ success: boolean; data: IntegrationState }>(`/web/integrations/${channel}/toggle`, {})
+      .pipe(
+        map((res) => res.data),
+        tap((next) => this.persist(next))
+      );
   }
 
-  private makeLog(
-    channel: IntegrationChannel,
-    title: string,
-    detail: string,
-    status: IntegrationActivityLog['status']
-  ): IntegrationActivityLog {
-    return {
-      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      channel,
-      title,
-      detail,
-      timestamp: this.formatTimestamp(),
-      status,
-    };
+  testConnection(channel: IntegrationChannel): Observable<{ ok: boolean; message: string }> {
+    return this.api
+      .post<{ success: boolean; ok: boolean; message: string; state?: IntegrationState }>(
+        `/web/integrations/${channel}/test`,
+        {}
+      )
+      .pipe(
+        tap((res) => {
+          if (res.state) {
+            this.persist(res.state);
+          }
+        }),
+        map((res) => ({ ok: res.ok, message: res.message }))
+      );
   }
 
-  private formatTimestamp(): string {
-    return new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+  disconnectChannel(channel: IntegrationChannel): Observable<IntegrationState> {
+    return this.api
+      .post<{ success: boolean; data: IntegrationState }>(
+        `/web/integrations/${channel}/disconnect`,
+        {}
+      )
+      .pipe(
+        map((res) => res.data),
+        tap((next) => this.persist(next))
+      );
   }
 }

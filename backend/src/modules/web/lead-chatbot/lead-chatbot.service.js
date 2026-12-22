@@ -3,6 +3,7 @@ const axios = require('axios');
 const { pool } = require('../../../../db');
 const { parseJsonField, withTransaction } = require('../../../utils/sp.util');
 const { decryptToken } = require('../../../utils/crypto.util');
+const { splitPhoneNumber } = require('../../../utils/phone.util');
 const {
   emitNewMessage,
   emitConversationUpdated,
@@ -594,9 +595,13 @@ async function inboundLeadChatbotSync({
       }
 
       const resolvedName = String(leadName || '').trim() || safePhone;
+      const shouldSplitPhone = channel === 'whatsapp' || safePhone.startsWith('+');
+      const { countryCode, phone: localPhone } = shouldSplitPhone
+        ? splitPhoneNumber(safePhone)
+        : { countryCode: null, phone: safePhone.slice(0, 20) };
       const [leadInsert] = await conn.query(
         `INSERT INTO leads (
-           lead_name, phone,
+           lead_name, country_code, phone,
            source_id, source_name,
            priority_id, priority_name,
            enquiry_for,
@@ -606,10 +611,11 @@ async function inboundLeadChatbotSync({
            department_id, department_name,
            status_id, status_name, is_follow, color, status_type_id, status_type_name,
            created_by_user_id, created_by_user_name, is_deleted
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
         [
           resolvedName,
-          safePhone,
+          countryCode,
+          localPhone || safePhone.slice(0, 20),
           sourceId,
           sourceName,
           priorityId,

@@ -43,6 +43,7 @@ const webItemCategoriesRoutes = require('./modules/web/item-categories/item-cate
 const webCampaignRoutes = require('./modules/web/campaign/campaign.routes');
 const webCampaignCustomFieldsRoutes = require('./modules/web/campaign-custom-fields/campaign-custom-fields.routes');
 const webLeadChatbotRoutes = require('./modules/web/lead-chatbot/lead-chatbot.routes');
+const webIntegrationRoutes = require('./modules/web/integration/integration.routes');
 const webTasksRoutes = require('./modules/web/tasks/tasks.routes');
 const webPurchaseOrdersRoutes = require('./modules/web/purchase-orders/purchase-orders.routes');
 const webPurchaseInvoicesRoutes = require('./modules/web/purchase-invoices/purchase-invoices.routes');
@@ -175,6 +176,7 @@ app.use('/api/web/item-categories', webItemCategoriesRoutes);
 app.use('/api/web/campaign', webCampaignRoutes);
 app.use('/api/web/campaign-custom-fields', webCampaignCustomFieldsRoutes);
 app.use('/api/web/lead-chatbot', webLeadChatbotRoutes);
+app.use('/api/web/integrations', webIntegrationRoutes);
 app.use('/api/web/tasks', webTasksRoutes);
 app.use('/api/web/purchase-orders', webPurchaseOrdersRoutes);
 app.use('/api/web/purchase-invoices', webPurchaseInvoicesRoutes);

@@ -15,9 +15,20 @@ import {
   IntegrationRoutingLookups,
 } from '../../../../models/integration.model';
 import { AlertService } from '../../../../services/alert.service';
+import { IntegrationService } from '../../../../services/integration.service';
 import { ActionButtonComponent } from '../../../../shared/components/action-button/action-button.component';
 
 type FacebookModalTab = 'connection' | 'forms' | 'mapping';
+
+const STANDARD_LEAD_FIELDS = new Set([
+  'lead_name',
+  'country_code',
+  'phone',
+  'email',
+  'source_name',
+  'address',
+  'priority_name',
+]);
 
 @Component({
   selector: 'app-facebook-config-modal',
@@ -28,6 +39,7 @@ type FacebookModalTab = 'connection' | 'forms' | 'mapping';
 })
 export class FacebookConfigModalComponent implements OnChanges {
   private readonly alertService = inject(AlertService);
+  private readonly integrationService = inject(IntegrationService);
 
   @Input({ required: true }) config!: FacebookIntegrationConfig;
   @Input({ required: true }) lookups!: IntegrationRoutingLookups;
@@ -38,6 +50,7 @@ export class FacebookConfigModalComponent implements OnChanges {
   readonly activeTab = signal<FacebookModalTab>('connection');
   readonly showToken = signal(false);
   readonly submitted = signal(false);
+  readonly campaignCustomFields = signal<Array<{ value: string; label: string }>>([]);
 
   draft!: FacebookIntegrationConfig;
   newFormName = '';
@@ -47,6 +60,7 @@ export class FacebookConfigModalComponent implements OnChanges {
       this.draft = structuredClone(this.config);
       this.submitted.set(false);
       this.activeTab.set('connection');
+      this.fetchCampaignCustomFields(this.draft.campaignId, false);
     }
   }
 
@@ -91,6 +105,45 @@ export class FacebookConfigModalComponent implements OnChanges {
     } catch {
       void this.alertService.info(`Copy manually: ${value}`, label);
     }
+  }
+
+  onCampaignChange(campaignId: number | null): void {
+    this.draft.campaignId = campaignId;
+    const match = this.lookups.campaigns.find((c) => c.id === campaignId);
+    this.draft.campaignName = match?.name || '';
+    this.fetchCampaignCustomFields(campaignId, true);
+  }
+
+  private fetchCampaignCustomFields(campaignId: number | null, autoAppendRows: boolean): void {
+    if (!campaignId) {
+      this.campaignCustomFields.set([]);
+      return;
+    }
+    this.integrationService.loadCampaignCustomFields(campaignId).subscribe((items) => {
+      const customOpts = items
+        .filter((item) => item.fieldName && !STANDARD_LEAD_FIELDS.has(item.fieldName))
+        .map((item) => ({
+          value: item.fieldName,
+          label: item.sectionName
+            ? `${item.fieldName} (${item.sectionName})`
+            : item.fieldName,
+        }));
+      this.campaignCustomFields.set(customOpts);
+
+      if (autoAppendRows && customOpts.length > 0) {
+        const existingTargets = new Set(this.draft.fieldMappings.map((m) => m.targetField));
+        const additions = customOpts
+          .filter((cf) => !existingTargets.has(cf.value))
+          .map((cf, idx) => ({
+            id: `map_cf_${Date.now()}_${idx}`,
+            sourceField: cf.value.replace(/_/g, ' '),
+            targetField: cf.value,
+          }));
+        if (additions.length > 0) {
+          this.draft.fieldMappings = [...this.draft.fieldMappings, ...additions];
+        }
+      }
+    });
   }
 
   onSubmit(): void {

@@ -147,7 +147,21 @@
             <span>Applied automatically to leads captured from Facebook</span>
           </div>
 
-          <div class="int-form-grid cols-3">
+          <div class="int-form-grid cols-2">
+            <label class="int-field">
+              <span>Campaign</span>
+              <select
+                name="fbCampaign"
+                [ngModel]="draft.campaignId"
+                (ngModelChange)="onCampaignChange($event)"
+              >
+                <option [ngValue]="null">Select campaign</option>
+                @for (camp of lookups.campaigns; track camp.id) {
+                  <option [ngValue]="camp.id">{{ camp.name }}</option>
+                }
+              </select>
+            </label>
+
             <label class="int-field">
               <span>Department</span>
               <select name="fbDept" [(ngModel)]="draft.defaultDepartmentId">
@@ -299,6 +313,13 @@
                   <option value="email">Email Address</option>
                   <option value="branchOrCity">City / Branch</option>
                   <option value="notes">Notes / Remarks</option>
+                  @for (cf of campaignCustomFields(); track cf.value) {
+                    <option [value]="cf.value">Campaign Field: {{ cf.label }}</option>
+                  }
+                  @if (campaignCustomFields().length === 0) {
+                    <option value="test11">Custom: test11</option>
+                    <option value="test_number">Custom: test number</option>
+                  }
                 </select>
                 <button
                   type="button"

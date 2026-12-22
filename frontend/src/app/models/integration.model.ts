@@ -19,6 +19,8 @@ export interface FacebookLeadForm {
 }
 
 export interface FacebookIntegrationConfig {
+  campaignId: number | null;
+  campaignName: string;
   appId: string;
   appSecretMasked: string;
   pageId: string;
@@ -69,6 +71,7 @@ export interface RoutingOption {
 }
 
 export interface IntegrationRoutingLookups {
+  campaigns: RoutingOption[];
   departments: RoutingOption[];
   enquiryFors: RoutingOption[];
   statuses: RoutingOption[];
