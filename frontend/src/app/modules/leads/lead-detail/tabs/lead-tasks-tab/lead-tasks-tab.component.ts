@@ -44,7 +44,12 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
           [rows]="taskRows()"
           [loading]="loading()"
           emptyText="No pending tasks"
-          [showPagination]="false"
+          [showPagination]="true"
+          [page]="currentPage()"
+          [limit]="limit"
+          [total]="totalTasks()"
+          [totalPages]="totalPages()"
+          (pageChange)="goToPage($event)"
           (rowClick)="openFollowup($any($event))"
         >
           <ng-template #actions let-row>
@@ -339,6 +344,15 @@ export class LeadTasksTabComponent implements OnInit {
     this.tasksState.loadTasks().subscribe();
   }
   readonly loading = this.tasksState.loading;
+  readonly page = signal(1);
+  readonly limit = 10;
+
+  readonly totalTasks = computed(() => this.tasksState.tasks().length);
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalTasks() / this.limit))
+  );
+  readonly currentPage = computed(() => Math.min(this.page(), this.totalPages()));
+
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
     { key: 'taskName', label: 'Task Name' },
@@ -347,14 +361,22 @@ export class LeadTasksTabComponent implements OnInit {
     { key: 'createdDate', label: 'Created Date' },
   ];
 
-  readonly taskRows = computed<Record<string, unknown>[]>(() =>
-    this.tasksState.tasks().map((t, idx) => ({
-      ...t,
-      rowNo: idx + 1,
-      actionRequiredDisplay: t.actionRequired,
-      taskStatusDisplay: t.taskStatusName,
-    }))
-  );
+  readonly taskRows = computed<Record<string, unknown>[]>(() => {
+    const start = (this.currentPage() - 1) * this.limit;
+    return this.tasksState
+      .tasks()
+      .slice(start, start + this.limit)
+      .map((t, idx) => ({
+        ...t,
+        rowNo: start + idx + 1,
+        actionRequiredDisplay: t.actionRequired,
+        taskStatusDisplay: t.taskStatusName,
+      }));
+  });
+
+  goToPage(p: number): void {
+    this.page.set(Math.min(this.totalPages(), Math.max(1, p)));
+  }
 
   ngOnInit(): void {
     this.tasksState.loadTasks().subscribe();
@@ -368,6 +390,7 @@ export class LeadTasksTabComponent implements OnInit {
     this.tasksState.createTask(formValue).subscribe({
       next: () => {
         this.isCreateTaskOpen.set(false);
+        this.page.set(1);
         this.tasksState.loadTasks().subscribe();
       },
     });
