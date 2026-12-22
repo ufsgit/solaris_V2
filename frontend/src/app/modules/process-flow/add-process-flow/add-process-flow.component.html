@@ -1,153 +1,177 @@
 <div class="um-shell">
   <app-navbar activeId="process-flow" />
-  <main class="um-content">
-    <section class="page-hero">
+  <main class="um-content apf-page">
+    <section class="page-hero apf-hero">
       <div class="hero-title-row">
-        <button type="button" class="secondary-pill-btn" (click)="goBack()">
+        <button type="button" class="secondary-pill-btn apf-back-btn" (click)="goBack()">
           ← Back
         </button>
-        <h1>{{ editingFlowId() ? 'Edit Process Flow' : 'Add Process Flow' }}</h1>
+        <div class="apf-title-group">
+          <h1>{{ editingFlowId() ? 'Edit Process Flow' : 'Add Process Flow' }}</h1>
+          <p class="apf-subtitle">Configure trigger conditions, custom fields, templates, tasks, and required documents.</p>
+        </div>
       </div>
     </section>
 
-    <section class="directory-card apf-split-layout">
+    <section class="apf-split-layout">
       <form class="apf-form apf-left-col" (ngSubmit)="onSubmit()">
-        <div class="apf-row-4">
-          <div class="apf-field">
-            <label>Enquiry For <span class="req">*</span></label>
-            <app-dropdown-select
-              type="enquiry_for"
-              placeholder="Enquiry For *"
-              [multiSelect]="true"
-              [selectedItems]="selectedEnquiryForItems"
-              (selectionChange)="onEnquiryForSelect($event)"
-            />
-          </div>
-
-          <div class="apf-field">
-            <label>Task type <span class="req">*</span></label>
-            <app-dropdown
-              type="task_type"
-              placeholder="Task type *"
-              [selectedItems]="selectedTaskTypeItems"
-              (selectionChange)="onTaskTypeSelect($event)"
-            />
-          </div>
-
-          <div class="apf-field">
-            <label>Task type status <span class="req">*</span></label>
-            <app-dropdown
-              type="task_status"
-              placeholder="Task type status *"
-              [selectedItems]="selectedTaskTypeStatusItems"
-              (selectionChange)="onTaskTypeStatusSelect($event)"
-            />
-          </div>
-
-          <div class="apf-task-check-wrap">
-            <input
-              type="checkbox"
-              name="updateInLeadCustomer"
-              [(ngModel)]="updateInLeadCustomer"
-              title="Update in lead/customer"
-              aria-label="Update in lead/customer"
-            />
-          </div>
-
-          <div class="apf-field">
-            <label>Update in lead/customer</label>
-            <app-dropdown
-              type="lead_status"
-              placeholder="-- Select --"
-              [disabled]="!updateInLeadCustomer"
-              [selectedItems]="selectedLeadStatusItems"
-              (selectionChange)="onLeadStatusSelect($event)"
-            />
-          </div>
-        </div>
-
-        <div class="apf-field apf-cf-trigger-wrap">
-          <label>Custom Fields</label>
-          <button
-            type="button"
-            class="apf-cf-trigger"
-            (click)="openCustomFieldsModal()"
-          >
-            <span>
-              {{ selectedCustomFieldsCount > 0 ? selectedCustomFieldsCount + ' custom field(s) selected' : 'Select Custom Fields' }}
-            </span>
-            <span class="apf-cf-arrow">▾</span>
-          </button>
-
-          @if (selectedCustomFields.length > 0) {
-            <div class="apf-cf-list" style="margin-top: 12px;">
-              <div class="apf-cf-header" style="padding: 0 16px;">
-                <span></span>
-                <div class="apf-cf-cols-head">
-                  <span>Value</span>
-                  <span>View Only</span>
-                  <span>Event</span>
-                  <span>Data Entry</span>
-                  <span>Mandatory</span>
-                </div>
-              </div>
-              @for (field of selectedCustomFields; track field.id) {
-                <div class="apf-cf-row selected" style="pointer-events: none;">
-                  <div class="apf-cf-left">
-                    <span class="apf-cf-label">{{ field.label }}</span>
-                  </div>
-
-                  <div class="apf-cf-checks">
-                    <input
-                      type="text"
-                      class="apf-cf-val-input"
-                      [value]="field.value || ''"
-                      placeholder="Value"
-                      readonly
-                      tabindex="-1"
-                      aria-label="Value"
-                    />
-                    @if (!field.isDataEntry) {
-                      <input
-                        type="checkbox"
-                        [checked]="field.isViewOnly"
-                        disabled
-                        aria-label="View Only"
-                      />
-                    } @else {
-                      <span></span>
-                    }
-                    <input
-                      type="checkbox"
-                      [checked]="field.isEvent"
-                      disabled
-                      aria-label="Event"
-                    />
-                    @if (!field.isViewOnly) {
-                      <input
-                        type="checkbox"
-                        [checked]="field.isDataEntry"
-                        disabled
-                        aria-label="Data Entry"
-                      />
-                    } @else {
-                      <span></span>
-                    }
-                    <input
-                      type="checkbox"
-                      [checked]="field.isMandatory"
-                      disabled
-                      aria-label="Mandatory"
-                    />
-                  </div>
-                </div>
-              }
+        <!-- Section 1: Trigger & Status -->
+        <div class="apf-card">
+          <div class="apf-card-head">
+            <div class="apf-card-title-wrap">
+              <span class="apf-step-num">1</span>
+              <h2 class="apf-card-title">Trigger &amp; Status</h2>
             </div>
-          }
+            <span class="apf-card-badge">Required</span>
+          </div>
+
+          <div class="apf-grid-3">
+            <div class="apf-field">
+              <label>Enquiry For <span class="req">*</span></label>
+              <app-dropdown-select
+                type="enquiry_for"
+                placeholder="Enquiry For *"
+                [multiSelect]="true"
+                [selectedItems]="selectedEnquiryForItems"
+                (selectionChange)="onEnquiryForSelect($event)"
+              />
+            </div>
+
+            <div class="apf-field">
+              <label>Task type <span class="req">*</span></label>
+              <app-dropdown
+                type="task_type"
+                placeholder="Task type *"
+                [selectedItems]="selectedTaskTypeItems"
+                (selectionChange)="onTaskTypeSelect($event)"
+              />
+            </div>
+
+            <div class="apf-field">
+              <label>Task type status <span class="req">*</span></label>
+              <app-dropdown
+                type="task_status"
+                placeholder="Task type status *"
+                [selectedItems]="selectedTaskTypeStatusItems"
+                (selectionChange)="onTaskTypeStatusSelect($event)"
+              />
+            </div>
+          </div>
+
+          <div class="apf-inline-toggle-box">
+            <label class="apf-checkbox-label">
+              <input
+                type="checkbox"
+                name="updateInLeadCustomer"
+                [(ngModel)]="updateInLeadCustomer"
+                title="Update in lead/customer"
+                aria-label="Update in lead/customer"
+              />
+              <span>Update in lead/customer</span>
+            </label>
+
+            <div class="apf-field apf-inline-dropdown">
+              <app-dropdown
+                type="lead_status"
+                placeholder="-- Select Lead Status --"
+                [disabled]="!updateInLeadCustomer"
+                [selectedItems]="selectedLeadStatusItems"
+                (selectionChange)="onLeadStatusSelect($event)"
+              />
+            </div>
+          </div>
         </div>
 
-        <div class="apf-section-block">
-          <div style="display: flex; flex-direction: column; gap: 12px;">
+        <!-- Section 2: Custom Fields & Templates -->
+        <div class="apf-card">
+          <div class="apf-card-head">
+            <div class="apf-card-title-wrap">
+              <span class="apf-step-num">2</span>
+              <h2 class="apf-card-title">Custom Fields &amp; Templates</h2>
+            </div>
+          </div>
+
+          <div class="apf-field apf-cf-trigger-wrap">
+            <label>Custom Fields</label>
+            <button
+              type="button"
+              class="apf-cf-trigger"
+              (click)="openCustomFieldsModal()"
+            >
+              <span>
+                {{ selectedCustomFieldsCount > 0 ? selectedCustomFieldsCount + ' custom field(s) selected' : 'Select Custom Fields' }}
+              </span>
+              <span class="apf-cf-arrow">▾</span>
+            </button>
+
+            @if (selectedCustomFields.length > 0) {
+              <div class="apf-cf-list apf-cf-preview">
+                <div class="apf-cf-header" style="padding: 0 16px;">
+                  <span></span>
+                  <div class="apf-cf-cols-head">
+                    <span>Value</span>
+                    <span>View Only</span>
+                    <span>Event</span>
+                    <span>Data Entry</span>
+                    <span>Mandatory</span>
+                  </div>
+                </div>
+                @for (field of selectedCustomFields; track field.id) {
+                  <div class="apf-cf-row selected" style="pointer-events: none;">
+                    <div class="apf-cf-left">
+                      <span class="apf-cf-label">{{ field.label }}</span>
+                    </div>
+
+                    <div class="apf-cf-checks">
+                      <input
+                        type="text"
+                        class="apf-cf-val-input"
+                        [value]="field.value || ''"
+                        placeholder="Value"
+                        readonly
+                        tabindex="-1"
+                        aria-label="Value"
+                      />
+                      @if (!field.isDataEntry) {
+                        <input
+                          type="checkbox"
+                          [checked]="field.isViewOnly"
+                          disabled
+                          aria-label="View Only"
+                        />
+                      } @else {
+                        <span></span>
+                      }
+                      <input
+                        type="checkbox"
+                        [checked]="field.isEvent"
+                        disabled
+                        aria-label="Event"
+                      />
+                      @if (!field.isViewOnly) {
+                        <input
+                          type="checkbox"
+                          [checked]="field.isDataEntry"
+                          disabled
+                          aria-label="Data Entry"
+                        />
+                      } @else {
+                        <span></span>
+                      }
+                      <input
+                        type="checkbox"
+                        [checked]="field.isMandatory"
+                        disabled
+                        aria-label="Mandatory"
+                      />
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="apf-grid-2">
             <div class="apf-field">
               <label for="pfTemplateId">Template ID</label>
               <input
@@ -173,10 +197,19 @@
           </div>
         </div>
 
-        <div class="apf-create-task-section">
-          <h3 class="apf-section-title">Create task</h3>
+        <!-- Section 3: Create Task -->
+        <div class="apf-card apf-create-task-section">
+          <div class="apf-card-head">
+            <div class="apf-card-title-wrap">
+              <span class="apf-step-num">3</span>
+              <h2 class="apf-card-title">Create Task</h2>
+            </div>
+            @if (addedTasks().length > 0) {
+              <span class="apf-card-badge">{{ addedTasks().length }} added</span>
+            }
+          </div>
 
-          <div class="apf-user-row">
+          <div class="apf-grid-3">
             <div class="apf-field">
               <label>Task type <span class="req">*</span></label>
               <app-dropdown
@@ -186,13 +219,12 @@
                 (selectionChange)="onCreateTaskTypeSelect($event)"
               />
             </div>
-          </div>
 
-          <div class="apf-create-task-row">
             <div class="apf-field">
               <label>Company <span class="req">*</span></label>
               <app-dropdown
                 type="company"
+                [openUp]="true"
                 placeholder="-- Select Company --"
                 [selectedItems]="selectedCompanyItems"
                 (selectionChange)="onCompanySelect($event)"
@@ -206,12 +238,15 @@
                 [parentId]="selectedCompanyId"
                 [requireParent]="true"
                 [disabled]="!selectedCompanyId"
+                [openUp]="true"
                 placeholder="-- Select Branch --"
                 [selectedItems]="selectedBranchItems"
                 (selectionChange)="onBranchSelect($event)"
               />
             </div>
+          </div>
 
+          <div class="apf-grid-2-1">
             <div class="apf-field">
               <label>Department <span class="req">*</span></label>
               <app-dropdown
@@ -219,41 +254,46 @@
                 [parentId]="selectedBranchId"
                 [requireParent]="true"
                 [disabled]="!selectedCompanyId || !selectedBranchId"
+                [openUp]="true"
                 placeholder="-- Select Department --"
                 [selectedItems]="selectedDepartmentItems"
                 (selectionChange)="onDepartmentSelect($event)"
               />
             </div>
 
-            <div class="apf-task-check-wrap">
-              <input
-                type="checkbox"
-                name="showUserField"
-                [(ngModel)]="showUserField"
-                aria-label="Assign to user"
-              />
-            </div>
-
-            <div class="apf-field">
-              <label>User</label>
-              <app-dropdown
-                type="user"
-                [parentId]="selectedDepartmentId"
-                [requireParent]="true"
-                [disabled]="!showUserField || !selectedCompanyId || !selectedBranchId || !selectedDepartmentId"
-                placeholder="User"
-                [selectedItems]="selectedUserItems"
-                (selectionChange)="onUserSelect($event)"
-              />
+            <div class="apf-user-assign-box">
+              <div class="apf-user-assign-row">
+                <label class="apf-checkbox-label">
+                  <input
+                    type="checkbox"
+                    name="showUserField"
+                    [(ngModel)]="showUserField"
+                    aria-label="Assign to user"
+                  />
+                  <span>Assign User</span>
+                </label>
+                <div class="apf-field apf-inline-dropdown">
+                  <app-dropdown
+                    type="user"
+                    [parentId]="selectedDepartmentId"
+                    [requireParent]="true"
+                    [disabled]="!showUserField || !selectedCompanyId || !selectedBranchId || !selectedDepartmentId"
+                    [openUp]="true"
+                    placeholder="User"
+                    [selectedItems]="selectedUserItems"
+                    (selectionChange)="onUserSelect($event)"
+                  />
+                </div>
+              </div>
+              <p class="apf-field-hint">
+                If checked, the next task will show the users dropdown; if not, round-robin will be used.
+              </p>
             </div>
           </div>
-          <p class="apf-field-hint" style="margin: 4px 0 0; font-size: 12px; color: #64748b; text-align: right;">
-            If checked, the next task will show the users dropdown;<br />if not, round-robin will be used.
-          </p>
 
           <div class="apf-task-btn-row">
             <button type="button" class="primary-pill-btn" (click)="addTaskToFlow()">
-              {{ editingTaskIndex !== null ? 'Update Task' : 'Add Task to Flow' }}
+              {{ editingTaskIndex !== null ? 'Update Task' : '+ Add Task to Flow' }}
             </button>
           </div>
 
@@ -313,7 +353,7 @@
         </div>
       </form>
 
-      <aside class="apf-docs-panel">
+      <aside class="apf-card apf-docs-panel">
         <div class="apf-docs-header">
           <h3>Documents</h3>
           <div class="apf-docs-cols">

@@ -1,0 +1,284 @@
+<div class="um-shell im-shell">
+  <app-navbar activeId="items" />
+  <main class="um-content im-main">
+    <section class="im-card mac-window">
+      <header class="im-header-bar mac-toolbar">
+        <div class="im-title-group">
+          <h1>Item Management</h1>
+          <!-- <span class="im-count-pill">
+            {{ totalItemsCount() }} {{ totalItemsCount() === 1 ? 'item' : 'items' }}
+          </span> -->
+          <!-- <span class="im-stat-pill active">Active: {{ activeItemsCount() }}</span>
+          <span class="im-stat-pill inactive">Inactive: {{ inactiveItemsCount() }}</span> -->
+        </div>
+
+        <div class="im-filter-group">
+          <div class="search-field">
+            <app-debounced-search
+              placeholder="Search SKU, name, unit, HSN..."
+              [value]="searchQuery()"
+              (searchChange)="onSearchChange($event)"
+            />
+          </div>
+
+          <app-dropdown
+            class="item-company-filter"
+            type="company"
+            placeholder="All Companies"
+            [selectedItems]="selectedCompanyFilterItems()"
+            (selectionChange)="onCompanyFilterDropdownChange($event)"
+          />
+
+          <div class="im-status-tabs" role="group" aria-label="Filter by status">
+            <!-- <button
+              type="button"
+              class="im-status-tab"
+              [class.active]="selectedStatus() === 'All'"
+              (click)="onStatusFilterChange('All')"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              class="im-status-tab"
+              [class.active]="selectedStatus() === 'Active'"
+              (click)="onStatusFilterChange('Active')"
+            >
+              Active
+            </button>
+            <button
+              type="button"
+              class="im-status-tab"
+              [class.active]="selectedStatus() === 'Inactive'"
+              (click)="onStatusFilterChange('Inactive')"
+            >
+              Inactive
+            </button> -->
+          </div>
+
+          <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
+            <span>+ Add Item</span>
+          </app-action-button>
+        </div>
+      </header>
+
+      <div class="im-table-section">
+        <app-data-table [loading]="loading()" [showPagination]="false">
+          <table class="data-table" style="width: 100%;">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Item Name</th>
+              <th>Company</th>
+              <th>Unit</th>
+              <th>HSN</th>
+              <th>GST %</th>
+              <th>Purchase Price</th>
+              <th>Selling Price</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (!loading() && pagedItems().length === 0) {
+              <tr>
+                <td colspan="10" style="text-align: center; padding: 2rem;">
+                  No items found. Try adjusting your filters or add a new item.
+                </td>
+              </tr>
+            }
+            @for (item of pagedItems(); track item.id) {
+              <tr>
+                <td><code>{{ item.sku }}</code></td>
+                <td>{{ item.name }}</td>
+                <td>{{ item.companyName || ('#' + item.companyId) }}</td>
+                <td>{{ item.unit }}</td>
+                <td>{{ item.hsnCode || '-' }}</td>
+                <td>{{ item.gstRate | number: '1.2-2' }}%</td>
+                <td>{{ item.purchasePrice | number: '1.2-2' }}</td>
+                <td>{{ item.sellingPrice | number: '1.2-2' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="im-status-badge"
+                    [class.active]="item.isActive"
+                    [disabled]="togglingItemId() === item.id"
+                    (click)="toggleItemStatus(item)"
+                  >
+                    {{ item.isActive ? 'Active' : 'Inactive' }}
+                  </button>
+                </td>
+                <td class="im-actions">
+                  <button type="button" class="im-btn-edit" (click)="openEditModal(item)">
+                    Edit
+                  </button>
+                  <button type="button" class="im-btn-delete" (click)="confirmDelete(item)">
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+          </table>
+        </app-data-table>
+
+        @if (filteredItems().length > 0) {
+          <app-page-inition
+            [total]="filteredItems().length"
+            [page]="currentPage()"
+            [limit]="pageSize()"
+            [pageSizeOptions]="pageSizeOptions"
+            (pageChange)="onPageChange($event)"
+            (pageSizeChange)="onPageSizeChange($event)"
+          />
+        }
+      </div>
+    </section>
+  </main>
+
+  @if (isModalOpen()) {
+    <div class="im-modal-backdrop" (click)="closeModal()">
+      <div class="im-modal" (click)="$event.stopPropagation()">
+        <header class="im-modal-header">
+          <h2>{{ editingItemId() ? 'Edit Item' : 'Add New Item' }}</h2>
+          <button type="button" class="im-close-btn" (click)="closeModal()">×</button>
+        </header>
+
+        <form class="im-modal-body" (ngSubmit)="saveItem()">
+          <div class="im-form-grid">
+            <div class="im-field">
+              <label>Company *</label>
+              <app-dropdown
+                type="company"
+                placeholder="Select Company"
+                [selectedItems]="selectedFormCompanyItems"
+                (selectionChange)="onFormCompanyDropdownChange($event)"
+              />
+            </div>
+
+            <div class="im-field">
+              <label for="item-sku">SKU *</label>
+              <input
+                id="item-sku"
+                type="text"
+                name="sku"
+                [(ngModel)]="formModel.sku"
+                maxlength="100"
+                required
+              />
+            </div>
+
+            <div class="im-field im-field-wide">
+              <label for="item-name">Item Name *</label>
+              <input
+                id="item-name"
+                type="text"
+                name="name"
+                [(ngModel)]="formModel.name"
+                maxlength="255"
+                required
+              />
+            </div>
+
+            <div class="im-field">
+              <label for="item-unit">Unit *</label>
+              <input
+                id="item-unit"
+                type="text"
+                name="unit"
+                [(ngModel)]="formModel.unit"
+                maxlength="50"
+                required
+              />
+            </div>
+
+            <div class="im-field">
+              <label for="item-hsn">HSN Code</label>
+              <input
+                id="item-hsn"
+                type="text"
+                name="hsnCode"
+                [(ngModel)]="formModel.hsnCode"
+                maxlength="20"
+              />
+            </div>
+
+            <div class="im-field">
+              <label for="item-category">Category ID</label>
+              <input
+                id="item-category"
+                type="number"
+                name="categoryId"
+                [(ngModel)]="formModel.categoryId"
+              />
+            </div>
+
+            <div class="im-field">
+              <label for="item-gst">GST Rate (%)</label>
+              <input
+                id="item-gst"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                name="gstRate"
+                [(ngModel)]="formModel.gstRate"
+              />
+            </div>
+
+            <div class="im-field">
+              <label for="item-purchase">Purchase Price</label>
+              <input
+                id="item-purchase"
+                type="number"
+                step="0.01"
+                min="0"
+                name="purchasePrice"
+                [(ngModel)]="formModel.purchasePrice"
+              />
+            </div>
+
+            <div class="im-field">
+              <label for="item-selling">Selling Price</label>
+              <input
+                id="item-selling"
+                type="number"
+                step="0.01"
+                min="0"
+                name="sellingPrice"
+                [(ngModel)]="formModel.sellingPrice"
+              />
+            </div>
+
+            <div class="im-field im-checkbox-row">
+              <label>
+                <input type="checkbox" name="isActive" [(ngModel)]="formModel.isActive" />
+                Active
+              </label>
+            </div>
+          </div>
+
+          <footer class="im-modal-footer">
+            <button type="button" class="im-btn-cancel" (click)="closeModal()">Cancel</button>
+            <button type="submit" class="im-btn-save" [disabled]="saving()">
+              {{ saving() ? 'Saving...' : (editingItemId() ? 'Update Item' : 'Create Item') }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (itemPendingDelete(); as item) {
+    <div class="im-modal-backdrop" (click)="cancelDelete()">
+      <div class="im-confirm-modal" (click)="$event.stopPropagation()">
+        <h3>Delete Item</h3>
+        <p>Are you sure you want to delete <strong>{{ item.name }}</strong> ({{ item.sku }})?</p>
+        <div class="im-modal-footer">
+          <button type="button" class="im-btn-cancel" (click)="cancelDelete()">Cancel</button>
+          <button type="button" class="im-btn-delete" (click)="deleteItem()">Delete</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

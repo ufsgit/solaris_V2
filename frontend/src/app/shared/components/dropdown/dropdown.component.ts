@@ -56,7 +56,7 @@ interface DropdownApiResponse {
       </div>
 
       @if (open()) {
-        <div class="dd-menu" (click)="$event.stopPropagation()">
+        <div class="dd-menu" [class.open-up]="openUp" (click)="$event.stopPropagation()">
           <div class="dd-search-row">
             <input
               #searchInput
@@ -188,6 +188,11 @@ interface DropdownApiResponse {
         transform-origin: top center;
         animation: dd-menu-enter 0.16s cubic-bezier(0.16, 1, 0.3, 1);
       }
+      .dd-menu.open-up {
+        top: auto;
+        bottom: calc(100% + 6px);
+        transform-origin: bottom center;
+      }
       @keyframes dd-menu-enter {
         from {
           opacity: 0;
@@ -313,6 +318,7 @@ export class DropdownComponent implements OnInit, OnChanges {
   @Input() defaultOptionLabel?: string;
   @Input() clearable = false;
   @Input() selectedItems: SingleDropdownOption[] = [];
+  @Input() openUp = false;
 
   @Output() readonly selectionChange = new EventEmitter<SingleDropdownOption[]>();
 

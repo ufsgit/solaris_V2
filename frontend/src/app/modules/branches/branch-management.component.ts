@@ -436,6 +436,14 @@ export class BranchManagementComponent implements OnInit {
       });
   }
 
+  getAvatarTone(name: string): number {
+    let hash = 0;
+    for (let i = 0; i < (name || '').length; i++) {
+      hash = (hash * 31 + name.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash) % 6;
+  }
+
   getInitials(name: string): string {
     const parts = name.trim().split(/\s+/).filter(Boolean);
     if (parts.length >= 2) {

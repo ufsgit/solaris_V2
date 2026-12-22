@@ -330,5 +330,19 @@ export const routes: Routes = [
         (m) => m.StatusReportComponent
       ),
   },
+  {
+    path: 'items',
+    loadComponent: () =>
+      import('./modules/items/item-management.component').then(
+        (m) => m.ItemManagementComponent
+      ),
+  },
+  {
+    path: 'goods-receipts',
+    loadComponent: () =>
+      import('./modules/goods-receipts/goods-receipts.component').then(
+        (m) => m.GoodsReceiptsComponent
+      ),
+  },
   { path: '**', redirectTo: 'company-code' },
 ];

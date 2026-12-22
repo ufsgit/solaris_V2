@@ -1,17 +1,22 @@
-<div class="um-shell">
+<div class="um-shell bm-shell">
   <app-navbar activeId="branches" />
-  <main class="um-content">
-    <!-- Page Heading & Primary CTA -->
-    <section class="page-hero">
-      <div class="hero-title-row">
-        <h1>Branch Management</h1>
-        <!-- <span class="user-count-badge">
-          {{ totalBranchesCount() }} {{ totalBranchesCount() === 1 ? 'branch' : 'branches' }}
-        </span> -->
-      </div>
+  <main class="um-content bm-main">
+    <section class="bm-card mac-window">
+      <!-- Unified Modern Toolbar -->
+      <header class="bm-header-bar mac-toolbar">
+        <div class="bm-title-group">
+          <div class="bm-title-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M9.69 18.933l.003.001C9.89 19.02 10 19 10 19s.11.02.308-.066l.002-.001.006-.003.018-.008a5.741 5.741 0 00.281-.14c.186-.096.446-.24.757-.433.62-.384 1.445-.966 2.274-1.765C15.302 14.988 17 12.493 17 9A7 7 0 103 9c0 3.492 1.698 5.988 3.355 7.584a13.731 13.731 0 002.273 1.765 11.842 11.842 0 00.976.544l.062.029.018.008.006.003zM10 11.25a2.25 2.25 0 100-4.5 2.25 2.25 0 000 4.5z" clip-rule="evenodd" />
+            </svg>
+          </div>
+          <h1>Branch Management</h1>
+          <span class="bm-count-pill">
+            {{ totalBranchesCount() }} {{ totalBranchesCount() === 1 ? 'branch' : 'branches' }}
+          </span>
+        </div>
 
-      <div class="hero-actions">
-        <div class="filter-controls">
+        <div class="bm-filter-group">
           <div class="search-field">
             <svg class="field-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
@@ -40,20 +45,18 @@
             [selectedItems]="selectedCompanyFilterItems()"
             (selectionChange)="onCompanyFilterDropdownChange($event)"
           />
+
+          <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="16" height="16">
+              <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+            </svg>
+            <span>Add New Branch</span>
+          </app-action-button>
         </div>
+      </header>
 
-        <app-action-button variant="primary" [fullWidth]="false" (pressed)="openAddModal()">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="16" height="16">
-            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
-          </svg>
-          <span>Add New Branch</span>
-        </app-action-button>
-      </div>
-    </section>
-
-    <!-- Main Directory Card -->
-    <section class="directory-card">
       <!-- Branches Data Table -->
+      <div class="bm-table-section">
       <app-data-table
         [loading]="loading()"
         emptyText="No branches found."
@@ -122,15 +125,14 @@
               </tr>
             } @else {
               @for (branch of pagedBranches(); track branch.id) {
-                <tr>
+                <tr class="bm-clickable-row">
                   <td>
-                    <div class="user-cell">
-                      <div class="avatar avatar-operator">
+                    <div class="bm-branch-cell">
+                      <div class="bm-branch-avatar" [attr.data-tone]="getAvatarTone(branch.branchName)" aria-hidden="true">
                         {{ getInitials(branch.branchName) }}
                       </div>
                       <div class="user-meta">
                         <span class="user-name">{{ branch.branchName }}</span>
-                        <span class="user-sub">{{ branch.email || '—' }}</span>
                       </div>
                     </div>
                   </td>
@@ -215,6 +217,7 @@
           </tbody>
         </table>
       </app-data-table>
+      </div>
 
     </section>
   </main>

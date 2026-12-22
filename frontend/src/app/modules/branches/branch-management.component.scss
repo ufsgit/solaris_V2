@@ -1,3 +1,195 @@
+.um-shell.bm-shell {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 75% 32% at 50% 0%, var(--color-primary-glow), transparent),
+    var(--color-bg);
+  color: var(--color-text);
+}
+
+.um-content.bm-main {
+  max-width: none;
+  width: 100%;
+  padding: 12px 24px 14px;
+  gap: 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bm-card.mac-window {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid color-mix(in srgb, var(--color-border) 85%, rgba(255, 255, 255, 0.4));
+  border-radius: 16px;
+  box-shadow:
+    0 20px 50px -12px rgba(15, 23, 42, 0.16),
+    0 4px 16px -4px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+  animation: bmWindowEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bmWindowEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.975) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.bm-header-bar.mac-toolbar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.bm-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+  }
+}
+
+.bm-title-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.bm-count-pill {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.bm-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bm-table-section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bm-branch-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bm-branch-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &[data-tone='0'] {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    color: #2563eb;
+    border-color: rgba(37, 99, 235, 0.16);
+  }
+  &[data-tone='1'] {
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    color: #059669;
+    border-color: rgba(5, 150, 105, 0.16);
+  }
+  &[data-tone='2'] {
+    background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+    color: #7c3aed;
+    border-color: rgba(124, 58, 237, 0.16);
+  }
+  &[data-tone='3'] {
+    background: linear-gradient(135deg, #fff7ed, #ffedd5);
+    color: #d97706;
+    border-color: rgba(217, 119, 6, 0.16);
+  }
+  &[data-tone='4'] {
+    background: linear-gradient(135deg, #fdf2f8, #fce7f3);
+    color: #db2777;
+    border-color: rgba(219, 39, 119, 0.16);
+  }
+  &[data-tone='5'] {
+    background: linear-gradient(135deg, #ecfeff, #cffafe);
+    color: #0891b2;
+    border-color: rgba(8, 145, 178, 0.16);
+  }
+}
+
+.bm-clickable-row:hover .bm-branch-avatar {
+  transform: scale(1.05);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+}
+
+.bm-clickable-row:hover .user-name {
+  color: var(--color-primary);
+}
+
+.bm-branch-cell .user-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+  transition: color 0.15s ease;
+}
+
 .branch-meta-stack {
   display: flex;
   flex-direction: column;

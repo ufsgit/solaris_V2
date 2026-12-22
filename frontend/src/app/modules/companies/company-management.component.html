@@ -1,63 +1,72 @@
-<div class="dash-shell">
+<div class="dash-shell cm-shell">
   <app-navbar activeId="companies" />
 
-  <main class="dash-main">
-    <section class="cm-card">
-      <!-- Top Header -->
-      <header class="cm-page-header">
+  <main class="dash-main cm-main">
+    <section class="cm-card mac-window">
+      <!-- Unified Modern Toolbar -->
+      <header class="cm-header-bar mac-toolbar">
         <div class="cm-title-group">
+          <div class="cm-title-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M4 16.5v-13h-.25a.75.75 0 0 1 0-1.5h12.5a.75.75 0 0 1 0 1.5H16v13h.25a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-2.5a.75.75 0 0 0-.75-.75h-2.5a.75.75 0 0 0-.75.75v2.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5H4Zm3-11a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1ZM7.5 9a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1ZM11 5.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1Zm.5 3.5a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-1Z" clip-rule="evenodd" />
+            </svg>
+          </div>
           <h1>Company Management</h1>
           <span class="cm-count-pill">{{ totalCount() }} companies</span>
         </div>
 
-        <app-action-button
-          variant="primary"
-          [fullWidth]="false"
-          (pressed)="startCreate()"
-        >
-          + Register Company
-        </app-action-button>
+        <div class="cm-filter-group">
+          <div class="cm-search-box">
+            <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd" />
+            </svg>
+            <app-debounced-search
+              placeholder="Search companies, code, GSTIN..."
+              [value]="searchQuery"
+              (searchChange)="searchQuery = $event; onSearchChange()"
+            />
+            @if (searchQuery) {
+              <button
+                type="button"
+                class="clear-search-btn"
+                (click)="searchQuery = ''; onSearchChange()"
+                aria-label="Clear search"
+              >
+                ×
+              </button>
+            }
+          </div>
+
+          <div class="cm-filter-pills">
+            <button type="button" class="cm-filter-pill" [class.active]="statusFilter() === 'all'"
+              (click)="setStatusFilter('all')">
+              All
+            </button>
+            <button type="button" class="cm-filter-pill" [class.active]="statusFilter() === 'active'"
+              (click)="setStatusFilter('active')">
+              Active
+            </button>
+            <button type="button" class="cm-filter-pill" [class.active]="statusFilter() === 'inactive'"
+              (click)="setStatusFilter('inactive')">
+              Inactive
+            </button>
+          </div>
+
+          <app-action-button
+            variant="primary"
+            [fullWidth]="false"
+            (pressed)="startCreate()"
+          >
+            + Register Company
+          </app-action-button>
+        </div>
       </header>
 
-    <!-- Companies List (Data Table) -->
-    <section class="cm-table-section">
-      <app-data-table [loading]="loading()" emptyText="No companies found." [showPagination]="true" [page]="page()"
-        [limit]="limit()" [total]="total()" [totalPages]="totalPages()" (pageChange)="onPageChange($event)">
-        <div table-toolbar class="cm-toolbar">
-          <div class="cm-toolbar-left">
-            <span class="m-card-title">Registered Companies</span>
-            <span class="m-card-meta">{{ companies().length }} shown</span>
-          </div>
-          <div class="cm-toolbar-right">
-            <div class="cm-search-box">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-              <app-debounced-search
-                placeholder="Search companies, code, GSTIN..."
-                [value]="searchQuery"
-                (searchChange)="searchQuery = $event; onSearchChange()"
-              />
-            </div>
-            <div class="cm-filter-pills">
-              <button type="button" class="cm-filter-pill" [class.active]="statusFilter() === 'all'"
-                (click)="setStatusFilter('all')">
-                All
-              </button>
-              <button type="button" class="cm-filter-pill" [class.active]="statusFilter() === 'active'"
-                (click)="setStatusFilter('active')">
-                Active
-              </button>
-              <button type="button" class="cm-filter-pill" [class.active]="statusFilter() === 'inactive'"
-                (click)="setStatusFilter('inactive')">
-                Inactive
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <table class="data-table">
+      <!-- Companies List (Data Table) -->
+      <section class="cm-table-section">
+        <app-data-table [loading]="loading()" emptyText="No companies found." [showPagination]="true" [page]="page()"
+          [limit]="limit()" [total]="total()" [totalPages]="totalPages()" (pageChange)="onPageChange($event)">
+          <table class="data-table">
           <thead>
             <tr>
               <th>Company</th>
@@ -82,11 +91,13 @@
             @for (c of companies(); track c.companyId) {
             <tr class="data-row cm-clickable-row" (click)="selectCompany(c.companyId)">
               <td>
-                <div class="cm-cell-company">
-                  <strong>{{ c.companyName }}</strong>
-                  @if (c.legalName) {
-                  <span class="cm-cell-sub">{{ c.legalName }}</span>
-                  }
+                <div class="cm-company-cell">
+                  <div class="cm-company-avatar" [attr.data-tone]="getAvatarTone(c.companyName)" aria-hidden="true">
+                    {{ getInitials(c.companyName) }}
+                  </div>
+                  <div class="cm-cell-company">
+                    <strong>{{ c.companyName }}</strong>
+                  </div>
                 </div>
               </td>
               <td>

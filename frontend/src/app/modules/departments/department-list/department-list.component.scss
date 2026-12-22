@@ -16,7 +16,77 @@
 
 .dept-name-cell {
   font-weight: 600;
-  color: #03195b;
+  color: var(--color-text);
+}
+
+.dept-cell-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dept-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &[data-tone='0'] {
+    background: linear-gradient(135deg, #eff6ff, #dbeafe);
+    color: #2563eb;
+    border-color: rgba(37, 99, 235, 0.16);
+  }
+  &[data-tone='1'] {
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    color: #059669;
+    border-color: rgba(5, 150, 105, 0.16);
+  }
+  &[data-tone='2'] {
+    background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+    color: #7c3aed;
+    border-color: rgba(124, 58, 237, 0.16);
+  }
+  &[data-tone='3'] {
+    background: linear-gradient(135deg, #fff7ed, #ffedd5);
+    color: #d97706;
+    border-color: rgba(217, 119, 6, 0.16);
+  }
+  &[data-tone='4'] {
+    background: linear-gradient(135deg, #fdf2f8, #fce7f3);
+    color: #db2777;
+    border-color: rgba(219, 39, 119, 0.16);
+  }
+  &[data-tone='5'] {
+    background: linear-gradient(135deg, #ecfeff, #cffafe);
+    color: #0891b2;
+    border-color: rgba(8, 145, 178, 0.16);
+  }
+}
+
+.dept-name-text {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+  transition: color 0.15s ease;
+}
+
+.dept-clickable-row:hover .dept-avatar {
+  transform: scale(1.05);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+}
+
+.dept-clickable-row:hover .dept-name-text {
+  color: var(--color-primary);
 }
 
 .branch-badge {

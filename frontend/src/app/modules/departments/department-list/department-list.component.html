@@ -99,8 +99,15 @@
               </tr>
             } @else {
               @for (dept of filteredDepartments(); track dept.departmentId) {
-                <tr>
-                  <td class="dept-name-cell">{{ dept.departmentName }}</td>
+                <tr class="dept-clickable-row">
+                  <td class="dept-name-cell">
+                    <div class="dept-cell-wrap">
+                      <div class="dept-avatar" [attr.data-tone]="getAvatarTone(dept.departmentName)" aria-hidden="true">
+                        {{ getInitials(dept.departmentName) }}
+                      </div>
+                      <span class="dept-name-text">{{ dept.departmentName }}</span>
+                    </div>
+                  </td>
                   <td>
                     @if (dept.branchName) {
                       <span class="branch-badge">{{ dept.branchName }}</span>
