@@ -2,10 +2,21 @@ const tasksService = require('../../shared/tasks/tasks.service');
 
 async function getTasks(req, res) {
   try {
-    const tasks = await tasksService.listTasks({
+    const rawIsFollow = req.query?.isFollow;
+    const isFollow =
+      rawIsFollow === '0' || rawIsFollow === '1' ? Number(rawIsFollow) : null;
+    const result = await tasksService.listTasks({
       search: typeof req.query?.search === 'string' ? req.query.search : '',
+      taskStatusId: req.query?.taskStatusId ? Number(req.query.taskStatusId) : null,
+      isFollow,
+      page: req.query?.page ? Number(req.query.page) : 1,
+      limit: req.query?.limit ? Number(req.query.limit) : 10,
     });
-    return res.status(200).json({ success: true, data: tasks });
+    return res.status(200).json({
+      success: true,
+      data: result.data,
+      pagination: result.pagination,
+    });
   } catch (error) {
     console.error('Error listing tasks:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to load tasks.' });
@@ -13,15 +24,25 @@ async function getTasks(req, res) {
 }
 
 async function getTasksByLeadId(req, res) {
-  const leadId = Number(req.params.leadId);
+  const leadId = Number(req.query?.leadId ?? req.params?.leadId);
   if (!Number.isInteger(leadId) || leadId <= 0) {
     return res.status(400).json({ success: false, message: 'Invalid lead ID.' });
   }
   try {
-    const tasks = await tasksService.listTasksByLeadId(leadId, {
+    const rawIsFollow = req.query?.isFollow;
+    const isFollow =
+      rawIsFollow === '0' || rawIsFollow === '1' ? Number(rawIsFollow) : null;
+    const result = await tasksService.listTasksByLeadId(leadId, {
       search: typeof req.query?.search === 'string' ? req.query.search : '',
+      isFollow,
+      page: req.query?.page ? Number(req.query.page) : 1,
+      limit: req.query?.limit ? Number(req.query.limit) : 10,
     });
-    return res.status(200).json({ success: true, data: tasks });
+    return res.status(200).json({
+      success: true,
+      data: result.data,
+      pagination: result.pagination,
+    });
   } catch (error) {
     console.error('Error listing tasks for lead:', error.message);
     return res.status(500).json({ success: false, message: 'Failed to load lead tasks.' });

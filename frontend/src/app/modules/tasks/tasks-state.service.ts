@@ -32,10 +32,18 @@ export interface SaveTaskPayload {
   toUserName: string;
 }
 
+export interface TaskPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 interface ApiResponse<T> {
   success: boolean;
   message?: string;
   data: T;
+  pagination?: TaskPagination;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -43,34 +51,103 @@ export class TasksStateService {
   private readonly api = inject(ApiService);
 
   readonly tasks = signal<TaskRow[]>([]);
+  readonly pagination = signal<TaskPagination>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 1,
+  });
   readonly loading = signal(false);
   readonly leadTasks = signal<TaskRow[]>([]);
+  readonly leadTasksPagination = signal<TaskPagination>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 1,
+  });
   readonly leadTasksLoading = signal(false);
 
-  loadTasks(search = ''): Observable<TaskRow[]> {
+  loadTasks(
+    opts:
+      | string
+      | { search?: string; taskStatusId?: number | null; isFollow?: number | null; page?: number; limit?: number } = ''
+  ): Observable<TaskRow[]> {
     this.loading.set(true);
-    const params: Record<string, string> = {};
-    if (search.trim()) {
-      params['search'] = search.trim();
+    const normalized = typeof opts === 'string' ? { search: opts } : opts || {};
+    const page = Math.max(1, Number(normalized.page) || 1);
+    const limit = Math.max(1, Number(normalized.limit) || 10);
+    const params: Record<string, string> = {
+      page: String(page),
+      limit: String(limit),
+    };
+    if (normalized.search?.trim()) {
+      params['search'] = normalized.search.trim();
+    }
+    if (normalized.taskStatusId) {
+      params['taskStatusId'] = String(normalized.taskStatusId);
+    }
+    if (normalized.isFollow === 0 || normalized.isFollow === 1) {
+      params['isFollow'] = String(normalized.isFollow);
     }
 
     return this.api.get<ApiResponse<TaskRow[]>>('/web/tasks', params).pipe(
+      tap((res) => {
+        const rows = res.data ?? [];
+        this.tasks.set(rows);
+        if (res.pagination) {
+          this.pagination.set(res.pagination);
+        } else {
+          this.pagination.set({
+            page,
+            limit,
+            total: rows.length,
+            totalPages: Math.max(1, Math.ceil(rows.length / limit)),
+          });
+        }
+      }),
       map((res) => res.data ?? []),
-      tap((rows) => this.tasks.set(rows)),
       finalize(() => this.loading.set(false))
     );
   }
 
-  loadTasksByLead(leadId: number, search = ''): Observable<TaskRow[]> {
+  loadTasksByLead(
+    leadId: number,
+    opts:
+      | string
+      | { search?: string; isFollow?: number | null; page?: number; limit?: number } = ''
+  ): Observable<TaskRow[]> {
     this.leadTasksLoading.set(true);
-    const params: Record<string, string> = {};
-    if (search.trim()) {
-      params['search'] = search.trim();
+    const normalized = typeof opts === 'string' ? { search: opts } : opts || {};
+    const page = Math.max(1, Number(normalized.page) || 1);
+    const limit = Math.max(1, Number(normalized.limit) || 10);
+    const params: Record<string, string> = {
+      leadId: String(leadId),
+      page: String(page),
+      limit: String(limit),
+    };
+    if (normalized.search?.trim()) {
+      params['search'] = normalized.search.trim();
+    }
+    if (normalized.isFollow === 0 || normalized.isFollow === 1) {
+      params['isFollow'] = String(normalized.isFollow);
     }
 
-    return this.api.get<ApiResponse<TaskRow[]>>(`/web/tasks/lead/${leadId}`, params).pipe(
+    return this.api.get<ApiResponse<TaskRow[]>>('/web/tasks/lead-tasks', params).pipe(
+      tap((res) => {
+        const rows = res.data ?? [];
+        this.leadTasks.set(rows);
+        if (res.pagination) {
+          this.leadTasksPagination.set(res.pagination);
+        } else {
+          this.leadTasksPagination.set({
+            page,
+            limit,
+            total: rows.length,
+            totalPages: Math.max(1, Math.ceil(rows.length / limit)),
+          });
+        }
+      }),
       map((res) => res.data ?? []),
-      tap((rows) => this.leadTasks.set(rows)),
       finalize(() => this.leadTasksLoading.set(false))
     );
   }

@@ -8,6 +8,6 @@ export const environment = {
 
   // apiUrl: 'https://solarisdemoapi.trackbox.live/api',
   // companyApiUrl: 'https://solarisapi.trackbox.live/api',
-  // baseUrl: 'https://solarisapi.trackbox.live/',
+  // filePath: 'https://solarisdemoapi.trackbox.live/',
 
 };

@@ -19,6 +19,10 @@ import {
   TableColumn,
 } from '../../shared/components/data-table/data-table.component';
 import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../shared/components/dropdown/dropdown.component';
+import {
   CreateTaskComponent,
   CreateTaskFormValue,
 } from './create-task/create-task.component';
@@ -36,6 +40,7 @@ export type { TaskRow } from './tasks-state.service';
     RouterOutlet,
     AppNavbarComponent,
     DataTableComponent,
+    DropdownComponent,
     CreateTaskComponent,
     TaskFollowupComponent,
   ],
@@ -62,9 +67,19 @@ export class TasksComponent implements OnInit {
   ];
 
   readonly tasks = this.tasksState.tasks;
+  readonly pagination = this.tasksState.pagination;
   readonly loading = this.tasksState.loading;
   readonly saving = signal(false);
   readonly searchQuery = signal('');
+  readonly followFilterOptions: SingleDropdownOption[] = [
+    { id: -1, label: 'All' },
+    { id: 0, label: 'Not Follow-up (0)' },
+    { id: 1, label: 'Follow-up (1)' },
+  ];
+  readonly selectedFollow = signal<SingleDropdownOption[]>([
+    { id: 1, label: 'Follow-up (1)' },
+  ]);
+  readonly isFollowFilter = signal<number | null>(1);
   readonly page = signal(1);
   readonly limit = 10;
 
@@ -72,31 +87,28 @@ export class TasksComponent implements OnInit {
   readonly editingTask = signal<TaskRow | null>(null);
   readonly taskPendingDelete = signal<TaskRow | null>(null);
 
-  readonly filteredTasks = computed(() => {
-    const q = this.searchQuery().trim().toLowerCase();
-    if (!q) return this.tasks();
-    return this.tasks().filter(
-      (t) =>
-        (t.taskTypeName || '').toLowerCase().includes(q) ||
-        (t.toUserName || '').toLowerCase().includes(q)
-    );
-  });
+  readonly totalTasks = computed(() =>
+    this.initialTasks ? this.tasks().length : this.pagination().total
+  );
 
   readonly totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.filteredTasks().length / this.limit))
+    this.initialTasks
+      ? Math.max(1, Math.ceil(this.tasks().length / this.limit))
+      : this.pagination().totalPages
   );
 
   readonly pagedTasks = computed(() => {
     const start = (this.page() - 1) * this.limit;
-    return this.filteredTasks()
-      .slice(start, start + this.limit)
-      .map((row, idx) => ({
-        ...row,
-        rowNo: start + idx + 1,
-        actionRequiredDisplay: row.toUserName || row.actionRequired || '—',
-        taskStatusDisplay: row.taskStatusName || 'Pending',
-        taskStatusDisplayVariant: this.getStatusVariant(row.taskStatusName),
-      }));
+    const rows = this.initialTasks
+      ? this.tasks().slice(start, start + this.limit)
+      : this.tasks();
+    return rows.map((row, idx) => ({
+      ...row,
+      rowNo: start + idx + 1,
+      actionRequiredDisplay: row.toUserName || row.actionRequired || '—',
+      taskStatusDisplay: row.taskStatusName || 'Pending',
+      taskStatusDisplayVariant: this.getStatusVariant(row.taskStatusName),
+    }));
   });
 
   readonly followupTask = signal<TaskRow | null>(null);
@@ -110,24 +122,53 @@ export class TasksComponent implements OnInit {
   }
 
   onFollowupSaved(): void {
-    this.tasksState.loadTasks().subscribe();
+    this.fetchTasks();
   }
 
   ngOnInit(): void {
     if (this.initialTasks) {
       this.tasksState.setTasks(this.initialTasks);
     } else {
-      this.tasksState.loadTasks().subscribe();
+      this.fetchTasks();
     }
+  }
+
+  private fetchTasks(): void {
+    this.tasksState
+      .loadTasks({
+        search: this.searchQuery(),
+        isFollow: this.isFollowFilter(),
+        page: this.page(),
+        limit: this.limit,
+      })
+      .subscribe();
   }
 
   onSearchChange(value: string): void {
     this.searchQuery.set(value);
     this.page.set(1);
+    if (!this.initialTasks) {
+      this.fetchTasks();
+    }
+  }
+
+  onFollowFilterChange(items: SingleDropdownOption[]): void {
+    const picked = items[0] ?? this.followFilterOptions[0];
+    this.selectedFollow.set([picked]);
+    this.isFollowFilter.set(picked.id === 0 || picked.id === 1 ? picked.id : null);
+    this.page.set(1);
+    if (!this.initialTasks) {
+      this.fetchTasks();
+    }
   }
 
   goToPage(p: number): void {
-    this.page.set(Math.min(this.totalPages(), Math.max(1, p)));
+    const next = Math.min(this.totalPages(), Math.max(1, p));
+    if (next === this.page()) return;
+    this.page.set(next);
+    if (!this.initialTasks) {
+      this.fetchTasks();
+    }
   }
 
   openCreateTask(): void {

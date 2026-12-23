@@ -8,7 +8,7 @@
       <div class="hero-title-row">
         <h1>Tasks</h1>
         <span class="user-count-badge">
-          {{ filteredTasks().length }} {{ filteredTasks().length === 1 ? 'task' : 'tasks' }}
+          {{ totalTasks() }} {{ totalTasks() === 1 ? 'task' : 'tasks' }}
         </span>
       </div>
     </section>
@@ -22,7 +22,7 @@
         [showPagination]="true"
         [page]="page()"
         [limit]="limit"
-        [total]="filteredTasks().length"
+        [total]="totalTasks()"
         [totalPages]="totalPages()"
         (pageChange)="goToPage($event)"
         (rowClick)="openFollowup($any($event))"
@@ -50,6 +50,14 @@
                   ×
                 </button>
               }
+            </div>
+            <div style="min-width: 220px;">
+              <app-dropdown
+                [staticOptions]="followFilterOptions"
+                placeholder="Filter Follow-up"
+                [selectedItems]="selectedFollow()"
+                (selectionChange)="onFollowFilterChange($event)"
+              />
             </div>
           </div>
         </div>

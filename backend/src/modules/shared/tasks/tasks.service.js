@@ -41,6 +41,7 @@ function mapTaskRow(row) {
     taskTypeName: row.task_type_name || '',
     taskStatusId: row.task_status_id ?? null,
     taskStatusName,
+    isFollow: Number(row.is_follow ?? 0),
     description: row.description || '',
     taskStartDate: formatDateIso(row.task_start_date || row.task_date),
     taskStartDateDisplay: formatDateDisplay(row.task_start_date || row.task_date),
@@ -92,76 +93,122 @@ async function resolveAssignedUser(toUserId, fallbackName = '') {
   };
 }
 
-async function listTasks({ search = '' } = {}) {
+async function listTasks({ search = '', taskStatusId = null, isFollow = null, page = 1, limit = 10 } = {}) {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+  const offset = (safePage - 1) * safeLimit;
+
   const conditions = ['is_deleted = 0'];
   const params = [];
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(task_type_name LIKE ? OR to_user_name LIKE ?)');
-    params.push(term, term);
+    conditions.push('(task_type_name LIKE ? OR to_user_name LIKE ? OR lead_name LIKE ?)');
+    params.push(term, term, term);
   }
 
-  const [rows] = await pool.query(
-    `SELECT
-      task_id,
-      lead_id,
-      lead_name,
-      enquiry_for_id,
-      enquiry_for_name,
-      task_type_id,
-      task_type_name,
-      task_status_id,
-      task_status_name,
-      description,
-      to_user_id,
-      to_user_name,
-      task_date,
-      task_start_date,
-      created_at
-    FROM task
-    WHERE ${conditions.join(' AND ')}
-    ORDER BY task_id DESC`,
-    params
-  );
+  const parsedStatusId = Number(taskStatusId);
+  if (Number.isInteger(parsedStatusId) && parsedStatusId > 0) {
+    conditions.push('task_status_id = ?');
+    params.push(parsedStatusId);
+  }
 
-  return (rows || []).map(mapTaskRow);
+  if (isFollow === 0 || isFollow === 1) {
+    conditions.push('is_follow = ?');
+    params.push(isFollow);
+  }
+
+  const whereSql = conditions.join(' AND ');
+  const [[[countRow]], [rows]] = await Promise.all([
+    pool.query(`SELECT COUNT(*) AS total FROM task WHERE ${whereSql}`, params),
+    pool.query(
+      `SELECT
+        task_id,
+        lead_id,
+        lead_name,
+        enquiry_for_id,
+        enquiry_for_name,
+        task_type_id,
+        task_type_name,
+        task_status_id,
+        task_status_name,
+        is_follow,
+        description,
+        to_user_id,
+        to_user_name,
+        task_date,
+        task_start_date,
+        created_at
+      FROM task
+      WHERE ${whereSql}
+      ORDER BY task_id DESC
+      LIMIT ? OFFSET ?`,
+      [...params, safeLimit, offset]
+    ),
+  ]);
+
+  const total = Number(countRow?.total || 0);
+  return {
+    data: (rows || []).map(mapTaskRow),
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    },
+  };
 }
 
-async function listTasksByLeadId(leadId, { search = '' } = {}) {
+async function listTasksByLeadId(leadId, { search = '', isFollow = null, page = 1, limit = 10 } = {}) {
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+  const offset = (safePage - 1) * safeLimit;
+
   const conditions = ['is_deleted = 0', 'lead_id = ?'];
   const params = [Number(leadId)];
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(task_type_name LIKE ? OR to_user_name LIKE ? OR task_status_name LIKE ?)');
-    params.push(term, term, term);
+    conditions.push('(to_user_name LIKE ? OR task_status_name LIKE ?)');
+    params.push(term, term);
   }
 
-  const [rows] = await pool.query(
-    `SELECT
-      task_id,
-      lead_id,
-      lead_name,
-      enquiry_for_id,
-      enquiry_for_name,
-      task_type_id,
-      task_type_name,
-      task_status_id,
-      task_status_name,
-      description,
-      to_user_id,
-      to_user_name,
-      task_date,
-      task_start_date,
-      created_at
-    FROM task
-    WHERE ${conditions.join(' AND ')}
-    ORDER BY task_id DESC`,
-    params
-  );
+  if (isFollow === 0 || isFollow === 1) {
+    conditions.push('is_follow = ?');
+    params.push(isFollow);
+  }
 
-  return (rows || []).map((row) => {
+  const whereSql = conditions.join(' AND ');
+  const [[[countRow]], [rows]] = await Promise.all([
+    pool.query(`SELECT COUNT(*) AS total FROM task WHERE ${whereSql}`, params),
+    pool.query(
+      `SELECT
+        task_id,
+        lead_id,
+        lead_name,
+        enquiry_for_id,
+        enquiry_for_name,
+        task_type_id,
+        task_type_name,
+        task_status_id,
+        task_status_name,
+        is_follow,
+        description,
+        to_user_id,
+        to_user_name,
+        task_date,
+        task_start_date,
+        created_at
+      FROM task
+      WHERE ${whereSql}
+      ORDER BY task_id DESC
+      LIMIT ? OFFSET ?`,
+      [...params, safeLimit, offset]
+    ),
+  ]);
+
+  const total = Number(countRow?.total || 0);
+  const data = (rows || []).map((row) => {
     const toUserName = row.to_user_name || '';
     const taskStatusName = row.task_status_name || '';
 
@@ -177,6 +224,7 @@ async function listTasksByLeadId(leadId, { search = '' } = {}) {
       taskTypeName: row.task_type_name || '',
       taskStatusId: row.task_status_id ?? null,
       taskStatusName,
+      isFollow: Number(row.is_follow ?? 0),
       description: row.description || '',
       taskStartDate: formatDateIso(row.task_start_date || row.task_date),
       taskStartDateDisplay: formatDateDisplay(row.task_start_date || row.task_date),
@@ -187,6 +235,16 @@ async function listTasksByLeadId(leadId, { search = '' } = {}) {
       createdDate: formatDateDisplay(row.created_at),
     };
   });
+
+  return {
+    data,
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+    },
+  };
 }
 
 async function getTaskById(taskId) {
@@ -197,6 +255,7 @@ async function getTaskById(taskId) {
       t.task_type_name,
       t.task_status_id,
       t.task_status_name,
+      t.is_follow,
       s.status_name AS resolved_task_status_name,
       t.lead_id,
       t.lead_name,
@@ -291,6 +350,19 @@ async function createTask(payload = {}, user = null) {
     }
   }
 
+  let isFollow =
+    payload.isFollow !== undefined && payload.isFollow !== null
+      ? Number(Boolean(Number(payload.isFollow)))
+      : null;
+  if (isFollow === null && statusRef.taskStatusId) {
+    const [[sRow]] = await pool.query(
+      'SELECT is_follow FROM status WHERE status_id = ? AND is_deleted = 0 LIMIT 1',
+      [statusRef.taskStatusId]
+    );
+    isFollow = Number(Boolean(Number(sRow?.is_follow ?? 0)));
+  }
+  isFollow = isFollow ?? 0;
+
   const startDate = formatDateIso(payload.taskStartDate || payload.taskDate) || formatDateIso(new Date());
   const description = payload.description ? String(payload.description).trim() : null;
   const createdById = user?.userId || user?.id || null;
@@ -307,6 +379,7 @@ async function createTask(payload = {}, user = null) {
       task_type_color,
       task_status_id,
       task_status_name,
+      is_follow,
       description,
       company_id,
       company_name,
@@ -324,7 +397,7 @@ async function createTask(payload = {}, user = null) {
       task_start_time,
       is_active,
       is_deleted
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURTIME(), ?, CURTIME(), 1, 0)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURTIME(), ?, CURTIME(), 1, 0)`,
     [
       leadId,
       leadName,
@@ -335,6 +408,7 @@ async function createTask(payload = {}, user = null) {
       taskTypeColor,
       statusRef.taskStatusId,
       statusRef.taskStatusName,
+      isFollow,
       description,
       companyId,
       companyName,
@@ -369,6 +443,19 @@ async function updateTask(taskId, payload = {}) {
     resolveTaskStatus(payload.taskStatusId, payload.taskStatusName),
     resolveAssignedUser(payload.toUserId, payload.toUserName),
   ]);
+
+  let isFollow =
+    payload.isFollow !== undefined && payload.isFollow !== null
+      ? Number(Boolean(Number(payload.isFollow)))
+      : null;
+  if (isFollow === null && statusRef.taskStatusId) {
+    const [[sRow]] = await pool.query(
+      'SELECT is_follow FROM status WHERE status_id = ? AND is_deleted = 0 LIMIT 1',
+      [statusRef.taskStatusId]
+    );
+    isFollow = Number(Boolean(Number(sRow?.is_follow ?? 0)));
+  }
+  isFollow = isFollow ?? 0;
 
   const startDate = formatDateIso(payload.taskStartDate || payload.taskDate) || formatDateIso(new Date());
   const description = payload.description ? String(payload.description).trim() : null;
@@ -461,14 +548,27 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
     ]
   );
 
+  let followupIsFollow =
+    payload.isFollow !== undefined && payload.isFollow !== null
+      ? Number(Boolean(Number(payload.isFollow)))
+      : null;
+  if (followupIsFollow === null) {
+    const [[sRow]] = await pool.query(
+      'SELECT is_follow FROM status WHERE status_id = ? AND is_deleted = 0 LIMIT 1',
+      [taskStatusId]
+    );
+    followupIsFollow = Number(Boolean(Number(sRow?.is_follow ?? 0)));
+  }
+
   await pool.query(
     `UPDATE task
      SET task_status_id = ?,
          task_status_name = ?,
+         is_follow = ?,
          remark = ?,
          next_followup_date = ?
      WHERE task_id = ? AND is_deleted = 0`,
-    [taskStatusId, taskStatusName ?? '', remark, nextFollowupDate, taskId]
+    [taskStatusId, taskStatusName ?? '', followupIsFollow, remark, nextFollowupDate, taskId]
   );
 
   if (existingTask.leadId) {

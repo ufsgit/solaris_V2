@@ -1,10 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Lead } from '../../../lead.model';
 import {
   DataTableComponent,
   TableColumn,
 } from '../../../../../shared/components/data-table/data-table.component';
+import {
+  DropdownComponent,
+  SingleDropdownOption,
+} from '../../../../../shared/components/dropdown/dropdown.component';
 import {
   CreateTaskComponent,
   CreateTaskFormValue,
@@ -16,7 +21,7 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
 @Component({
   selector: 'app-lead-tasks-tab',
   standalone: true,
-  imports: [CommonModule, DataTableComponent, CreateTaskComponent, TaskFollowupComponent, ConfirmModalComponent],
+  imports: [CommonModule, FormsModule, DataTableComponent, DropdownComponent, CreateTaskComponent, TaskFollowupComponent, ConfirmModalComponent],
   template: `
     <section class="tab-card">
       <div class="section-head">
@@ -38,21 +43,51 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
         </button>
       </div>
 
-      @if (loading() || taskRows().length > 0) {
-        <app-data-table
-          [columns]="columns"
-          [rows]="taskRows()"
-          [loading]="loading()"
-          emptyText="No pending tasks"
-          [showPagination]="true"
-          [page]="currentPage()"
-          [limit]="limit"
-          [total]="totalTasks()"
-          [totalPages]="totalPages()"
-          (pageChange)="goToPage($event)"
-          (rowClick)="openFollowup($any($event))"
-        >
-          <ng-template #actions let-row>
+      <app-data-table
+        [columns]="columns"
+        [rows]="taskRows()"
+        [loading]="loading()"
+        emptyText="No tasks found."
+        [showPagination]="true"
+        [page]="currentPage()"
+        [limit]="limit"
+        [total]="totalTasks()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+        (rowClick)="openFollowup($any($event))"
+      >
+        <div table-toolbar class="toolbar-top">
+          <div class="filter-controls" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <div class="search-field" style="position: relative; flex: 1; min-width: 220px;">
+              <input
+                type="text"
+                placeholder="Search assigned user, status"
+                [ngModel]="searchQuery()"
+                (ngModelChange)="onSearchChange($event)"
+                style="width: 100%; padding: 8px 32px 8px 12px; border: 1px solid var(--color-border, #dbe2ea); border-radius: 8px;"
+              />
+              @if (searchQuery()) {
+                <button
+                  type="button"
+                  (click)="onSearchChange('')"
+                  style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: none; background: transparent; cursor: pointer;"
+                >
+                  ×
+                </button>
+              }
+            </div>
+            <div style="min-width: 200px;">
+              <app-dropdown
+                [staticOptions]="followFilterOptions"
+                placeholder="Filter Follow-up"
+                [selectedItems]="selectedFollow()"
+                (selectionChange)="onFollowFilterChange($event)"
+              />
+            </div>
+          </div>
+        </div>
+
+        <ng-template #actions let-row>
             <div class="row-actions">
               <button
                 type="button"
@@ -81,18 +116,6 @@ import { ConfirmModalComponent } from '../../../../../shared/components/confirm-
             </div>
           </ng-template>
         </app-data-table>
-      } @else {
-        <div class="empty-box">
-          <div class="empty-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-          </div>
-          <p class="empty-title">No pending tasks</p>
-          <p class="empty-sub">Scheduled follow-up tasks for {{ lead.leadName }} will appear here.</p>
-        </div>
-      }
     </section>
 
     <app-create-task
@@ -344,13 +367,22 @@ export class LeadTasksTabComponent implements OnInit, OnChanges {
     this.loadLeadTasks();
   }
   readonly loading = this.tasksState.leadTasksLoading;
+  readonly pagination = this.tasksState.leadTasksPagination;
+  readonly searchQuery = signal('');
+  readonly followFilterOptions: SingleDropdownOption[] = [
+    { id: -1, label: 'All' },
+    { id: 0, label: 'Not Follow-up (0)' },
+    { id: 1, label: 'Follow-up (1)' },
+  ];
+  readonly selectedFollow = signal<SingleDropdownOption[]>([
+    { id: 1, label: 'Follow-up (1)' },
+  ]);
+  readonly isFollowFilter = signal<number | null>(1);
   readonly page = signal(1);
   readonly limit = 10;
 
-  readonly totalTasks = computed(() => this.tasksState.leadTasks().length);
-  readonly totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.totalTasks() / this.limit))
-  );
+  readonly totalTasks = computed(() => this.pagination().total);
+  readonly totalPages = computed(() => this.pagination().totalPages);
   readonly currentPage = computed(() => Math.min(this.page(), this.totalPages()));
 
   readonly columns: TableColumn[] = [
@@ -363,19 +395,33 @@ export class LeadTasksTabComponent implements OnInit, OnChanges {
 
   readonly taskRows = computed<Record<string, unknown>[]>(() => {
     const start = (this.currentPage() - 1) * this.limit;
-    return this.tasksState
-      .leadTasks()
-      .slice(start, start + this.limit)
-      .map((t, idx) => ({
-        ...t,
-        rowNo: start + idx + 1,
-        actionRequiredDisplay: t.actionRequired,
-        taskStatusDisplay: t.taskStatusName,
-      }));
+    return this.tasksState.leadTasks().map((t, idx) => ({
+      ...t,
+      rowNo: start + idx + 1,
+      actionRequiredDisplay: t.actionRequired,
+      taskStatusDisplay: t.taskStatusName,
+    }));
   });
 
   goToPage(p: number): void {
-    this.page.set(Math.min(this.totalPages(), Math.max(1, p)));
+    const next = Math.min(this.totalPages(), Math.max(1, p));
+    if (next === this.page()) return;
+    this.page.set(next);
+    this.loadLeadTasks();
+  }
+
+  onSearchChange(value: string): void {
+    this.searchQuery.set(value);
+    this.page.set(1);
+    this.loadLeadTasks();
+  }
+
+  onFollowFilterChange(items: SingleDropdownOption[]): void {
+    const picked = items[0] ?? this.followFilterOptions[0];
+    this.selectedFollow.set([picked]);
+    this.isFollowFilter.set(picked.id === 0 || picked.id === 1 ? picked.id : null);
+    this.page.set(1);
+    this.loadLeadTasks();
   }
 
   ngOnInit(): void {
@@ -391,7 +437,14 @@ export class LeadTasksTabComponent implements OnInit, OnChanges {
 
   private loadLeadTasks(): void {
     if (!this.lead?.id) return;
-    this.tasksState.loadTasksByLead(this.lead.id).subscribe();
+    this.tasksState
+      .loadTasksByLead(this.lead.id, {
+        search: this.searchQuery(),
+        isFollow: this.isFollowFilter(),
+        page: this.page(),
+        limit: this.limit,
+      })
+      .subscribe();
   }
 
   openCreateTask(): void {
