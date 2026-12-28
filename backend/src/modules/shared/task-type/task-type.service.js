@@ -32,7 +32,8 @@ function mapTaskTypeRow(r) {
     manualCreation: Boolean(r.manual_creation),
     dailyTarget: r.daily_target,
     monthlyTarget: r.monthly_target,
-    managedStatusIds: Array.isArray(statuses) ? statuses.map(Number) : [],
+    statuses,
+    managedStatusIds: Array.isArray(statuses) ? statuses.map((s) => Number(s?.id ?? s)) : [],
   };
 }
 
@@ -137,9 +138,7 @@ async function createTaskType(payload) {
   const departments = payload.departmentId
     ? [{ id: payload.departmentId, name: payload.departmentName || '' }]
     : [];
-  const statuses = Array.isArray(payload.managedStatusIds)
-    ? payload.managedStatusIds
-    : [];
+  const statuses = Array.isArray(payload.statuses) ? payload.statuses : [];
 
   const [result] = await pool.query(
     `INSERT INTO task_type (
@@ -201,9 +200,7 @@ async function updateTaskType(id, payload) {
   const departments = payload.departmentId
     ? [{ id: payload.departmentId, name: payload.departmentName || '' }]
     : [];
-  const statuses = Array.isArray(payload.managedStatusIds)
-    ? payload.managedStatusIds
-    : [];
+  const statuses = Array.isArray(payload.statuses) ? payload.statuses : [];
 
   const [result] = await pool.query(
     `UPDATE task_type SET
@@ -262,9 +259,24 @@ async function deleteTaskType(id) {
   return result.affectedRows > 0;
 }
 
+async function getTaskTypeStatuses(taskTypeId) {
+  const [[row]] = await pool.query(
+    `SELECT statuses
+     FROM task_type
+     WHERE task_type_id = ? AND is_deleted = 0
+     LIMIT 1`,
+    [taskTypeId]
+  );
+  if (!row) return null;
+
+  const statuses = parseJsonField(row.statuses, []);
+  return Array.isArray(statuses) ? statuses : [];
+}
+
 module.exports = {
   listTaskTypes,
   getTaskTypeById,
+  getTaskTypeStatuses,
   createTaskType,
   updateTaskType,
   deleteTaskType,

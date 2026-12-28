@@ -28,7 +28,7 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
             <div class="tf-field">
               <label>Task Status <span class="req">*</span></label>
               <app-dropdown
-                type="task_status"
+                [staticOptions]="taskTypeStatuses()"
                 placeholder="-- Select Task Status --"
                 [selectedItems]="selectedStatus"
                 (selectionChange)="onStatusSelect($event)"
@@ -61,22 +61,6 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
             }
 
             @if (processFlowData(); as pf) {
-              @if (pf.nextTasks?.length > 0) {
-                <div class="tf-pf-box">
-                  <div class="tf-pf-title">Next Task</div>
-                  @for (nt of pf.nextTasks; track nt.flowTaskId) {
-                    <div class="tf-pf-row">
-                      <strong>{{ nt.taskName }}</strong>
-                      <span>
-                        {{ nt.branchName || '' }}
-                        @if (nt.departmentName) { · {{ nt.departmentName }} }
-                        @if (nt.showUser && nt.userName) { · {{ nt.userName }} }
-                      </span>
-                    </div>
-                  }
-                </div>
-              }
-
               @if (visibleCustomFields().length > 0) {
                 <div class="tf-pf-box">
                   <div class="tf-pf-title">Custom Fields</div>
@@ -137,6 +121,37 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
                         }
                       </div>
                     </div>
+                  }
+                </div>
+              }
+
+              @if (pf.nextTasks?.length > 0) {
+                <div class="tf-pf-box">
+                  <div class="tf-pf-title">Next Task</div>
+                  @for (nt of pf.nextTasks; track nt.flowTaskId) {
+                    <div class="tf-pf-row">
+                      <strong>{{ nt.taskName }}</strong>
+                      <span>
+                        @if (nt.companyName) { {{ nt.companyName }} }
+                        @if (nt.branchName) { @if (nt.companyName) { · }{{ nt.branchName }} }
+                        @if (nt.departmentName) { @if (nt.companyName || nt.branchName) { · }{{ nt.departmentName }} }
+                        @if (nt.showUser && nt.userName) { @if (nt.companyName || nt.branchName || nt.departmentName) { · }{{ nt.userName }} }
+                      </span>
+                    </div>
+                    @if (nt.showUser && !nt.userId) {
+                      <div class="tf-pf-row">
+                        <span>Assign User</span>
+                        <div class="tf-nt-user-dd">
+                          <app-dropdown
+                            type="user"
+                            [parentId]="nt.departmentId || null"
+                            placeholder="Select User"
+                            [selectedItems]="nextTaskUserSelections[nt.flowTaskId] || []"
+                            (selectionChange)="onNextTaskUserSelect(nt, $event)"
+                          />
+                        </div>
+                      </div>
+                    }
                   }
                 </div>
               }
@@ -298,6 +313,9 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
         font-size: 0.8rem;
         max-width: 190px;
       }
+      .tf-nt-user-dd {
+        min-width: 210px;
+      }
     `,
   ],
 })
@@ -311,6 +329,7 @@ export class TaskFollowupComponent implements OnChanges {
   @Output() saved = new EventEmitter<any>();
 
   readonly saving = signal(false);
+  readonly taskTypeStatuses = signal<SingleDropdownOption[]>([]);
   readonly processFlowData = signal<any>(null);
   readonly showFollowupDate = signal(false);
   readonly showRemark = signal(false);
@@ -318,6 +337,7 @@ export class TaskFollowupComponent implements OnChanges {
   nextFollowupDate = '';
   remark = '';
   customFieldValues: Record<number, any> = {};
+  nextTaskUserSelections: Record<number, SingleDropdownOption[]> = {};
 
   visibleCustomFields(): any[] {
     const fields = this.processFlowData()?.customFields;
@@ -331,15 +351,40 @@ export class TaskFollowupComponent implements OnChanges {
       this.nextFollowupDate = '';
       this.remark = '';
       this.customFieldValues = {};
+      this.nextTaskUserSelections = {};
       this.showFollowupDate.set(false);
       this.showRemark.set(false);
       this.processFlowData.set(null);
+      this.loadTaskTypeStatuses();
     }
+  }
+
+  private loadTaskTypeStatuses(): void {
+    const taskTypeId = Number(this.task?.taskTypeId ?? this.task?.task_type_id);
+    if (!taskTypeId) {
+      this.taskTypeStatuses.set([]);
+      return;
+    }
+    this.api
+      .get<{ success: boolean; data: Array<{ id: number; name: string }> }>(
+        `/shared/task-type/${taskTypeId}/task-type-status`
+      )
+      .subscribe({
+        next: (res) => {
+          const list = Array.isArray(res?.data) ? res.data : [];
+          this.taskTypeStatuses.set(
+            list.map((s) => ({ id: Number(s.id), label: String(s.name || '') }))
+          );
+        },
+        error: () => this.taskTypeStatuses.set([]),
+      });
   }
 
   onStatusSelect(items: SingleDropdownOption[]): void {
     this.selectedStatus = items;
     const statusId = items[0]?.id;
+    this.customFieldValues = {};
+    this.nextTaskUserSelections = {};
     if (!statusId) {
       this.showFollowupDate.set(false);
       this.showRemark.set(false);
@@ -371,13 +416,17 @@ export class TaskFollowupComponent implements OnChanges {
       },
     });
 
-    this.loadProcessFlow(statusId);
+    this.loadProcessFlow(statusId, 'taskStatus');
+  }
+
+  onNextTaskUserSelect(nt: any, items: SingleDropdownOption[]): void {
+    this.nextTaskUserSelections[nt.flowTaskId] = items;
   }
 
   onCustomFieldChange(cf: any, value: any): void {
     this.customFieldValues[cf.customFieldId] = value;
     if (cf.isEvent && cf.isDataEntry && this.selectedStatus[0]?.id) {
-      this.loadProcessFlow(this.selectedStatus[0].id);
+      this.loadProcessFlow(this.selectedStatus[0].id, 'customFields');
     }
   }
 
@@ -411,7 +460,7 @@ export class TaskFollowupComponent implements OnChanges {
     });
   }
 
-  private loadProcessFlow(statusId: number): void {
+  private loadProcessFlow(statusId: number, source: 'taskStatus' | 'customFields' = 'taskStatus'): void {
     const taskTypeId = Number(this.task?.taskTypeId ?? this.task?.task_type_id);
     if (!taskTypeId || !statusId) return;
 
@@ -427,32 +476,100 @@ export class TaskFollowupComponent implements OnChanges {
       ? Number(rawEfId[0])
       : Number(rawEfId);
 
-    const eventEntries = Object.entries(this.customFieldValues)
-      .filter(([, val]) => val !== undefined && val !== null && String(val).trim() !== '')
-      .map(([customFieldId, optionId]) => ({
-        customFieldId: Number(customFieldId),
-        optionId: String(optionId).trim(),
-      }))
-      .sort((a, b) => a.customFieldId - b.customFieldId);
+    const existingFields = Array.isArray(this.processFlowData()?.customFields)
+      ? this.processFlowData()!.customFields
+      : [];
+    const eventFieldIds = new Set(
+      existingFields
+        .filter((cf: any) => Boolean(cf.isEvent))
+        .map((cf: any) => Number(cf.customFieldId))
+    );
 
-    if (pfString) {
-      query.set('processFlowString', pfString);
-    } else if (efId > 0) {
+    const eventEntries =
+      source === 'customFields'
+        ? Object.entries(this.customFieldValues)
+            .filter(
+              ([id, val]) =>
+                eventFieldIds.has(Number(id)) &&
+                val !== undefined &&
+                val !== null &&
+                String(val).trim() !== ''
+            )
+            .map(([customFieldId, optionId]) => ({
+              customFieldId: Number(customFieldId),
+              optionId: String(optionId).trim(),
+            }))
+            .sort((a, b) => a.customFieldId - b.customFieldId)
+        : [];
+
+    if (efId > 0) {
       const base = `${efId}-${taskTypeId}-${statusId}`;
       const cfPart = eventEntries.map((e) => `${e.customFieldId}[${e.optionId}]`).join('-');
       query.set('processFlowString', cfPart ? `${base}-${cfPart}` : base);
+    } else if (pfString) {
+      query.set('processFlowString', pfString);
     }
 
-    this.api.get<{ success: boolean; data: any }>(`/web/task-process-flow/next-task?${query.toString()}`).subscribe({
+    this.api.get<{ success: boolean; data: any }>(`/shared/task-process-flow/next-task?${query.toString()}`).subscribe({
       next: (res) => {
         const data = res?.data ?? null;
-        this.processFlowData.set(data);
-        if (Array.isArray(data?.customFields)) {
-          for (const cf of data.customFields) {
-            if (this.customFieldValues[cf.customFieldId] === undefined && cf.currentValue !== undefined && cf.currentValue !== null) {
-              this.customFieldValues[cf.customFieldId] = cf.currentValue;
-            }
+        if (!data) {
+          this.processFlowData.set(null);
+          return;
+        }
+
+        const incomingFields = Array.isArray(data.customFields) ? data.customFields : [];
+        let mergedFields = incomingFields;
+
+        if (source === 'customFields') {
+          const seenIds = new Set(existingFields.map((cf: any) => Number(cf.customFieldId)));
+          const newFields = incomingFields.filter(
+            (cf: any) => !seenIds.has(Number(cf.customFieldId))
+          );
+          mergedFields = [...existingFields, ...newFields];
+        }
+
+        this.processFlowData.set({
+          ...data,
+          customFields: mergedFields,
+        });
+
+        for (const cf of mergedFields) {
+          const prefill = cf.currentOptionId ?? cf.currentValue;
+          if (this.customFieldValues[cf.customFieldId] === undefined && prefill !== undefined && prefill !== null && String(prefill).trim() !== '') {
+            this.customFieldValues[cf.customFieldId] = prefill;
           }
+        }
+        console.group(`[next-task:${source}] ${query.get('processFlowString') || ''}`);
+        console.log('requiresEventSelection:', data?.requiresEventSelection, 'flow:', data?.flow);
+        console.table(
+          mergedFields.map((cf: any) => ({
+            customFieldId: cf.customFieldId,
+            name: cf.customFieldName,
+            isViewOnly: cf.isViewOnly,
+            isEvent: cf.isEvent,
+            isDataEntry: cf.isDataEntry,
+            isMandatory: cf.isMandatory,
+            optionId: cf.optionId,
+            optionName: cf.optionName,
+            currentOptionId: cf.currentOptionId ?? null,
+            currentValue: cf.currentValue ?? null,
+            value: this.customFieldValues[cf.customFieldId] ?? cf.currentValue ?? null,
+          }))
+        );
+        console.log('documents:', data?.documents, 'nextTasks:', data?.nextTasks);
+        console.groupEnd();
+
+        // Auto-trigger next-task for hidden isEvent fields (isEvent=1, isDataEntry=0, isViewOnly=0) that have a saved lead value
+        const sentPf = query.get('processFlowString') || '';
+        const hasPendingHiddenEvent = incomingFields.some((cf: any) => {
+          if (!cf.isEvent || cf.isDataEntry || cf.isViewOnly) return false;
+          const val = this.customFieldValues[cf.customFieldId];
+          if (val === undefined || val === null || String(val).trim() === '') return false;
+          return !sentPf.includes(`-${cf.customFieldId}[`);
+        });
+        if (hasPendingHiddenEvent) {
+          this.loadProcessFlow(statusId, 'customFields');
         }
       },
       error: () => this.processFlowData.set(null),
@@ -503,7 +620,13 @@ export class TaskFollowupComponent implements OnChanges {
         updateInLeadStatus: pf?.flow?.updateInLeadStatus ?? 0,
         leadStatusId: pf?.flow?.leadStatusId ?? null,
         leadStatusName: pf?.flow?.leadStatusName ?? '',
-        nextTasks: Array.isArray(pf?.nextTasks) ? pf.nextTasks : [],
+        nextTasks: (Array.isArray(pf?.nextTasks) ? pf.nextTasks : []).map((nt: any) => {
+          const picked = this.nextTaskUserSelections[nt.flowTaskId]?.[0];
+          if (nt.showUser && !nt.userId && picked) {
+            return { ...nt, userId: picked.id, userName: picked.label };
+          }
+          return nt;
+        }),
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({

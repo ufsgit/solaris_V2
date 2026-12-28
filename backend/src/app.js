@@ -13,6 +13,8 @@ const sharedLeadsRoutes = require('./modules/shared/leads/leads.routes');
 const sharedLeadImportRoutes = require('./modules/shared/lead-import/lead-import.routes');
 const sharedFollowupRoutes = require('./modules/shared/followup/followup.routes');
 const sharedLeadDocumentRoutes = require('./modules/shared/lead_document/lead_document.routes');
+const sharedTaskProcessFlowRoutes = require('./modules/shared/task-process-flow/task-process-flow.routes');
+const sharedTaskTypeRoutes = require('./modules/shared/task-type/task-type.routes');
 
 // Web routes
 const webAuthRoutes = require('./modules/web/auth/auth.routes');
@@ -27,7 +29,6 @@ const webEnquiryForRoutes = require('./modules/web/enquiry-for/enquiry-for.route
 const webStatusRoutes = require('./modules/web/status/status.routes');
 const webCustomSectionsRoutes = require('./modules/web/custom-fields/custom-sections/custom-sections.routes');
 const webCustomFieldsRoutes = require('./modules/web/custom-fields/custom-fields/custom-fields.routes');
-const webTaskProcessFlowRoutes = require('./modules/web/task-process-flow/task-process-flow.routes');
 const webEfMappingsRoutes = require('./modules/web/ef-mappings/ef-mappings.routes');
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 const webProcessFlowRoutes = require('./modules/web/process-flow/process-flow.routes');
@@ -146,6 +147,8 @@ app.use('/api/shared/leads', sharedLeadsRoutes);
 app.use('/api/shared/lead-import', sharedLeadImportRoutes);
 app.use('/api/shared/followup', sharedFollowupRoutes);
 app.use('/api/shared/lead-document', sharedLeadDocumentRoutes);
+app.use('/api/shared/task-process-flow', sharedTaskProcessFlowRoutes);
+app.use('/api/shared/task-type', sharedTaskTypeRoutes);
 
 // Web routes
 app.use('/api', authMiddleware);
@@ -169,7 +172,6 @@ app.use('/api/web/dropdown', webDropdownRoutes);
 app.use('/api/web/status', webStatusRoutes);
 app.use('/api/web/custom-fields', webCustomSectionsRoutes);
 app.use('/api/web/custom-fields', webCustomFieldsRoutes);
-app.use('/api/web/task-process-flow', webTaskProcessFlowRoutes);
 app.use('/api/web/custom-fields/ef-mappings', webEfMappingsRoutes);
 app.use('/api/web/source', webSourceRoutes);
 app.use('/api/web/item-categories', webItemCategoriesRoutes);

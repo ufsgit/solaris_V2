@@ -47,10 +47,38 @@ async function getNextTask({
   const requiresEventSelection = flowRows.length > 1;
   const flow = flowRows.length === 1 ? flowRows[0] : null;
 
-  const customFields = cfRows.map((c) => ({
-    ...c,
-    options: parseJsonArray(c.options),
-  }));
+  const needsLeadValues =
+    parsedLeadId &&
+    cfRows.some(
+      (c) =>
+        Number(c.isViewOnly) === 1 ||
+        (Number(c.isEvent) === 1 && Number(c.isDataEntry) === 0)
+    );
+
+  let leadRow = null;
+  if (needsLeadValues) {
+    const [[row]] = await pool.query(
+      'SELECT * FROM leads WHERE lead_id = ? AND is_deleted = 0 LIMIT 1',
+      [parsedLeadId]
+    );
+    leadRow = row || null;
+  }
+
+  const customFields = cfRows.map((c) => {
+    const shouldAttachLeadVal =
+      leadRow &&
+      (Number(c.isViewOnly) === 1 ||
+        (Number(c.isEvent) === 1 && Number(c.isDataEntry) === 0));
+    const fieldName = shouldAttachLeadVal && c.fieldName ? String(c.fieldName).trim() : '';
+    const rawVal = fieldName ? leadRow[fieldName] : undefined;
+    const rawOptId = fieldName ? leadRow[`${fieldName}_option_id`] : undefined;
+    return {
+      ...c,
+      currentValue: rawVal !== undefined ? rawVal : null,
+      currentOptionId: rawOptId !== undefined ? rawOptId : null,
+      options: parseJsonArray(c.options),
+    };
+  });
 
   return {
     leadId: parsedLeadId,

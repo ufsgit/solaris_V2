@@ -22,6 +22,7 @@ export interface TaskTypeRecord {
   manualCreation: boolean;
   dailyTarget: number;
   monthlyTarget: number;
+  statuses?: Array<{ id: number; name: string }>;
   managedStatusIds: number[];
 }
 
@@ -44,6 +45,7 @@ export interface TaskTypePayload {
   manualCreation: boolean;
   dailyTarget: number;
   monthlyTarget: number;
+  statuses: Array<{ id: number; name: string }>;
   managedStatusIds: number[];
 }
 

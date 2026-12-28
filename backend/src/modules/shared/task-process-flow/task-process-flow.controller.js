@@ -1,4 +1,4 @@
-const taskProcessFlowService = require('../../shared/task-process-flow/task-process-flow.service');
+const taskProcessFlowService = require('./task-process-flow.service');
 
 async function getNextTask(req, res) {
   try {

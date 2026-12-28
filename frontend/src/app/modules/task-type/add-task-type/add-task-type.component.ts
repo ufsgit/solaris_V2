@@ -69,6 +69,7 @@ export class AddTaskTypeComponent implements OnInit {
   readonly statusLoading = signal(false);
   private statusPage = 1;
   private statusTotalPages = 1;
+  private initialSavedStatusMap = new Map<number, string>();
 
   readonly allManageStatusesSelected = computed(
     () =>
@@ -107,7 +108,11 @@ export class AddTaskTypeComponent implements OnInit {
           this.manualCreation = Boolean(d.manualCreation);
           this.dailyTarget = d.dailyTarget ?? 0;
           this.monthlyTarget = d.monthlyTarget ?? 0;
-          this.selectedManageStatusIds.set(d.managedStatusIds ?? []);
+          const savedStatuses = Array.isArray(d.statuses) ? d.statuses : [];
+          this.initialSavedStatusMap = new Map(savedStatuses.map((s) => [Number(s.id), s.name]));
+          this.selectedManageStatusIds.set(
+            savedStatuses.length > 0 ? savedStatuses.map((s) => s.id) : (d.managedStatusIds ?? [])
+          );
         },
       });
     }
@@ -235,6 +240,13 @@ export class AddTaskTypeComponent implements OnInit {
       return;
     }
 
+    const selectedIds = [...this.selectedManageStatusIds()];
+    const loadedNameById = new Map(this.manageStatusList().map((s) => [s.id, s.name]));
+    const statuses = selectedIds.map((id) => ({
+      id,
+      name: loadedNameById.get(id) ?? this.initialSavedStatusMap.get(id) ?? '',
+    }));
+
     const payload = {
       name,
       icon: this.taskTypeIcon || null,
@@ -254,7 +266,8 @@ export class AddTaskTypeComponent implements OnInit {
       manualCreation: this.manualCreation,
       dailyTarget: Number(this.dailyTarget ?? 0),
       monthlyTarget: Number(this.monthlyTarget ?? 0),
-      managedStatusIds: [...this.selectedManageStatusIds()],
+      statuses,
+      managedStatusIds: selectedIds,
     };
 
     this.saving.set(true);
