@@ -284,7 +284,7 @@ const swaggerSpec = {
         },
       },
     },
-    '/api/mobile/leads': {
+    '/api/mobile/leads/mobileleadslist': {
       get: {
         tags: ['Mobile'],
         summary: 'Mobile Leads List (Lightweight)',

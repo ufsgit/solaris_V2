@@ -1,8 +1,8 @@
 const express = require('express');
-const { listLeads } = require('./leads.controller');
+const { mobileLeadsList } = require('./leads.controller');
 
 const router = express.Router();
 
-router.get('/', listLeads);
+router.get('/mobileleadslist', mobileLeadsList);
 
 module.exports = router;

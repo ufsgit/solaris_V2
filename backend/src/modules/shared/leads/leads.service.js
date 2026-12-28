@@ -100,34 +100,19 @@ const MOBILE_LEAD_COLUMNS = [
   'lead_name',
   'country_code',
   'phone',
-  'enquiry_for',
+  'enquiry_for_id',
+  'enquiry_for_name',
+  'status_id',
   'status_name',
   'is_follow',
   'color',
+  'priority_id',
   'priority_name',
+  'assigned_to',
   'assigned_to_name',
   'follow_up_date',
   'created_at',
 ].join(', ');
-
-function mapMobileLeadRow(row) {
-  return {
-    id: row.lead_id,
-    leadCode: `L${String(row.lead_id).padStart(6, '0')}`,
-    leadName: row.lead_name || '',
-    countryCode: row.country_code || '',
-    phone: row.phone || '',
-    enquiryFor: extractEnquiryForName(row),
-    statusName: row.status_name || '',
-    isFollow: Boolean(row.is_follow),
-    color: row.color || '#000000',
-    priority: row.priority_name || '',
-    assignedTo: row.assigned_to_name || '',
-    followUpDate: formatDateTimeInput(row.follow_up_date),
-    dateAdded: formatDateAdded(row.created_at),
-    createdAt: row.created_at,
-  };
-}
 
 function mapLeadRow(row) {
   const enquiryForDisplay = extractEnquiryForName(row);
@@ -311,7 +296,7 @@ async function queryPaginatedLeads({
   );
 
   return {
-    items: rows.map(mapper),
+    items: typeof mapper === 'function' ? rows.map(mapper) : rows,
     pagination: {
       page: safePage,
       limit: safeLimit,
@@ -450,11 +435,11 @@ async function getCalendarLeads({
 /**
  * GET (paginated lightweight summary list for Mobile) directly from leads table via parameterized SQL.
  */
-async function getMobileLeads(filters = {}) {
+async function mobileLeadsList(filters = {}) {
   return queryPaginatedLeads({
     ...filters,
     columns: MOBILE_LEAD_COLUMNS,
-    mapper: mapMobileLeadRow,
+    mapper: null,
   });
 }
 
@@ -1289,7 +1274,8 @@ async function getCustomFieldsByEnquiries(efIds = [], isCreate = false) {
 module.exports = {
   getLeads,
   getCalendarLeads,
-  getMobileLeads,
+  mobileLeadsList,
+  getMobileLeads: mobileLeadsList,
   getLeadById,
   getLeadOptions,
   getCustomFieldsByEnquiries,

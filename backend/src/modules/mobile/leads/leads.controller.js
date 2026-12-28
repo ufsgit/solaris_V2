@@ -1,9 +1,9 @@
-const { getMobileLeads } = require('../../shared/leads/leads.service');
+const { mobileLeadsList: getMobileLeadsList } = require('../../shared/leads/leads.service');
 
 /**
- * GET /api/mobile/leads - Lightweight paginated lead summary list for mobile users.
+ * GET /api/mobile/leads/mobileleadslist - Lightweight paginated lead summary list for mobile users.
  */
-async function listLeads(req, res) {
+async function mobileLeadsList(req, res) {
   try {
     const page = Math.max(1, Number(req.query?.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(req.query?.limit) || 10));
@@ -12,7 +12,7 @@ async function listLeads(req, res) {
     const priority = typeof req.query?.priority === 'string' ? req.query.priority.trim() : '';
     const assignedTo = req.query?.assignedTo ? Number(req.query.assignedTo) : null;
 
-    const { items, pagination } = await getMobileLeads({
+    const { items, pagination } = await getMobileLeadsList({
       page,
       limit,
       search,
@@ -37,5 +37,5 @@ async function listLeads(req, res) {
 }
 
 module.exports = {
-  listLeads,
+  mobileLeadsList,
 };
