@@ -1499,13 +1499,13 @@ import { FormatPhonePipe } from '../../../shared/pipes/format-phone.pipe';
         letter-spacing: -0.02em;
       }
 
-      /* Sliding Pill Segmented Switch */
+      /* Segmented Switch */
       .view-switcher {
         position: relative;
         display: inline-flex;
         align-items: center;
         padding: 4px;
-        border-radius: var(--leads-radius-pill);
+        border-radius: 8px;
         background: rgba(143, 184, 255, 0.14);
         border: 1px solid var(--leads-border-soft);
       }
@@ -1516,7 +1516,7 @@ import { FormatPhonePipe } from '../../../shared/pipes/format-phone.pipe';
         left: 4px;
         width: calc(50% - 4px);
         height: calc(100% - 8px);
-        border-radius: var(--leads-radius-pill);
+        border-radius: 6px;
         background: linear-gradient(135deg, var(--leads-accent-start), var(--leads-accent-end));
         box-shadow: 0 4px 12px rgba(143, 184, 255, 0.45);
         transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1530,7 +1530,7 @@ import { FormatPhonePipe } from '../../../shared/pipes/format-phone.pipe';
       .view-switch-btn {
         position: relative;
         z-index: 1;
-        border-radius: var(--leads-radius-pill);
+        border-radius: 6px;
         transition: color 0.2s ease;
         min-width: 96px;
         justify-content: center;
@@ -1575,6 +1575,11 @@ import { FormatPhonePipe } from '../../../shared/pipes/format-phone.pipe';
         background: transparent !important;
         padding: 0 !important;
         box-shadow: none !important;
+      }
+
+      .leads-search-box ::ng-deep .debounced-search-input,
+      .leads-filter-group ::ng-deep .dd-trigger {
+        border-radius: 8px;
       }
 
       /* Floating Card Table Rows */

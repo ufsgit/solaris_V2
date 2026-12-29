@@ -272,6 +272,7 @@ import { LeadService } from '../lead.service';
                     type="lead_status"
                     placeholder="-- Select Status --"
                     [selectedItems]="selectedStatus"
+                    [openUp]="true"
                     (selectionChange)="onStatusSelect($event)"
                   />
                 </div>

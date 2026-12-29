@@ -243,6 +243,7 @@ interface DropdownApiResponse {
       .dd-list {
         max-height: 220px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         display: flex;
         flex-direction: column;
         padding: 4px;
@@ -258,6 +259,7 @@ interface DropdownApiResponse {
         border-radius: 999px;
       }
       .dd-option {
+        flex-shrink: 0;
         padding: 8px 10px;
         border: none;
         border-radius: 8px;
