@@ -47,6 +47,7 @@ export interface SelectableCustomField {
   value: string;
   isViewOnly: boolean;
   isEvent: boolean;
+  isFlow: boolean;
   isDataEntry: boolean;
   isMandatory: boolean;
 }
@@ -199,11 +200,13 @@ export class AddProcessFlowComponent implements OnInit {
               value: '',
               isViewOnly: false,
               isEvent: false,
+              isFlow: false,
               isDataEntry: false,
               isMandatory: false,
             };
           });
-          this.customFields.set(append ? [...this.customFields(), ...list] : list);
+          const merged = append ? [...this.customFields(), ...list] : list;
+          this.customFields.set(this.mergeCommittedIntoCustomFields(merged));
           this.cfTotalPages = res?.pagination?.totalPages ?? 1;
         },
       });
@@ -233,34 +236,58 @@ export class AddProcessFlowComponent implements OnInit {
     this.isCustomFieldsModalOpen.set(true);
   }
 
-  closeCustomFieldsModal(): void {
+  private mergeCommittedIntoCustomFields(fields: SelectableCustomField[]): SelectableCustomField[] {
     const committedById = new Map(this.committedCustomFields().map((f) => [f.id, f]));
-    this.customFields.update((fields) =>
-      fields.map((f) => {
-        const saved = committedById.get(f.id);
-        return saved
-          ? { ...f, ...saved, selectedValueItems: [...(saved.selectedValueItems ?? [])] }
-          : {
-              ...f,
-              selected: false,
-              isViewOnly: false,
-              isEvent: false,
-              isDataEntry: false,
-              isMandatory: false,
-              value: '',
-              selectedValueItems: [],
-            };
-      })
-    );
+    return fields.map((f) => {
+      const saved = committedById.get(f.id);
+      return saved
+        ? {
+            ...f,
+            selected: saved.selected,
+            value: saved.value,
+            isViewOnly: saved.isViewOnly,
+            isEvent: saved.isEvent,
+            isFlow: saved.isFlow,
+            isDataEntry: saved.isDataEntry,
+            isMandatory: saved.isMandatory,
+            selectedValueItems: [...(saved.selectedValueItems ?? [])],
+          }
+        : {
+            ...f,
+            selected: false,
+            isViewOnly: false,
+            isEvent: false,
+            isFlow: false,
+            isDataEntry: false,
+            isMandatory: false,
+            value: '',
+            selectedValueItems: [],
+          };
+    });
+  }
+
+  closeCustomFieldsModal(): void {
+    this.customFields.update((fields) => this.mergeCommittedIntoCustomFields(fields));
     this.isCustomFieldsModalOpen.set(false);
   }
 
   applyCustomFieldsModal(): void {
-    this.committedCustomFields.set(
-      this.customFields()
-        .filter((f) => f.isViewOnly || f.isEvent || f.isDataEntry || f.isMandatory)
-        .map((f) => ({ ...f }))
+    const selected = this.customFields().filter(
+      (f) => f.isViewOnly || f.isEvent || f.isFlow || f.isDataEntry || f.isMandatory
     );
+    const missingFlowVal = selected.find(
+      (f) =>
+        f.isFlow &&
+        (!f.selectedValueItems?.length && !String(f.value || '').trim())
+    );
+    if (missingFlowVal) {
+      void this.alertService.warning(
+        'Validation',
+        `Please select or enter a value for "${missingFlowVal.label}" when Flow is enabled.`
+      );
+      return;
+    }
+    this.committedCustomFields.set(selected.map((f) => ({ ...f })));
     this.isCustomFieldsModalOpen.set(false);
   }
 
@@ -283,6 +310,7 @@ export class AddProcessFlowComponent implements OnInit {
     if (field.selected) {
       field.isViewOnly = false;
       field.isEvent = false;
+      field.isFlow = false;
       field.isDataEntry = false;
       field.isMandatory = false;
       field.value = '';
@@ -291,6 +319,7 @@ export class AddProcessFlowComponent implements OnInit {
     } else {
       field.isDataEntry = true;
       field.isEvent = true;
+      field.isFlow = false;
       field.isMandatory = true;
       field.isViewOnly = false;
       field.selected = true;
@@ -310,13 +339,14 @@ export class AddProcessFlowComponent implements OnInit {
       field.isDataEntry = true;
       field.isViewOnly = false;
     }
-    if (!field.isEvent || field.isViewOnly || field.isDataEntry) {
+    if (!field.isFlow) {
       field.value = '';
       field.selectedValueItems = [];
     }
     field.selected = Boolean(
       field.isViewOnly ||
         field.isEvent ||
+        field.isFlow ||
         field.isDataEntry ||
         field.isMandatory
     );
@@ -576,10 +606,12 @@ export class AddProcessFlowComponent implements OnInit {
               value: cf.optionName || '',
               isViewOnly: Boolean(cf.isViewOnly),
               isEvent: Boolean(cf.isEvent),
+              isFlow: Boolean(cf.isFlow),
               isDataEntry: Boolean(cf.isDataEntry),
               isMandatory: Boolean(cf.isMandatory),
             }))
           );
+          this.customFields.update((fields) => this.mergeCommittedIntoCustomFields(fields));
         }
         if (Array.isArray(d.documents) && d.documents.length > 0) {
           const docMap = new Map<number, { view: boolean; selected: boolean; mandatory: boolean }>(
@@ -628,6 +660,19 @@ export class AddProcessFlowComponent implements OnInit {
       return;
     }
 
+    const missingFlowVal = this.committedCustomFields().find(
+      (cf) =>
+        cf.isFlow &&
+        (!cf.selectedValueItems?.length && !String(cf.value || '').trim())
+    );
+    if (missingFlowVal) {
+      void this.alertService.warning(
+        'Validation',
+        `Please select or enter a value for "${missingFlowVal.label}" when Flow is enabled.`
+      );
+      return;
+    }
+
     this.saving.set(true);
     const ls = this.selectedLeadStatusItems[0];
     const br = this.selectedBranchItems[0];
@@ -635,10 +680,10 @@ export class AddProcessFlowComponent implements OnInit {
     const ct = this.selectedCreateTaskTypeItems[0];
     const usr = this.selectedUserItems[0];
 
+    const ef = efList[0];
     const payload = {
-      enquiryForId: efList.map((e) => e.id),
-      enquiryFor: efList.map((e) => ({ id: e.id, name: e.label })),
-      enquiryForName: efList.map((e) => e.label).join(', '),
+      enquiryForId: ef?.id ?? null,
+      enquiryForName: ef?.label ?? '',
       taskTypeId: tt?.id ?? null,
       taskTypeName: tt?.label ?? '',
       statusId: st?.id ?? null,
@@ -656,6 +701,7 @@ export class AddProcessFlowComponent implements OnInit {
         optionName: cf.selectedValueItems?.[0]?.label ?? (cf.value || null),
         isViewOnly: cf.isViewOnly,
         isEvent: cf.isEvent,
+        isFlow: cf.isFlow,
         isDataEntry: cf.isDataEntry,
         isMandatory: cf.isMandatory,
       })),

@@ -38,7 +38,7 @@ export class DocumentsService {
     if (limit) query.set('limit', String(limit));
     const qs = query.toString();
     return this.api.get<DocumentsApiResponse<DocumentTypeItem[]>>(
-      `/web/documents${qs ? '?' + qs : ''}`
+      `/shared/documents${qs ? '?' + qs : ''}`
     );
   }
 
@@ -48,17 +48,17 @@ export class DocumentsService {
     categoryName?: string;
     isMandatory?: boolean;
   }): Observable<DocumentsApiResponse<DocumentTypeItem>> {
-    return this.api.post<DocumentsApiResponse<DocumentTypeItem>>('/web/documents', payload);
+    return this.api.post<DocumentsApiResponse<DocumentTypeItem>>('/shared/documents', payload);
   }
 
   updateDocumentType(
     id: number,
     payload: { name: string; categoryId?: number | null; categoryName?: string; isMandatory?: boolean }
   ): Observable<DocumentsApiResponse<null>> {
-    return this.api.put<DocumentsApiResponse<null>>(`/web/documents/${id}`, payload);
+    return this.api.put<DocumentsApiResponse<null>>(`/shared/documents/${id}`, payload);
   }
 
   deleteDocumentType(id: number): Observable<DocumentsApiResponse<null>> {
-    return this.api.delete<DocumentsApiResponse<null>>(`/web/documents/${id}`);
+    return this.api.delete<DocumentsApiResponse<null>>(`/shared/documents/${id}`);
   }
 }

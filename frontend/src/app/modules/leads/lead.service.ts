@@ -245,7 +245,7 @@ export class LeadService {
 
   getDocumentTypes(): Observable<DocumentTypeOption[]> {
     return this.api
-      .get<ApiResponse<DocumentTypeOption[]>>('/web/documents')
+      .get<ApiResponse<DocumentTypeOption[]>>('/shared/documents')
       .pipe(map((res) => res.data ?? []));
   }
 

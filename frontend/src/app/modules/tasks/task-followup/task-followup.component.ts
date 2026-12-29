@@ -27,12 +27,24 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
           <form class="tf-body" (ngSubmit)="onSubmit()">
             <div class="tf-field">
               <label>Task Status <span class="req">*</span></label>
-              <app-dropdown
-                [staticOptions]="taskTypeStatuses()"
-                placeholder="-- Select Task Status --"
-                [selectedItems]="selectedStatus"
-                (selectionChange)="onStatusSelect($event)"
-              />
+              @if (loadingStatuses()) {
+                <div class="tf-status-empty">Loading statuses...</div>
+              } @else if (taskTypeStatuses().length === 0) {
+                <div class="tf-status-empty">No task statuses configured for this task type.</div>
+              } @else {
+                <div class="tf-status-chips" role="radiogroup" aria-label="Task Status">
+                  @for (st of taskTypeStatuses(); track st.id) {
+                    <button
+                      type="button"
+                      class="tf-status-chip"
+                      [class.active]="selectedStatus.length > 0 && selectedStatus[0].id === st.id"
+                      (click)="onStatusSelect([st])"
+                    >
+                      {{ st.label }}
+                    </button>
+                  }
+                </div>
+              }
             </div>
 
             @if (showFollowupDate()) {
@@ -69,17 +81,15 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
                       <span>{{ cf.customFieldName }}@if (cf.isMandatory) { <span class="req">*</span> }</span>
                       @if (cf.isDataEntry) {
                         @if (cf.options?.length > 0) {
-                          <select
-                            class="tf-cf-input"
-                            [name]="'cf_' + cf.customFieldId"
-                            [(ngModel)]="customFieldValues[cf.customFieldId]"
-                            (ngModelChange)="onCustomFieldChange(cf, $event)"
-                          >
-                            <option value="">-- Select --</option>
-                            @for (opt of cf.options; track opt.optionId) {
-                              <option [value]="opt.optionId">{{ opt.optionLabel }}</option>
-                            }
-                          </select>
+                          <div class="tf-cf-dd">
+                            <app-dropdown
+                              [staticOptions]="getCustomFieldStaticOptions(cf)"
+                              placeholder="-- Select --"
+                              [clearable]="!cf.isMandatory"
+                              [selectedItems]="getCustomFieldDropdownSelection(cf)"
+                              (selectionChange)="onCustomFieldDropdownSelect(cf, $event)"
+                            />
+                          </div>
                         } @else {
                           <input
                             class="tf-cf-input"
@@ -316,6 +326,42 @@ import { DropdownComponent, SingleDropdownOption } from '../../../shared/compone
       .tf-nt-user-dd {
         min-width: 210px;
       }
+      .tf-cf-dd {
+        min-width: 180px;
+      }
+      .tf-status-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .tf-status-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--color-border, #dbe2ea);
+        background: var(--color-surface-subtle, #f8fafc);
+        color: var(--color-text, #1e293b);
+        font-size: 0.85rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .tf-status-chip:hover {
+        border-color: var(--primary-color, #2563eb);
+        color: var(--primary-color, #2563eb);
+      }
+      .tf-status-chip.active {
+        background: var(--primary-color, #2563eb);
+        border-color: var(--primary-color, #2563eb);
+        color: #ffffff;
+        font-weight: 600;
+      }
+      .tf-status-empty {
+        font-size: 0.85rem;
+        color: var(--color-text-muted, #64748b);
+        padding: 4px 0;
+      }
     `,
   ],
 })
@@ -329,6 +375,7 @@ export class TaskFollowupComponent implements OnChanges {
   @Output() saved = new EventEmitter<any>();
 
   readonly saving = signal(false);
+  readonly loadingStatuses = signal(false);
   readonly taskTypeStatuses = signal<SingleDropdownOption[]>([]);
   readonly processFlowData = signal<any>(null);
   readonly showFollowupDate = signal(false);
@@ -365,10 +412,12 @@ export class TaskFollowupComponent implements OnChanges {
       this.taskTypeStatuses.set([]);
       return;
     }
+    this.loadingStatuses.set(true);
     this.api
       .get<{ success: boolean; data: Array<{ id: number; name: string }> }>(
         `/shared/task-type/${taskTypeId}/task-type-status`
       )
+      .pipe(finalize(() => this.loadingStatuses.set(false)))
       .subscribe({
         next: (res) => {
           const list = Array.isArray(res?.data) ? res.data : [];
@@ -423,9 +472,36 @@ export class TaskFollowupComponent implements OnChanges {
     this.nextTaskUserSelections[nt.flowTaskId] = items;
   }
 
+  getCustomFieldStaticOptions(cf: any): SingleDropdownOption[] {
+    if (!Array.isArray(cf._staticOptions)) {
+      cf._staticOptions = (Array.isArray(cf.options) ? cf.options : []).map((opt: any) => ({
+        id: Number(opt.optionId),
+        label: String(opt.optionLabel ?? ''),
+      }));
+    }
+    return cf._staticOptions;
+  }
+
+  getCustomFieldDropdownSelection(cf: any): SingleDropdownOption[] {
+    const val = this.customFieldValues[cf.customFieldId];
+    if (val === undefined || val === null || String(val).trim() === '') return [];
+    const match = this.getCustomFieldStaticOptions(cf).find(
+      (opt) => String(opt.id) === String(val) || opt.label === String(val)
+    );
+    return match ? [match] : [];
+  }
+
+  onCustomFieldDropdownSelect(cf: any, items: SingleDropdownOption[]): void {
+    const val = items[0]?.id !== undefined ? String(items[0].id) : '';
+    this.onCustomFieldChange(cf, val);
+  }
+
   onCustomFieldChange(cf: any, value: any): void {
     this.customFieldValues[cf.customFieldId] = value;
-    if (cf.isEvent && cf.isDataEntry && this.selectedStatus[0]?.id) {
+    const shouldTrigger =
+      Boolean(cf.isEvent) ||
+      (Boolean(cf.isFlow) && Boolean(this.processFlowData()?.requiresEventSelection));
+    if (shouldTrigger && cf.isDataEntry && this.selectedStatus[0]?.id) {
       this.loadProcessFlow(this.selectedStatus[0].id, 'customFields');
     }
   }
@@ -479,9 +555,10 @@ export class TaskFollowupComponent implements OnChanges {
     const existingFields = Array.isArray(this.processFlowData()?.customFields)
       ? this.processFlowData()!.customFields
       : [];
+    const requiresEventSel = Boolean(this.processFlowData()?.requiresEventSelection);
     const eventFieldIds = new Set(
       existingFields
-        .filter((cf: any) => Boolean(cf.isEvent))
+        .filter((cf: any) => Boolean(cf.isEvent) || (Boolean(cf.isFlow) && requiresEventSel))
         .map((cf: any) => Number(cf.customFieldId))
     );
 
@@ -611,7 +688,7 @@ export class TaskFollowupComponent implements OnChanges {
 
     this.saving.set(true);
     this.api
-      .post<{ success: boolean; data: any }>(`/web/tasks/${this.task.taskId}/followup`, {
+      .post<{ success: boolean; data: any }>(`/shared/tasks/${this.task.taskId}/followup`, {
         taskStatusId: this.selectedStatus[0].id,
         taskStatusName: this.selectedStatus[0].label,
         nextFollowupDate: this.nextFollowupDate || null,

@@ -90,7 +90,7 @@ export class TasksStateService {
       params['isFollow'] = String(normalized.isFollow);
     }
 
-    return this.api.get<ApiResponse<TaskRow[]>>('/web/tasks', params).pipe(
+    return this.api.get<ApiResponse<TaskRow[]>>('/shared/tasks', params).pipe(
       tap((res) => {
         const rows = res.data ?? [];
         this.tasks.set(rows);
@@ -132,7 +132,7 @@ export class TasksStateService {
       params['isFollow'] = String(normalized.isFollow);
     }
 
-    return this.api.get<ApiResponse<TaskRow[]>>('/web/tasks/lead-tasks', params).pipe(
+    return this.api.get<ApiResponse<TaskRow[]>>('/shared/tasks/lead-tasks', params).pipe(
       tap((res) => {
         const rows = res.data ?? [];
         this.leadTasks.set(rows);
@@ -157,7 +157,7 @@ export class TasksStateService {
   }
 
   createTask(payload: SaveTaskPayload): Observable<TaskRow> {
-    return this.api.post<ApiResponse<TaskRow>>('/web/tasks', payload).pipe(
+    return this.api.post<ApiResponse<TaskRow>>('/shared/tasks', payload).pipe(
       map((res) => res.data),
       tap((created) => {
         if (created) {
@@ -168,7 +168,7 @@ export class TasksStateService {
   }
 
   updateTask(taskId: number, payload: SaveTaskPayload): Observable<TaskRow> {
-    return this.api.put<ApiResponse<TaskRow>>(`/web/tasks/${taskId}`, payload).pipe(
+    return this.api.put<ApiResponse<TaskRow>>(`/shared/tasks/${taskId}`, payload).pipe(
       map((res) => res.data),
       tap((updated) => {
         if (updated) {
@@ -184,7 +184,7 @@ export class TasksStateService {
   }
 
   deleteTask(taskId: number): Observable<void> {
-    return this.api.delete<ApiResponse<unknown>>(`/web/tasks/${taskId}`).pipe(
+    return this.api.delete<ApiResponse<unknown>>(`/shared/tasks/${taskId}`).pipe(
       map(() => undefined),
       tap(() => {
         this.tasks.update((list) => list.filter((item) => item.taskId !== taskId));
