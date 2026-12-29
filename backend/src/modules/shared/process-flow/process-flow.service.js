@@ -71,26 +71,30 @@ async function listProcessFlows({ search = '', enquiryForId = null, page = 1, li
 }
 
 function buildProcessFlowString(payload = {}) {
-  const enquiryForIds = Array.isArray(payload.enquiryForId)
-    ? payload.enquiryForId.filter((id) => id != null).join(',')
-    : payload.enquiryForId != null
-    ? String(payload.enquiryForId)
-    : '';
+  const enquiryForId = payload.enquiryForId != null ? String(payload.enquiryForId) : '';
   const taskTypeId = payload.taskTypeId != null ? String(payload.taskTypeId) : '';
   const statusId = payload.statusId != null ? String(payload.statusId) : '';
   const cfParts = Array.isArray(payload.customFields)
     ? payload.customFields
-        .map((cf) => ({
-          cfId: cf?.customFieldId ?? cf?.id,
-          optionId: cf?.optionId,
-          isEvent: cf?.isEvent ?? cf?.is_event ?? 1,
-        }))
-        .filter((cf) => Number(cf.isEvent) === 1 && cf.cfId != null && cf.optionId != null && cf.optionId !== '')
+        .map((cf) => {
+          const flowVal =
+            cf?.optionId != null && cf.optionId !== ''
+              ? cf.optionId
+              : cf?.optionName != null && String(cf.optionName).trim() !== ''
+              ? String(cf.optionName).trim()
+              : null;
+          return {
+            cfId: cf?.customFieldId ?? cf?.id,
+            flowVal,
+            isFlow: cf?.isFlow ?? cf?.is_flow ?? 0,
+          };
+        })
+        .filter((cf) => Number(cf.isFlow) === 1 && cf.cfId != null && cf.flowVal != null)
         .sort((a, b) => Number(a.cfId) - Number(b.cfId))
-        .map((cf) => `${cf.cfId}[${cf.optionId}]`)
+        .map((cf) => `${cf.cfId}[${cf.flowVal}]`)
     : [];
 
-  return [enquiryForIds, taskTypeId, statusId, ...cfParts].filter(Boolean).join('-') || 'Process Flow';
+  return [enquiryForId, taskTypeId, statusId, ...cfParts].filter(Boolean).join('-') || 'Process Flow';
 }
 
 async function createProcessFlow(payload = {}) {
@@ -118,8 +122,8 @@ async function createProcessFlow(payload = {}) {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         processFlowString,
-        Array.isArray(payload.enquiryForId) ? (payload.enquiryForId[0] ?? null) : (payload.enquiryForId ?? null),
-        payload.enquiryForName || (Array.isArray(payload.enquiryFor) ? payload.enquiryFor.map((e) => e.name || e.label || '').filter(Boolean).join(', ') : '') || null,
+        payload.enquiryForId ?? null,
+        payload.enquiryForName || null,
         payload.taskTypeId || null,
         payload.taskTypeName || '',
         payload.statusId || null,
@@ -146,10 +150,11 @@ async function createProcessFlow(payload = {}) {
           option_name,
           is_view_only,
           is_event,
+          is_flow,
           is_data_entry,
           is_mandatory,
           is_deleted
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
         [
           flowId,
           cf.id || null,
@@ -159,6 +164,7 @@ async function createProcessFlow(payload = {}) {
           cf.optionName || null,
           cf.isViewOnly ? 1 : 0,
           cf.isEvent ? 1 : 0,
+          cf.isFlow ? 1 : 0,
           cf.isDataEntry ? 1 : 0,
           cf.isMandatory ? 1 : 0,
         ]
@@ -257,6 +263,7 @@ async function getProcessFlowById(id) {
             option_name AS optionName,
             is_view_only AS isViewOnly,
             is_event AS isEvent,
+            is_flow AS isFlow,
             is_data_entry AS isDataEntry,
             is_mandatory AS isMandatory
      FROM process_flow_custom_fields
@@ -310,6 +317,7 @@ async function getProcessFlowById(id) {
       ...cf,
       isViewOnly: Boolean(cf.isViewOnly),
       isEvent: Boolean(cf.isEvent),
+      isFlow: Boolean(cf.isFlow),
       isDataEntry: Boolean(cf.isDataEntry),
       isMandatory: Boolean(cf.isMandatory),
     })),
@@ -350,8 +358,8 @@ async function updateProcessFlow(id, payload = {}) {
        WHERE flow_id = ? AND is_deleted = 0`,
       [
         processFlowString,
-        Array.isArray(payload.enquiryForId) ? (payload.enquiryForId[0] ?? null) : (payload.enquiryForId ?? null),
-        payload.enquiryForName || (Array.isArray(payload.enquiryFor) ? payload.enquiryFor.map((e) => e.name || e.label || '').filter(Boolean).join(', ') : '') || null,
+        payload.enquiryForId ?? null,
+        payload.enquiryForName || null,
         payload.taskTypeId || null,
         payload.taskTypeName || '',
         payload.statusId || null,
@@ -382,7 +390,7 @@ async function updateProcessFlow(id, payload = {}) {
         await conn.query(
           `UPDATE process_flow_custom_fields SET
             custom_field_name = ?, custom_field_type = ?, option_id = ?, option_name = ?,
-            is_view_only = ?, is_event = ?, is_data_entry = ?, is_mandatory = ?
+            is_view_only = ?, is_event = ?, is_flow = ?, is_data_entry = ?, is_mandatory = ?
            WHERE id = ?`,
           [
             cf.label || '',
@@ -391,6 +399,7 @@ async function updateProcessFlow(id, payload = {}) {
             cf.optionName || null,
             cf.isViewOnly ? 1 : 0,
             cf.isEvent ? 1 : 0,
+            cf.isFlow ? 1 : 0,
             cf.isDataEntry ? 1 : 0,
             cf.isMandatory ? 1 : 0,
             existingId,
@@ -400,8 +409,8 @@ async function updateProcessFlow(id, payload = {}) {
         await conn.query(
           `INSERT INTO process_flow_custom_fields (
             flow_id, custom_field_id, custom_field_name, custom_field_type, option_id, option_name,
-            is_view_only, is_event, is_data_entry, is_mandatory, is_deleted
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+            is_view_only, is_event, is_flow, is_data_entry, is_mandatory, is_deleted
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
           [
             id,
             cf.id || null,
@@ -411,6 +420,7 @@ async function updateProcessFlow(id, payload = {}) {
             cf.optionName || null,
             cf.isViewOnly ? 1 : 0,
             cf.isEvent ? 1 : 0,
+            cf.isFlow ? 1 : 0,
             cf.isDataEntry ? 1 : 0,
             cf.isMandatory ? 1 : 0,
           ]

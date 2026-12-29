@@ -111,6 +111,7 @@
                     <span>Value</span>
                     <span>View Only</span>
                     <span>Event</span>
+                    <span>Flow</span>
                     <span>Data Entry</span>
                     <span>Mandatory</span>
                   </div>
@@ -146,6 +147,12 @@
                         [checked]="field.isEvent"
                         disabled
                         aria-label="Event"
+                      />
+                      <input
+                        type="checkbox"
+                        [checked]="field.isFlow"
+                        disabled
+                        aria-label="Flow"
                       />
                       @if (!field.isViewOnly) {
                         <input
@@ -415,6 +422,7 @@
             <span class="col-val">Value</span>
             <span>View Only</span>
             <span>Event</span>
+            <span>Flow</span>
             <span>Data Entry</span>
             <span>Mandatory</span>
           </div>
@@ -432,14 +440,14 @@
                   <app-dropdown
                     [staticOptions]="field.dropdownOptions"
                     placeholder="-- Select --"
-                    [disabled]="!field.isEvent || field.isViewOnly || field.isDataEntry"
+                    [disabled]="!field.isFlow"
                     [selectedItems]="field.selectedValueItems"
                     (selectionChange)="onFieldDropdownSelect(field, $event)"
                   />
                 } @else if (field.fieldType === 'checkbox') {
                   <input
                     type="checkbox"
-                    [disabled]="!field.isEvent || field.isViewOnly || field.isDataEntry"
+                    [disabled]="!field.isFlow"
                     [ngModel]="field.value === 'true'"
                     (ngModelChange)="field.value = $event ? 'true' : 'false'; onFieldControlChange(field)"
                     [name]="'value_' + field.id"
@@ -449,7 +457,7 @@
                   <input
                     [type]="field.fieldType === 'number' ? 'number' : field.fieldType === 'date' ? 'date' : 'text'"
                     class="apf-cf-val-input"
-                    [disabled]="!field.isEvent || field.isViewOnly || field.isDataEntry"
+                    [disabled]="!field.isFlow"
                     [(ngModel)]="field.value"
                     (ngModelChange)="onFieldControlChange(field)"
                     [name]="'value_' + field.id"
@@ -474,6 +482,13 @@
                   (ngModelChange)="onFieldControlChange(field)"
                   [name]="'event_' + field.id"
                   aria-label="Event"
+                />
+                <input
+                  type="checkbox"
+                  [(ngModel)]="field.isFlow"
+                  (ngModelChange)="onFieldControlChange(field)"
+                  [name]="'flow_' + field.id"
+                  aria-label="Flow"
                 />
                 @if (!field.isViewOnly) {
                   <input

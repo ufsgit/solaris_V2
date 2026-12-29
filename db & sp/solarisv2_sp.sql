@@ -2126,6 +2126,7 @@ BEGIN
       pfcf.option_name AS optionName,
       pfcf.is_view_only AS isViewOnly,
       pfcf.is_event AS isEvent,
+      pfcf.is_flow AS isFlow,
       pfcf.is_data_entry AS isDataEntry,
       pfcf.is_mandatory AS isMandatory,
       cf.field_name AS fieldName,
@@ -2200,7 +2201,7 @@ BEGIN
     ORDER BY flow_task_id ASC;
 
   ELSEIF v_match_count > 1 THEN
-    -- Result set 2: Distinct is_event = 1 custom fields across candidate flows
+    -- Result set 2: Distinct is_event = 1 or is_flow = 1 custom fields across candidate flows
     SELECT
       MIN(pfcf.id) AS id,
       MIN(pfcf.flow_id) AS flowId,
@@ -2210,7 +2211,8 @@ BEGIN
       MAX(pfcf.option_id) AS optionId,
       MAX(pfcf.option_name) AS optionName,
       MAX(pfcf.is_view_only) AS isViewOnly,
-      1 AS isEvent,
+      MAX(pfcf.is_event) AS isEvent,
+      MAX(pfcf.is_flow) AS isFlow,
       MAX(pfcf.is_data_entry) AS isDataEntry,
       MAX(pfcf.is_mandatory) AS isMandatory,
       MAX(cf.field_name) AS fieldName,
@@ -2240,7 +2242,7 @@ BEGIN
         (v_use_exact = 0 AND pf.process_flow_string LIKE CONCAT(p_process_flow_string, '-%'))
       )
       AND pfcf.is_deleted = 0
-      AND pfcf.is_event = 1
+      AND (pfcf.is_event = 1 OR pfcf.is_flow = 1)
     GROUP BY pfcf.custom_field_id
     ORDER BY pfcf.custom_field_id ASC;
 

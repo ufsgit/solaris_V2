@@ -183,15 +183,13 @@ import { LeadService } from '../lead.service';
                                   />
                                 }
                                 @case ('dropdown') {
-                                  <select
-                                    [name]="'cf_' + cf.fieldName"
-                                    [(ngModel)]="customFieldValues[cf.fieldName]"
-                                  >
-                                    <option value="">-- Select --</option>
-                                    @for (opt of cf.options; track opt.optionId) {
-                                      <option [value]="opt.optionLabel">{{ opt.optionLabel }}</option>
-                                    }
-                                  </select>
+                                  <app-dropdown
+                                    [staticOptions]="getCustomFieldStaticOptions(cf)"
+                                    placeholder="-- Select --"
+                                    [clearable]="!cf.isRequired"
+                                    [selectedItems]="getCustomFieldDropdownSelection(cf)"
+                                    (selectionChange)="onCustomFieldDropdownSelect(cf, $event)"
+                                  />
                                 }
                                 @case ('multiselect') {
                                   <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px;">
@@ -841,6 +839,29 @@ export class AddLeadComponent implements OnInit {
   readonly additionalDetailsOpen = signal(true);
   readonly collapsedSections = signal<Set<number>>(new Set());
   customFieldValues: Record<string, any> = {};
+
+  getCustomFieldStaticOptions(cf: any): DropdownOption[] {
+    if (!Array.isArray(cf._staticOptions)) {
+      cf._staticOptions = (Array.isArray(cf.options) ? cf.options : []).map((opt: any) => ({
+        id: Number(opt.optionId),
+        label: String(opt.optionLabel ?? ''),
+      }));
+    }
+    return cf._staticOptions;
+  }
+
+  getCustomFieldDropdownSelection(cf: any): DropdownOption[] {
+    const val = this.customFieldValues[cf.fieldName];
+    if (val === undefined || val === null || String(val).trim() === '') return [];
+    const match = this.getCustomFieldStaticOptions(cf).find(
+      (opt) => opt.label === String(val) || String(opt.id) === String(val)
+    );
+    return match ? [match] : [];
+  }
+
+  onCustomFieldDropdownSelect(cf: any, items: DropdownOption[]): void {
+    this.customFieldValues[cf.fieldName] = items[0]?.label ?? '';
+  }
 
   toggleSection(sectionId: number): void {
     const next = new Set(this.collapsedSections());
