@@ -1,3 +1,63 @@
+.overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  padding: 1rem;
+
+  &.centered {
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.modal-card {
+  width: 100%;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 14px;
+  padding: 1.25rem 1.4rem;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+  color: var(--color-text, #0f172a);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+}
+
+.modal-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border, #e2e8f0);
+  background: transparent;
+  color: var(--color-text-subtle, #64748b);
+  font-size: 1.2rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-hover, #f1f5f9);
+    color: var(--color-text, #0f172a);
+  }
+}
+
 .modal-card.sm {
   max-width: 420px;
 }
