@@ -45,9 +45,10 @@ async function createFollowup(req, res) {
     });
   } catch (error) {
     console.error('Error saving lead follow-up:', error.message);
-    return res.status(500).json({
+    const status = error.statusCode || 500;
+    return res.status(status).json({
       success: false,
-      message: 'Failed to save follow-up.',
+      message: error.statusCode ? error.message : 'Failed to save follow-up.',
     });
   }
 }

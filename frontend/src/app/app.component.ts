@@ -53,7 +53,7 @@ export class AppComponent implements OnInit {
     const lenis = new Lenis({
       duration: 1.05,
       smoothWheel: true,
-      prevent: (node) => !!node.closest('.table-scroll, .table-wrap, .lead-chat-drawer, [data-lenis-prevent]'),
+      prevent: (node) => this.shouldPreventLenis(node),
     });
 
     let rafId = 0;
@@ -67,5 +67,34 @@ export class AppComponent implements OnInit {
       cancelAnimationFrame(rafId);
       lenis.destroy();
     });
+  }
+
+  private shouldPreventLenis(node: Element | null): boolean {
+    if (!node) return false;
+    if (
+      node.closest(
+        '[data-lenis-prevent], [role="dialog"], [aria-modal="true"], .modal-backdrop, .modal-card, .modal-overlay, .overlay-backdrop, .table-scroll, .table-wrap, .lead-chat-drawer, .dropdown-menu, .dp-popover'
+      )
+    ) {
+      return true;
+    }
+
+    let current: HTMLElement | null = node instanceof HTMLElement ? node : node.parentElement;
+    while (current && current !== document.body && current !== document.documentElement) {
+      const style = window.getComputedStyle(current);
+      const canScrollY =
+        (style.overflowY === 'auto' || style.overflowY === 'scroll' || style.overflowY === 'overlay') &&
+        current.scrollHeight > current.clientHeight;
+      const canScrollX =
+        (style.overflowX === 'auto' || style.overflowX === 'scroll' || style.overflowX === 'overlay') &&
+        current.scrollWidth > current.clientWidth;
+
+      if (canScrollY || canScrollX) {
+        return true;
+      }
+      current = current.parentElement;
+    }
+
+    return false;
   }
 }

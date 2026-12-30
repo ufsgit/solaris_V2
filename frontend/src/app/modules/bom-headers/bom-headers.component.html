@@ -1,0 +1,83 @@
+<div class="bh-page">
+  <app-navbar activeId="bom-headers" />
+
+  <main class="bh-shell">
+    <header class="bh-header">
+      <h1>BOM Headers</h1>
+      <app-action-button
+        label="+ Add BOM Header"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="bh-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="bh-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No BOM headers found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="bh-toolbar">
+          <app-debounced-search
+            placeholder="Search BOM name, version..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-bom-header-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [bomHeader]="editingBomHeader()"
+    (close)="closeModal()"
+    (save)="saveBomHeader($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingBomHeader()"
+    [loading]="saving()"
+    title="Delete BOM Header"
+    [message]="'Are you sure you want to delete ' + (deletingBomHeader()?.bomName || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

@@ -18,6 +18,7 @@ interface PickerDay {
   inMonth: boolean;
   isToday: boolean;
   isSelected: boolean;
+  isDisabled: boolean;
 }
 
 @Component({
@@ -85,6 +86,8 @@ interface PickerDay {
                 class="dp-day"
                 [class.is-today]="cell.isToday"
                 [class.is-selected]="cell.isSelected"
+                [class.is-disabled]="cell.isDisabled"
+                [disabled]="cell.isDisabled"
                 (click)="selectDate(cell.iso)"
               >
                 {{ cell.day }}
@@ -286,6 +289,12 @@ interface PickerDay {
         box-shadow: 0 2px 8px var(--color-primary-ring);
       }
 
+      .dp-day.is-disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+
       .dp-footer {
         display: flex;
         align-items: center;
@@ -327,10 +336,14 @@ export class DatePickerComponent implements ControlValueAccessor {
 
   @Input() placeholder = 'Select date';
   @Input() disabled = false;
+  @Input() set minDate(value: string) {
+    this.minDateSignal.set(value ? value.slice(0, 10) : '');
+  }
 
   readonly weekDays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   readonly isOpen = signal(false);
   readonly valueSignal = signal<string>('');
+  readonly minDateSignal = signal<string>('');
   readonly viewDate = signal<Date>(new Date());
 
   private onChange: (value: string) => void = () => {};
@@ -363,6 +376,7 @@ export class DatePickerComponent implements ControlValueAccessor {
     const start = new Date(year, month, 1 - startOffset);
     const todayIso = this.toIso(new Date());
     const selectedIso = this.valueSignal();
+    const minIso = this.minDateSignal();
 
     const list: PickerDay[] = [];
     for (let i = 0; i < totalCells; i++) {
@@ -376,6 +390,7 @@ export class DatePickerComponent implements ControlValueAccessor {
         inMonth,
         isToday: inMonth && iso === todayIso,
         isSelected: inMonth && iso === selectedIso,
+        isDisabled: Boolean(minIso && iso < minIso),
       });
     }
     return list;
@@ -430,6 +445,8 @@ export class DatePickerComponent implements ControlValueAccessor {
   }
 
   selectDate(iso: string): void {
+    const minIso = this.minDateSignal();
+    if (minIso && iso < minIso) return;
     this.valueSignal.set(iso);
     this.onChange(iso);
     this.close();

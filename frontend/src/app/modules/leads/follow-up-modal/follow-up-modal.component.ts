@@ -50,6 +50,7 @@ export class FollowUpModalComponent implements OnChanges {
 
   statusName = '';
   followUpDate = '';
+  createdDateMin = '';
   branchName = '';
   departmentName = '';
   employeeName = '';
@@ -76,6 +77,7 @@ export class FollowUpModalComponent implements OnChanges {
   private populateFromLead(lead: Lead): void {
     this.statusName = lead.statusName || '';
     this.followUpDate = this.extractDateValue(lead.followUpDate);
+    this.createdDateMin = this.extractCreatedDateMin(lead);
     this.branchName = lead.branchName || '';
     this.departmentName = lead.departmentName || '';
     this.employeeName = lead.assignedToName || lead.assignedTo || '';
@@ -116,6 +118,17 @@ export class FollowUpModalComponent implements OnChanges {
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   }
 
+  private extractCreatedDateMin(lead: Lead): string {
+    const raw = lead.createdAt || lead.dateAdded;
+    if (!raw) return '';
+    const dt = new Date(raw);
+    if (!Number.isNaN(dt.getTime())) {
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    }
+    return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : '';
+  }
+
   onBackdropClick(): void {
     if (!this.saving()) {
       this.onClose();
@@ -135,6 +148,14 @@ export class FollowUpModalComponent implements OnChanges {
 
   onSave(): void {
     if (!this.lead || this.saving()) return;
+
+    if (this.followUpDate && this.createdDateMin && this.followUpDate < this.createdDateMin) {
+      void this.alertService.warning(
+        'Validation',
+        'Follow-up date cannot be before the lead created date.'
+      );
+      return;
+    }
 
     const current = this.lead;
     const formattedDate = this.followUpDate

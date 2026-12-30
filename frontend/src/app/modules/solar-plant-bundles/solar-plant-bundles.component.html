@@ -1,0 +1,83 @@
+<div class="spb-page">
+  <app-navbar activeId="solar-plant-bundles" />
+
+  <main class="spb-shell">
+    <header class="spb-header">
+      <h1>Solar Plant Bundles</h1>
+      <app-action-button
+        label="+ Add Bundle"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="spb-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="spb-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No solar plant bundles found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="spb-toolbar">
+          <app-debounced-search
+            placeholder="Search bundle name..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-solar-plant-bundle-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [bundle]="editingBundle()"
+    (close)="closeModal()"
+    (save)="saveBundle($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingBundle()"
+    [loading]="saving()"
+    title="Delete Solar Plant Bundle"
+    [message]="'Are you sure you want to delete ' + (deletingBundle()?.bundleName || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

@@ -83,7 +83,7 @@ export class CustomFieldsPageComponent implements OnInit {
 
     if (!id) {
       try {
-        const saved = JSON.parse(sessionStorage.getItem('selectedCustomFieldSection') || '{}');
+        const saved = JSON.parse(localStorage.getItem('selectedCustomFieldSection') || '{}');
         id = Number(saved.sectionId) || 0;
         name = saved.sectionName || '';
       } catch {

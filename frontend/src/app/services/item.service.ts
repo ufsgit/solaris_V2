@@ -19,7 +19,7 @@ export class ItemService {
   private readonly apiUrl = `${environment.apiUrl}/web/items`;
 
   private getHeaders(): HttpHeaders {
-    const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     return token ? new HttpHeaders({ Authorization: `Bearer ${token}` }) : new HttpHeaders();
   }
 

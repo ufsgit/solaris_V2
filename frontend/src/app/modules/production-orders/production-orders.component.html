@@ -1,0 +1,83 @@
+<div class="pro-page">
+  <app-navbar activeId="production-orders" />
+
+  <main class="pro-shell">
+    <header class="pro-header">
+      <h1>Production Orders</h1>
+      <app-action-button
+        label="+ Add Production Order"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="pro-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="pro-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No production orders found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="pro-toolbar">
+          <app-debounced-search
+            placeholder="Search order no, status..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-production-order-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [productionOrder]="editingProductionOrder()"
+    (close)="closeModal()"
+    (save)="saveProductionOrder($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingProductionOrder()"
+    [loading]="saving()"
+    title="Delete Production Order"
+    [message]="'Are you sure you want to delete ' + (deletingProductionOrder()?.orderNo || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

@@ -13,13 +13,13 @@ export class ApiService {
   private readonly alertService = inject(AlertService);
 
   private getBaseUrl(): string {
-    const companyUrl = sessionStorage.getItem(COMPANY_URL_STORAGE_KEY)?.trim();
+    const companyUrl = localStorage.getItem(COMPANY_URL_STORAGE_KEY)?.trim();
     const raw = companyUrl || environment.apiUrl;
     return raw.replace(/\/+$/, '');
   }
 
   private getHeaders(): HttpHeaders {
-    const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     return token ? new HttpHeaders({ Authorization: `Bearer ${token}` }) : new HttpHeaders();
   }
 
@@ -80,7 +80,7 @@ export class ApiService {
   }
 
   getApiOrigin(): string {
-    const companyUrl = sessionStorage.getItem(COMPANY_URL_STORAGE_KEY)?.trim();
+    const companyUrl = localStorage.getItem(COMPANY_URL_STORAGE_KEY)?.trim();
     if (companyUrl) {
       return companyUrl.replace(/\/+$/, '').replace(/\/api$/i, '');
     }

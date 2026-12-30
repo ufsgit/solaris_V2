@@ -226,10 +226,8 @@ function buildLeadFilterConditions({
   const searchTerm = typeof search === 'string' ? search.trim() : '';
   if (searchTerm) {
     const like = `%${searchTerm}%`;
-    conditions.push(
-      '(lead_name LIKE ? OR phone LIKE ? OR email LIKE ? OR assigned_to_name LIKE ?)'
-    );
-    params.push(like, like, like, like);
+    conditions.push('(lead_name LIKE ? OR phone LIKE ?)');
+    params.push(like, like);
   }
 
   const statusTerm = typeof status === 'string' ? status.trim() : '';
@@ -962,6 +960,15 @@ async function createLead(payload) {
 
   const isLoss = /loss/i.test(refs.statusTypeName || '') || Number(refs.statusTypeId) === 2;
   const followUpDateOnly = payload.followUpDate ? String(payload.followUpDate).slice(0, 10) : null;
+  if (followUpDateOnly) {
+    const now = new Date();
+    const todayDateOnly = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    if (followUpDateOnly < todayDateOnly) {
+      const err = new Error('Follow-up date cannot be before the lead created date.');
+      err.statusCode = 400;
+      throw err;
+    }
+  }
   const salesUpdate = buildSalesStatusUpdate(
     refs.statusTypeId,
     refs.statusTypeName,
@@ -1101,6 +1108,17 @@ async function updateLead(leadId, payload) {
 
   const isLoss = /loss/i.test(refs.statusTypeName || '') || Number(refs.statusTypeId) === 2;
   const followUpDateOnly = payload.followUpDate ? String(payload.followUpDate).slice(0, 10) : null;
+  if (followUpDateOnly && existing.createdAt) {
+    const createdDt = existing.createdAt instanceof Date ? existing.createdAt : new Date(existing.createdAt);
+    if (!Number.isNaN(createdDt.getTime())) {
+      const createdDateOnly = `${createdDt.getFullYear()}-${String(createdDt.getMonth() + 1).padStart(2, '0')}-${String(createdDt.getDate()).padStart(2, '0')}`;
+      if (followUpDateOnly < createdDateOnly) {
+        const err = new Error('Follow-up date cannot be before the lead created date.');
+        err.statusCode = 400;
+        throw err;
+      }
+    }
+  }
   const actor = await resolveCreator(payload);
   const salesUpdate = buildSalesStatusUpdate(
     refs.statusTypeId,

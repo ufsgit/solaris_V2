@@ -168,6 +168,23 @@ async function saveLeadFollowup({
   await ensureFollowupProcedure();
 
   const normalizedDate = normalizeFollowUpDateTime(followUpDate);
+  if (normalizedDate) {
+    const [[leadRow]] = await pool.query(
+      'SELECT created_at FROM leads WHERE lead_id = ? AND is_deleted = 0 LIMIT 1',
+      [leadId]
+    );
+    if (leadRow && leadRow.created_at) {
+      const createdDt = leadRow.created_at instanceof Date ? leadRow.created_at : new Date(leadRow.created_at);
+      if (!Number.isNaN(createdDt.getTime())) {
+        const createdDateOnly = `${createdDt.getFullYear()}-${String(createdDt.getMonth() + 1).padStart(2, '0')}-${String(createdDt.getDate()).padStart(2, '0')}`;
+        if (normalizedDate.slice(0, 10) < createdDateOnly) {
+          const err = new Error('Follow-up date cannot be before the lead created date.');
+          err.statusCode = 400;
+          throw err;
+        }
+      }
+    }
+  }
   const [resultSets] = await pool.query(
     'CALL sp_save_lead_followup(?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [

@@ -1,0 +1,89 @@
+<div class="liel-page">
+  <app-navbar activeId="lead-import-export-logs" />
+
+  <main class="liel-shell">
+    <header class="liel-header">
+      <h1>Lead Import / Export Logs</h1>
+      <app-action-button
+        label="+ Add Log"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="liel-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="liel-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No import/export logs found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="liel-toolbar">
+          <app-debounced-search
+            placeholder="Search file URL, status, type..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="typeOptions"
+            placeholder="All Types"
+            [selectedItems]="selectedTypeItems"
+            (selectionChange)="onTypeDropdownChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-lead-import-export-log-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [log]="editingLog()"
+    (close)="closeModal()"
+    (save)="saveLog($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingLog()"
+    [loading]="saving()"
+    title="Delete Log"
+    [message]="'Are you sure you want to delete log #' + (deletingLog()?.id || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

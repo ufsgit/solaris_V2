@@ -1,0 +1,83 @@
+<div class="im-page">
+  <app-navbar activeId="item-media" />
+
+  <main class="im-shell">
+    <header class="im-header">
+      <h1>Item Media</h1>
+      <app-action-button
+        label="+ Add Media"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="im-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="im-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No item media found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="im-toolbar">
+          <app-debounced-search
+            placeholder="Search item name, SKU, or file URL..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="mediaTypeOptions"
+            placeholder="All Types"
+            [selectedItems]="selectedMediaTypeItems"
+            (selectionChange)="onMediaTypeDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-item-media-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [media]="editingMedia()"
+    (close)="closeModal()"
+    (save)="saveMedia($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingMedia()"
+    [loading]="saving()"
+    title="Delete Item Media"
+    [message]="'Are you sure you want to delete this media entry for ' + (deletingMedia()?.itemName || 'Item #' + deletingMedia()?.itemId) + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

@@ -140,6 +140,10 @@ export class UserModalComponent implements OnChanges {
     return this.formSubmitted() && !this.formModel.password;
   }
 
+  isPhoneMissing(): boolean {
+    return this.formSubmitted() && !this.formModel.phone.trim();
+  }
+
   isConfirmPasswordMismatch(): boolean {
     const pwd = this.formModel.password;
     const confirm = this.formModel.confirmPassword;
@@ -174,11 +178,12 @@ export class UserModalComponent implements OnChanges {
     const fullName = this.formModel.fullName.trim();
     const username = this.formModel.username.trim();
     const email = this.formModel.email.trim();
+    const phone = this.formModel.phone.trim();
     const password = this.formModel.password;
     const confirmPassword = this.formModel.confirmPassword;
 
-    if (!fullName || !username || !email) {
-      void this.alertService.error('Full name, username, and email are required.');
+    if (!fullName || !username || !email || !phone) {
+      void this.alertService.error('Full name, username, email, and phone number are required.');
       return;
     }
 
@@ -204,7 +209,7 @@ export class UserModalComponent implements OnChanges {
       fullName,
       username,
       email,
-      phone: this.formModel.phone.trim(),
+      phone,
       companyName: this.formModel.companyName.trim(),
       department: this.formModel.department.trim(),
       branch: this.formModel.branch.trim(),

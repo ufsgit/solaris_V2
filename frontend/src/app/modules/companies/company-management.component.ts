@@ -217,6 +217,17 @@ export class CompanyManagementComponent implements OnInit {
     this.loadCompanies();
   }
 
+  resetFilters(): void {
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    }
+    this.searchQuery = '';
+    this.statusFilter.set('all');
+    this.page.set(1);
+    this.loadCompanies();
+  }
+
   onPageChange(nextPage: number): void {
     if (nextPage === this.page() || nextPage < 1 || nextPage > this.totalPages()) return;
     this.page.set(nextPage);

@@ -1,0 +1,95 @@
+<div class="pay-page">
+  <app-navbar activeId="payments" />
+
+  <main class="pay-shell">
+    <header class="pay-header">
+      <h1>Payments</h1>
+      <app-action-button
+        label="+ Add Payment"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="pay-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="pay-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No payments found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="pay-toolbar">
+          <app-debounced-search
+            placeholder="Search payment mode, reference no..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="partyTypeOptions"
+            placeholder="All Parties"
+            [selectedItems]="selectedPartyTypeItems"
+            (selectionChange)="onPartyTypeDropdownChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="paymentTypeOptions"
+            placeholder="All Types"
+            [selectedItems]="selectedPaymentTypeItems"
+            (selectionChange)="onPaymentTypeDropdownChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-payment-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [payment]="editingPayment()"
+    (close)="closeModal()"
+    (save)="savePayment($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingPayment()"
+    [loading]="saving()"
+    title="Delete Payment"
+    [message]="'Are you sure you want to delete payment #' + (deletingPayment()?.id || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

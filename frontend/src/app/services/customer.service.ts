@@ -1,0 +1,52 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiService } from './api.service';
+import { Customer, SaveCustomerPayload } from '../models/customer.model';
+
+interface ApiResponse<T> {
+  success: boolean;
+  message?: string;
+  data: T;
+  pagination?: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+@Injectable({ providedIn: 'root' })
+export class CustomerService {
+  private readonly api = inject(ApiService);
+
+  getCustomers(params?: {
+    search?: string;
+    status?: 'all' | 'active' | 'inactive';
+    companyId?: number | null;
+    leadId?: number | null;
+    page?: number;
+    limit?: number;
+  }): Observable<ApiResponse<Customer[]>> {
+    const query = new URLSearchParams();
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.status && params.status !== 'all') query.set('status', params.status);
+    if (params?.companyId) query.set('companyId', String(params.companyId));
+    if (params?.leadId) query.set('leadId', String(params.leadId));
+    if (params?.page) query.set('page', String(params.page));
+    if (params?.limit) query.set('limit', String(params.limit));
+    const qs = query.toString();
+    return this.api.get<ApiResponse<Customer[]>>(`/web/customers${qs ? `?${qs}` : ''}`);
+  }
+
+  createCustomer(payload: SaveCustomerPayload): Observable<ApiResponse<Customer>> {
+    return this.api.post<ApiResponse<Customer>>('/web/customers', payload);
+  }
+
+  updateCustomer(id: number, payload: SaveCustomerPayload): Observable<ApiResponse<Customer>> {
+    return this.api.put<ApiResponse<Customer>>(`/web/customers/${id}`, payload);
+  }
+
+  deleteCustomer(id: number): Observable<ApiResponse<null>> {
+    return this.api.delete<ApiResponse<null>>(`/web/customers/${id}`);
+  }
+}
