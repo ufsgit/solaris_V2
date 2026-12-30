@@ -5,6 +5,7 @@ function mapBundleRow(row) {
   return {
     id: row.id,
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     bundleName: row.bundle_name,
     capacityKw: Number(row.capacity_kw ?? 0).toFixed(2),
     totalCost: Number(row.total_cost ?? 0).toFixed(2),
@@ -33,8 +34,8 @@ async function getSolarPlantBundles({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('bundle_name LIKE ?');
-    params.push(term);
+    conditions.push('(bundle_name LIKE ? OR company_name LIKE ?)');
+    params.push(term, term);
   }
 
   if (isActive !== null && isActive !== undefined) {
@@ -60,6 +61,7 @@ async function getSolarPlantBundles({
     `SELECT
       id,
       company_id,
+      company_name,
       bundle_name,
       capacity_kw,
       total_cost,
@@ -92,6 +94,7 @@ async function getSolarPlantBundleById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       bundle_name,
       capacity_kw,
       total_cost,
@@ -108,6 +111,10 @@ async function getSolarPlantBundleById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    typeof payload.companyName === 'string' && payload.companyName.trim()
+      ? payload.companyName.trim()
+      : null;
   const bundleName = String(payload.bundleName || '').trim();
   const capacityKw = Number(payload.capacityKw);
   const totalCost =
@@ -139,6 +146,7 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     companyId,
+    companyName,
     bundleName,
     capacityKw: Number(capacityKw.toFixed(2)),
     totalCost: Number(totalCost.toFixed(2)),
@@ -176,9 +184,9 @@ async function createSolarPlantBundle(payload = {}) {
       if (Number(existing[0].is_deleted) === 1) {
         await pool.query(
           `UPDATE solar_plant_bundles
-           SET capacity_kw = ?, total_cost = ?, is_active = ?, is_deleted = 0
+           SET company_name = ?, capacity_kw = ?, total_cost = ?, is_active = ?, is_deleted = 0
            WHERE id = ?`,
-          [data.capacityKw, data.totalCost, data.isActive, existing[0].id]
+          [data.companyName, data.capacityKw, data.totalCost, data.isActive, existing[0].id]
         );
         return getSolarPlantBundleById(existing[0].id);
       }
@@ -190,13 +198,14 @@ async function createSolarPlantBundle(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO solar_plant_bundles (
         company_id,
+        company_name,
         bundle_name,
         capacity_kw,
         total_cost,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, 0)`,
-      [data.companyId, data.bundleName, data.capacityKw, data.totalCost, data.isActive]
+      ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      [data.companyId, data.companyName, data.bundleName, data.capacityKw, data.totalCost, data.isActive]
     );
     return getSolarPlantBundleById(result.insertId);
   } catch (error) {
@@ -228,12 +237,13 @@ async function updateSolarPlantBundle(id, payload = {}) {
       `UPDATE solar_plant_bundles
        SET
         company_id = ?,
+        company_name = ?,
         bundle_name = ?,
         capacity_kw = ?,
         total_cost = ?,
         is_active = ?
        WHERE id = ? AND is_deleted = 0`,
-      [data.companyId, data.bundleName, data.capacityKw, data.totalCost, data.isActive, Number(id)]
+      [data.companyId, data.companyName, data.bundleName, data.capacityKw, data.totalCost, data.isActive, Number(id)]
     );
     return getSolarPlantBundleById(id);
   } catch (error) {

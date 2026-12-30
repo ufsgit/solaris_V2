@@ -299,9 +299,16 @@ export class WarehouseStockModalComponent implements OnInit, OnChanges {
   onSubmit(): void {
     if (!this.warehouseId || !this.itemId) return;
 
+    const warehouseName =
+      this.warehouseOptions().find((w) => Number(w.id) === Number(this.warehouseId))?.label ?? null;
+    const itemName =
+      this.itemOptions().find((i) => Number(i.id) === Number(this.itemId))?.label ?? null;
+
     this.save.emit({
       warehouseId: Number(this.warehouseId),
+      warehouseName,
       itemId: Number(this.itemId),
+      itemName,
       qtyOnHand: Number(this.qtyOnHand || 0),
       qtyReserved: Number(this.qtyReserved || 0),
       reorderLevel: Number(this.reorderLevel || 0),

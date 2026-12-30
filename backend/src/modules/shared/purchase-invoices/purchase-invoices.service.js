@@ -31,7 +31,9 @@ function mapPurchaseInvoiceRow(row) {
   return {
     id: row.id,
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     supplierId: Number(row.supplier_id),
+    supplierName: row.supplier_name || '',
     grnId: row.grn_id !== null && row.grn_id !== undefined ? Number(row.grn_id) : null,
     invoiceNo: row.invoice_no,
     invoiceDate: formatDateIso(row.invoice_date),
@@ -66,8 +68,8 @@ async function getPurchaseInvoices({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(invoice_no LIKE ? OR status LIKE ?)');
-    params.push(term, term);
+    conditions.push('(invoice_no LIKE ? OR status LIKE ? OR company_name LIKE ? OR supplier_name LIKE ?)');
+    params.push(term, term, term, term);
   }
 
   if (status && String(status).trim() && String(status).trim().toLowerCase() !== 'all') {
@@ -103,7 +105,9 @@ async function getPurchaseInvoices({
     `SELECT
       id,
       company_id,
+      company_name,
       supplier_id,
+      supplier_name,
       grn_id,
       invoice_no,
       invoice_date,
@@ -139,7 +143,9 @@ async function getPurchaseInvoiceById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       supplier_id,
+      supplier_name,
       grn_id,
       invoice_no,
       invoice_date,
@@ -159,7 +165,15 @@ async function getPurchaseInvoiceById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    typeof payload.companyName === 'string' && payload.companyName.trim()
+      ? payload.companyName.trim()
+      : null;
   const supplierId = Number(payload.supplierId);
+  const supplierName =
+    typeof payload.supplierName === 'string' && payload.supplierName.trim()
+      ? payload.supplierName.trim()
+      : null;
   const rawGrn = payload.grnId;
   const grnId =
     rawGrn !== undefined && rawGrn !== null && rawGrn !== '' ? Number(rawGrn) : null;
@@ -227,7 +241,9 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     companyId,
+    companyName,
     supplierId,
+    supplierName,
     grnId,
     invoiceNo,
     invoiceDate,
@@ -247,7 +263,9 @@ async function createPurchaseInvoice(payload = {}) {
   const [result] = await pool.query(
     `INSERT INTO purchase_invoices (
       company_id,
+      company_name,
       supplier_id,
+      supplier_name,
       grn_id,
       invoice_no,
       invoice_date,
@@ -255,10 +273,12 @@ async function createPurchaseInvoice(payload = {}) {
       total_amount,
       paid_amount,
       status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.companyId,
+      data.companyName,
       data.supplierId,
+      data.supplierName,
       data.grnId,
       data.invoiceNo,
       data.invoiceDate,
@@ -285,7 +305,9 @@ async function updatePurchaseInvoice(id, payload = {}) {
     `UPDATE purchase_invoices
      SET
       company_id = ?,
+      company_name = ?,
       supplier_id = ?,
+      supplier_name = ?,
       grn_id = ?,
       invoice_no = ?,
       invoice_date = ?,
@@ -296,7 +318,9 @@ async function updatePurchaseInvoice(id, payload = {}) {
      WHERE id = ?`,
     [
       data.companyId,
+      data.companyName,
       data.supplierId,
+      data.supplierName,
       data.grnId,
       data.invoiceNo,
       data.invoiceDate,

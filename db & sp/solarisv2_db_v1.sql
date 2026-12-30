@@ -1,6 +1,6 @@
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
--- Host: localhost    Database: solarisv2
+-- Host: 127.0.0.1    Database: solarisv2
 -- ------------------------------------------------------
 -- Server version	8.0.46
 
@@ -57,7 +57,9 @@ DROP TABLE IF EXISTS `audit_logs`;
 CREATE TABLE `audit_logs` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
+  `company_name` varchar(150) DEFAULT NULL,
   `user_id` int DEFAULT NULL,
+  `user_name` varchar(255) DEFAULT NULL,
   `entity_type` varchar(100) NOT NULL,
   `entity_id` bigint unsigned NOT NULL,
   `action` varchar(50) NOT NULL,
@@ -74,7 +76,7 @@ CREATE TABLE `audit_logs` (
   KEY `idx_audit_logs_created_at` (`created_at`),
   CONSTRAINT `fk_audit_logs_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_audit_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -83,6 +85,7 @@ CREATE TABLE `audit_logs` (
 
 LOCK TABLES `audit_logs` WRITE;
 /*!40000 ALTER TABLE `audit_logs` DISABLE KEYS */;
+INSERT INTO `audit_logs` VALUES (1,18,'Company 18',20,'User 20','fdg',1,'delte','{\"status\": \"old\"}','{\"status\": \"new \"}',1,0,'2026-12-30 09:41:47','2026-12-30 09:44:12');
 /*!40000 ALTER TABLE `audit_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -97,6 +100,7 @@ CREATE TABLE `bom_headers` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
   `finished_item_id` bigint unsigned NOT NULL,
+  `finished_item_name` varchar(255) DEFAULT NULL,
   `bom_name` varchar(255) NOT NULL,
   `version` varchar(50) NOT NULL DEFAULT '1.0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
@@ -109,7 +113,7 @@ CREATE TABLE `bom_headers` (
   KEY `idx_bom_headers_finished_item_id` (`finished_item_id`),
   CONSTRAINT `fk_bom_headers_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_bom_headers_finished_item` FOREIGN KEY (`finished_item_id`) REFERENCES `items` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -118,6 +122,7 @@ CREATE TABLE `bom_headers` (
 
 LOCK TABLES `bom_headers` WRITE;
 /*!40000 ALTER TABLE `bom_headers` DISABLE KEYS */;
+INSERT INTO `bom_headers` VALUES (1,20,1,NULL,'te','1.0',1,0,'2026-12-30 08:53:52','2026-12-30 08:53:52');
 /*!40000 ALTER TABLE `bom_headers` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -131,7 +136,9 @@ DROP TABLE IF EXISTS `bom_items`;
 CREATE TABLE `bom_items` (
   `id` int NOT NULL AUTO_INCREMENT,
   `bom_id` int NOT NULL,
+  `bom_name` varchar(255) DEFAULT NULL,
   `raw_item_id` bigint unsigned NOT NULL,
+  `raw_item_name` varchar(255) DEFAULT NULL,
   `qty_required` decimal(15,3) NOT NULL DEFAULT '0.000',
   `unit` varchar(50) NOT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
@@ -144,7 +151,7 @@ CREATE TABLE `bom_items` (
   KEY `idx_bom_items_raw_item_id` (`raw_item_id`),
   CONSTRAINT `fk_bom_items_bom` FOREIGN KEY (`bom_id`) REFERENCES `bom_headers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_bom_items_raw_item` FOREIGN KEY (`raw_item_id`) REFERENCES `items` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -153,6 +160,7 @@ CREATE TABLE `bom_items` (
 
 LOCK TABLES `bom_items` WRITE;
 /*!40000 ALTER TABLE `bom_items` DISABLE KEYS */;
+INSERT INTO `bom_items` VALUES (1,1,NULL,1,NULL,1.000,'1',1,0,'2026-12-30 08:54:13','2026-12-30 08:54:13');
 /*!40000 ALTER TABLE `bom_items` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -730,6 +738,7 @@ CREATE TABLE `customers` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
   `lead_id` int DEFAULT NULL,
+  `lead_name` varchar(255) DEFAULT NULL,
   `name` varchar(255) NOT NULL,
   `gst_no` varchar(50) DEFAULT NULL,
   `phone` varchar(20) DEFAULT NULL,
@@ -746,7 +755,7 @@ CREATE TABLE `customers` (
   KEY `idx_customers_lead_id` (`lead_id`),
   CONSTRAINT `fk_customers_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_customers_lead` FOREIGN KEY (`lead_id`) REFERENCES `leads` (`lead_id`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -755,6 +764,7 @@ CREATE TABLE `customers` (
 
 LOCK TABLES `customers` WRITE;
 /*!40000 ALTER TABLE `customers` DISABLE KEYS */;
+INSERT INTO `customers` VALUES (1,18,29,NULL,'Nandan Babu','23467','08129025108','a@gmail.com',NULL,323.00,33.00,1,0,'2026-12-30 08:33:23','2026-12-30 08:33:23');
 /*!40000 ALTER TABLE `customers` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -831,6 +841,7 @@ DROP TABLE IF EXISTS `document_sequences`;
 CREATE TABLE `document_sequences` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
+  `company_name` varchar(150) DEFAULT NULL,
   `doc_type` varchar(50) NOT NULL,
   `prefix` varchar(20) NOT NULL DEFAULT '',
   `next_number` int unsigned NOT NULL DEFAULT '1',
@@ -843,7 +854,7 @@ CREATE TABLE `document_sequences` (
   UNIQUE KEY `uq_document_sequences_company_doc_fy` (`company_id`,`doc_type`,`fy_code`),
   KEY `idx_document_sequences_company_id` (`company_id`),
   CONSTRAINT `fk_document_sequences_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -852,6 +863,7 @@ CREATE TABLE `document_sequences` (
 
 LOCK TABLES `document_sequences` WRITE;
 /*!40000 ALTER TABLE `document_sequences` DISABLE KEYS */;
+INSERT INTO `document_sequences` VALUES (1,19,'Company 19','cv','po',1,'322-43',1,0,'2026-12-30 09:24:13','2026-12-30 09:24:13');
 /*!40000 ALTER TABLE `document_sequences` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1049,7 +1061,7 @@ CREATE TABLE `item_categories` (
   KEY `idx_item_categories_parent_id` (`parent_id`),
   CONSTRAINT `fk_item_categories_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_item_categories_parent` FOREIGN KEY (`parent_id`) REFERENCES `item_categories` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1058,6 +1070,7 @@ CREATE TABLE `item_categories` (
 
 LOCK TABLES `item_categories` WRITE;
 /*!40000 ALTER TABLE `item_categories` DISABLE KEYS */;
+INSERT INTO `item_categories` VALUES (1,'test',NULL,1,1,0,'2026-12-30 06:46:53','2026-12-30 06:46:53');
 /*!40000 ALTER TABLE `item_categories` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1105,6 +1118,7 @@ CREATE TABLE `items` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
   `category_id` int DEFAULT NULL,
+  `category_name` varchar(255) DEFAULT NULL,
   `sku` varchar(100) NOT NULL,
   `name` varchar(255) NOT NULL,
   `unit` varchar(50) NOT NULL,
@@ -1116,7 +1130,7 @@ CREATE TABLE `items` (
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `id` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1125,6 +1139,7 @@ CREATE TABLE `items` (
 
 LOCK TABLES `items` WRITE;
 /*!40000 ALTER TABLE `items` DISABLE KEYS */;
+INSERT INTO `items` VALUES (1,1,1,'test','2','afthab','1','234',0.03,12345.00,12121.00,1,0);
 /*!40000 ALTER TABLE `items` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1392,7 +1407,7 @@ CREATE TABLE `lead_import_export_logs` (
   KEY `idx_lead_import_export_created_by` (`created_by`),
   CONSTRAINT `fk_lead_import_export_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_lead_import_export_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`user_id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1401,6 +1416,7 @@ CREATE TABLE `lead_import_export_logs` (
 
 LOCK TABLES `lead_import_export_logs` WRITE;
 /*!40000 ALTER TABLE `lead_import_export_logs` DISABLE KEYS */;
+INSERT INTO `lead_import_export_logs` VALUES (1,18,'import',NULL,1,1,'i',1,'2026-12-30 06:15:00',1,0);
 /*!40000 ALTER TABLE `lead_import_export_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1622,8 +1638,10 @@ DROP TABLE IF EXISTS `payments`;
 CREATE TABLE `payments` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
+  `company_name` varchar(150) DEFAULT NULL,
   `party_type` enum('customer','supplier') NOT NULL,
   `party_id` int NOT NULL,
+  `party_name` varchar(255) DEFAULT NULL,
   `payment_type` enum('receipt','payout','advance') NOT NULL,
   `amount` decimal(15,2) NOT NULL DEFAULT '0.00',
   `payment_mode` varchar(50) NOT NULL,
@@ -1638,7 +1656,7 @@ CREATE TABLE `payments` (
   KEY `idx_payments_party` (`party_type`,`party_id`),
   KEY `idx_payments_payment_date` (`payment_date`),
   CONSTRAINT `fk_payments_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1647,6 +1665,7 @@ CREATE TABLE `payments` (
 
 LOCK TABLES `payments` WRITE;
 /*!40000 ALTER TABLE `payments` DISABLE KEYS */;
+INSERT INTO `payments` VALUES (1,20,'Company 20','supplier',1,'test','payout',2.00,'cash','2026-12-30','34',1,0,'2026-12-30 09:11:30','2026-12-30 09:14:04');
 /*!40000 ALTER TABLE `payments` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1826,8 +1845,11 @@ DROP TABLE IF EXISTS `production_orders`;
 CREATE TABLE `production_orders` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
+  `company_name` varchar(150) DEFAULT NULL,
   `warehouse_id` int NOT NULL,
+  `warehouse_name` varchar(255) DEFAULT NULL,
   `bom_id` int NOT NULL,
+  `bom_name` varchar(255) DEFAULT NULL,
   `order_no` varchar(50) NOT NULL,
   `qty_planned` decimal(15,3) NOT NULL DEFAULT '0.000',
   `qty_produced` decimal(15,3) NOT NULL DEFAULT '0.000',
@@ -1845,7 +1867,7 @@ CREATE TABLE `production_orders` (
   CONSTRAINT `fk_production_orders_bom` FOREIGN KEY (`bom_id`) REFERENCES `bom_headers` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_production_orders_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_production_orders_warehouse` FOREIGN KEY (`warehouse_id`) REFERENCES `warehouses` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1854,6 +1876,7 @@ CREATE TABLE `production_orders` (
 
 LOCK TABLES `production_orders` WRITE;
 /*!40000 ALTER TABLE `production_orders` DISABLE KEYS */;
+INSERT INTO `production_orders` VALUES (1,20,NULL,1,NULL,1,NULL,'dghjy',765.000,987.000,986.00,'DRAFT',1,0,'2026-12-30 10:13:35','2026-12-30 10:13:35');
 /*!40000 ALTER TABLE `production_orders` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1867,7 +1890,9 @@ DROP TABLE IF EXISTS `purchase_invoices`;
 CREATE TABLE `purchase_invoices` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
+  `company_name` varchar(150) DEFAULT NULL,
   `supplier_id` int NOT NULL,
+  `supplier_name` varchar(255) DEFAULT NULL,
   `grn_id` int DEFAULT NULL,
   `invoice_no` varchar(100) NOT NULL,
   `invoice_date` date NOT NULL,
@@ -1881,7 +1906,7 @@ CREATE TABLE `purchase_invoices` (
   KEY `idx_purchase_invoices_company` (`company_id`),
   KEY `idx_purchase_invoices_supplier` (`supplier_id`),
   KEY `idx_purchase_invoices_grn` (`grn_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1890,6 +1915,7 @@ CREATE TABLE `purchase_invoices` (
 
 LOCK TABLES `purchase_invoices` WRITE;
 /*!40000 ALTER TABLE `purchase_invoices` DISABLE KEYS */;
+INSERT INTO `purchase_invoices` VALUES (1,11,'Company 11',1,'test',234567,'VSI202601KAZ0136','2026-12-30',454.00,453.00,453.00,'pending','2026-12-30 07:58:52','2026-12-30 07:58:52');
 /*!40000 ALTER TABLE `purchase_invoices` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1904,7 +1930,9 @@ CREATE TABLE `purchase_orders` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
   `warehouse_id` int NOT NULL,
+  `warehouse_name` varchar(255) DEFAULT NULL,
   `supplier_id` int NOT NULL,
+  `supplier_name` varchar(255) DEFAULT NULL,
   `po_number` varchar(50) NOT NULL,
   `order_date` date NOT NULL,
   `total_amount` decimal(15,2) NOT NULL DEFAULT '0.00',
@@ -1913,7 +1941,7 @@ CREATE TABLE `purchase_orders` (
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `po_number` (`po_number`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1922,6 +1950,7 @@ CREATE TABLE `purchase_orders` (
 
 LOCK TABLES `purchase_orders` WRITE;
 /*!40000 ALTER TABLE `purchase_orders` DISABLE KEYS */;
+INSERT INTO `purchase_orders` VALUES (1,10,1,'test',1,'test','po24232','2026-12-30',5682.00,'PENDING','2026-12-30 07:36:41','2026-12-30 07:36:41');
 /*!40000 ALTER TABLE `purchase_orders` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1935,7 +1964,9 @@ DROP TABLE IF EXISTS `purchase_returns`;
 CREATE TABLE `purchase_returns` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
+  `company_name` varchar(150) DEFAULT NULL,
   `purchase_invoice_id` int NOT NULL,
+  `invoice_no` varchar(100) DEFAULT NULL,
   `debit_note_no` varchar(50) NOT NULL,
   `return_date` date NOT NULL,
   `total_amount` decimal(15,2) NOT NULL DEFAULT '0.00',
@@ -1945,7 +1976,7 @@ CREATE TABLE `purchase_returns` (
   KEY `fk_purchase_returns_purchase_invoice` (`purchase_invoice_id`),
   CONSTRAINT `fk_purchase_returns_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`),
   CONSTRAINT `fk_purchase_returns_purchase_invoice` FOREIGN KEY (`purchase_invoice_id`) REFERENCES `purchase_invoices` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1954,6 +1985,7 @@ CREATE TABLE `purchase_returns` (
 
 LOCK TABLES `purchase_returns` WRITE;
 /*!40000 ALTER TABLE `purchase_returns` DISABLE KEYS */;
+INSERT INTO `purchase_returns` VALUES (1,18,'Company 18',1,'VSI202601KAZ0136','2323','2026-12-31',356.00,NULL);
 /*!40000 ALTER TABLE `purchase_returns` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2048,7 +2080,9 @@ DROP TABLE IF EXISTS `solar_bundle_items`;
 CREATE TABLE `solar_bundle_items` (
   `id` int NOT NULL AUTO_INCREMENT,
   `bundle_id` int NOT NULL,
+  `bundle_name` varchar(255) DEFAULT NULL,
   `item_id` bigint unsigned NOT NULL,
+  `item_name` varchar(255) DEFAULT NULL,
   `qty` decimal(15,3) NOT NULL DEFAULT '0.000',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `is_deleted` tinyint(1) NOT NULL DEFAULT '0',
@@ -2060,7 +2094,7 @@ CREATE TABLE `solar_bundle_items` (
   KEY `idx_solar_bundle_items_item_id` (`item_id`),
   CONSTRAINT `fk_solar_bundle_items_bundle` FOREIGN KEY (`bundle_id`) REFERENCES `solar_plant_bundles` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_solar_bundle_items_item` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2069,6 +2103,7 @@ CREATE TABLE `solar_bundle_items` (
 
 LOCK TABLES `solar_bundle_items` WRITE;
 /*!40000 ALTER TABLE `solar_bundle_items` DISABLE KEYS */;
+INSERT INTO `solar_bundle_items` VALUES (1,1,'24kw (45.00 kW)',1,'afthab (2)',121.000,1,0,'2026-12-30 10:00:02','2026-12-30 10:00:02');
 /*!40000 ALTER TABLE `solar_bundle_items` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2082,6 +2117,7 @@ DROP TABLE IF EXISTS `solar_plant_bundles`;
 CREATE TABLE `solar_plant_bundles` (
   `id` int NOT NULL AUTO_INCREMENT,
   `company_id` int NOT NULL,
+  `company_name` varchar(150) DEFAULT NULL,
   `bundle_name` varchar(255) NOT NULL,
   `capacity_kw` decimal(10,2) NOT NULL,
   `total_cost` decimal(15,2) NOT NULL DEFAULT '0.00',
@@ -2093,7 +2129,7 @@ CREATE TABLE `solar_plant_bundles` (
   UNIQUE KEY `uq_solar_plant_bundles_company_name` (`company_id`,`bundle_name`),
   KEY `idx_solar_plant_bundles_company_id` (`company_id`),
   CONSTRAINT `fk_solar_plant_bundles_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2102,6 +2138,7 @@ CREATE TABLE `solar_plant_bundles` (
 
 LOCK TABLES `solar_plant_bundles` WRITE;
 /*!40000 ALTER TABLE `solar_plant_bundles` DISABLE KEYS */;
+INSERT INTO `solar_plant_bundles` VALUES (1,19,'Company 19','24kw',45.00,123456.00,1,0,'2026-12-30 09:49:50','2026-12-30 09:49:50');
 /*!40000 ALTER TABLE `solar_plant_bundles` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2206,7 +2243,9 @@ DROP TABLE IF EXISTS `stock_transfers`;
 CREATE TABLE `stock_transfers` (
   `id` int NOT NULL AUTO_INCREMENT,
   `from_warehouse_id` int NOT NULL,
+  `from_warehouse_name` varchar(255) DEFAULT NULL,
   `to_warehouse_id` int NOT NULL,
+  `to_warehouse_name` varchar(255) DEFAULT NULL,
   `transfer_no` varchar(50) NOT NULL,
   `status` enum('requested','dispatched','received') NOT NULL DEFAULT 'requested',
   `dispatched_at` timestamp NULL DEFAULT NULL,
@@ -2221,7 +2260,7 @@ CREATE TABLE `stock_transfers` (
   KEY `idx_stock_transfers_to_warehouse` (`to_warehouse_id`),
   CONSTRAINT `fk_stock_transfers_from_warehouse` FOREIGN KEY (`from_warehouse_id`) REFERENCES `warehouses` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_stock_transfers_to_warehouse` FOREIGN KEY (`to_warehouse_id`) REFERENCES `warehouses` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2230,6 +2269,7 @@ CREATE TABLE `stock_transfers` (
 
 LOCK TABLES `stock_transfers` WRITE;
 /*!40000 ALTER TABLE `stock_transfers` DISABLE KEYS */;
+INSERT INTO `stock_transfers` VALUES (1,1,'test (KKP)',2,'afthab (234342)','24356789','dispatched','2026-12-29 21:44:43',NULL,1,0,'2026-12-30 08:44:43','2026-12-30 08:46:45');
 /*!40000 ALTER TABLE `stock_transfers` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2257,7 +2297,7 @@ CREATE TABLE `suppliers` (
   PRIMARY KEY (`id`),
   KEY `idx_suppliers_company_id` (`company_id`),
   CONSTRAINT `fk_suppliers_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2266,6 +2306,7 @@ CREATE TABLE `suppliers` (
 
 LOCK TABLES `suppliers` WRITE;
 /*!40000 ALTER TABLE `suppliers` DISABLE KEYS */;
+INSERT INTO `suppliers` VALUES (1,20,'test','23467','1212121212','a@gmail.com',NULL,1000.00,679.00,1,0,'2026-12-30 07:35:45','2026-12-30 07:35:45');
 /*!40000 ALTER TABLE `suppliers` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2540,7 +2581,9 @@ DROP TABLE IF EXISTS `user_warehouse_permissions`;
 CREATE TABLE `user_warehouse_permissions` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
+  `user_name` varchar(255) DEFAULT NULL,
   `warehouse_id` int NOT NULL,
+  `warehouse_name` varchar(255) DEFAULT NULL,
   `can_view` tinyint(1) NOT NULL DEFAULT '0',
   `can_edit` tinyint(1) NOT NULL DEFAULT '0',
   `can_approve` tinyint(1) NOT NULL DEFAULT '0',
@@ -2554,7 +2597,7 @@ CREATE TABLE `user_warehouse_permissions` (
   KEY `idx_user_warehouse_perm_warehouse_id` (`warehouse_id`),
   CONSTRAINT `fk_user_warehouse_perm_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_user_warehouse_perm_warehouse` FOREIGN KEY (`warehouse_id`) REFERENCES `warehouses` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2563,6 +2606,7 @@ CREATE TABLE `user_warehouse_permissions` (
 
 LOCK TABLES `user_warehouse_permissions` WRITE;
 /*!40000 ALTER TABLE `user_warehouse_permissions` DISABLE KEYS */;
+INSERT INTO `user_warehouse_permissions` VALUES (1,20,'User 20',2,'afthab (234342)',1,1,1,1,0,'2026-12-30 09:02:12','2026-12-30 09:03:56');
 /*!40000 ALTER TABLE `user_warehouse_permissions` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2709,7 +2753,9 @@ DROP TABLE IF EXISTS `warehouse_stock`;
 CREATE TABLE `warehouse_stock` (
   `id` int NOT NULL AUTO_INCREMENT,
   `warehouse_id` int NOT NULL,
+  `warehouse_name` varchar(255) DEFAULT NULL,
   `item_id` bigint unsigned NOT NULL,
+  `item_name` varchar(255) DEFAULT NULL,
   `qty_on_hand` decimal(15,3) NOT NULL DEFAULT '0.000',
   `qty_reserved` decimal(15,3) NOT NULL DEFAULT '0.000',
   `reorder_level` decimal(15,3) NOT NULL DEFAULT '0.000',
@@ -2723,7 +2769,7 @@ CREATE TABLE `warehouse_stock` (
   KEY `idx_warehouse_stock_item_id` (`item_id`),
   CONSTRAINT `fk_warehouse_stock_item` FOREIGN KEY (`item_id`) REFERENCES `items` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_warehouse_stock_warehouse` FOREIGN KEY (`warehouse_id`) REFERENCES `warehouses` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2732,6 +2778,7 @@ CREATE TABLE `warehouse_stock` (
 
 LOCK TABLES `warehouse_stock` WRITE;
 /*!40000 ALTER TABLE `warehouse_stock` DISABLE KEYS */;
+INSERT INTO `warehouse_stock` VALUES (1,1,'test (KKP)',1,'afthab (2)',1.000,1.000,10002.000,1,0,'2026-12-30 08:22:44','2026-12-30 08:30:19');
 /*!40000 ALTER TABLE `warehouse_stock` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2756,7 +2803,7 @@ CREATE TABLE `warehouses` (
   UNIQUE KEY `uq_warehouses_company_code` (`company_id`,`code`),
   KEY `idx_warehouses_company_id` (`company_id`),
   CONSTRAINT `fk_warehouses_company` FOREIGN KEY (`company_id`) REFERENCES `companies` (`company_id`) ON DELETE RESTRICT ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2765,6 +2812,7 @@ CREATE TABLE `warehouses` (
 
 LOCK TABLES `warehouses` WRITE;
 /*!40000 ALTER TABLE `warehouses` DISABLE KEYS */;
+INSERT INTO `warehouses` VALUES (1,19,'test','KKP','g',1,0,'2026-12-30 06:14:29','2026-12-30 06:14:29'),(2,20,'afthab','234342',NULL,1,0,'2026-12-30 08:44:16','2026-12-30 08:44:16');
 /*!40000 ALTER TABLE `warehouses` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2879,4 +2927,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-30 11:37:51
+-- Dump completed on 2026-12-30 15:44:32

@@ -71,7 +71,7 @@ export class SolarPlantBundlesComponent implements OnInit {
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
     { key: 'bundleName', label: 'Bundle Name' },
-    { key: 'companyId', label: 'Company ID' },
+    { key: 'companyName', label: 'Company Name' },
     { key: 'capacityKw', label: 'Capacity (kW)' },
     { key: 'totalCost', label: 'Total Cost' },
     { key: 'statusLabel', label: 'Status', type: 'badge' },

@@ -6,6 +6,7 @@ function mapCustomerRow(row) {
     id: row.id,
     companyId: Number(row.company_id),
     leadId: row.lead_id !== null && row.lead_id !== undefined ? Number(row.lead_id) : null,
+    leadName: row.lead_name || '',
     name: row.name,
     gstNo: row.gst_no || '',
     phone: row.phone || '',
@@ -39,8 +40,8 @@ async function getCustomers({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(name LIKE ? OR gst_no LIKE ? OR phone LIKE ? OR email LIKE ?)');
-    params.push(term, term, term, term);
+    conditions.push('(name LIKE ? OR lead_name LIKE ? OR gst_no LIKE ? OR phone LIKE ? OR email LIKE ?)');
+    params.push(term, term, term, term, term);
   }
 
   if (isActive !== null && isActive !== undefined) {
@@ -72,6 +73,7 @@ async function getCustomers({
       id,
       company_id,
       lead_id,
+      lead_name,
       name,
       gst_no,
       phone,
@@ -109,6 +111,7 @@ async function getCustomerById(id) {
       id,
       company_id,
       lead_id,
+      lead_name,
       name,
       gst_no,
       phone,
@@ -133,6 +136,10 @@ function normalizeAndValidatePayload(payload = {}) {
   const leadId =
     rawLead !== undefined && rawLead !== null && rawLead !== '' && Number(rawLead) !== 0
       ? Number(rawLead)
+      : null;
+  const leadName =
+    typeof payload.leadName === 'string' && payload.leadName.trim()
+      ? payload.leadName.trim()
       : null;
   const name = String(payload.name || '').trim();
   const gstNo =
@@ -203,6 +210,7 @@ function normalizeAndValidatePayload(payload = {}) {
   return {
     companyId,
     leadId,
+    leadName,
     name,
     gstNo: gstNo || null,
     phone: phone || null,
@@ -234,6 +242,7 @@ async function createCustomer(payload = {}) {
       `INSERT INTO customers (
         company_id,
         lead_id,
+        lead_name,
         name,
         gst_no,
         phone,
@@ -243,10 +252,11 @@ async function createCustomer(payload = {}) {
         current_balance,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.companyId,
         data.leadId,
+        data.leadName,
         data.name,
         data.gstNo,
         data.phone,
@@ -278,6 +288,7 @@ async function updateCustomer(id, payload = {}) {
        SET
         company_id = ?,
         lead_id = ?,
+        lead_name = ?,
         name = ?,
         gst_no = ?,
         phone = ?,
@@ -290,6 +301,7 @@ async function updateCustomer(id, payload = {}) {
       [
         data.companyId,
         data.leadId,
+        data.leadName,
         data.name,
         data.gstNo,
         data.phone,

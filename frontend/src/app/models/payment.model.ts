@@ -4,8 +4,10 @@ export type PaymentType = 'receipt' | 'payout' | 'advance';
 export interface Payment {
   id: number;
   companyId: number;
+  companyName?: string | null;
   partyType: PaymentPartyType;
   partyId: number;
+  partyName?: string | null;
   paymentType: PaymentType;
   amount: string;
   paymentMode: string;
@@ -19,8 +21,10 @@ export interface Payment {
 
 export interface SavePaymentPayload {
   companyId: number;
+  companyName?: string | null;
   partyType: PaymentPartyType;
   partyId: number;
+  partyName?: string | null;
   paymentType: PaymentType;
   amount: number;
   paymentMode: string;

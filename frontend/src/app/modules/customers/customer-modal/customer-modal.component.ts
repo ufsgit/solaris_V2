@@ -361,9 +361,14 @@ export class CustomerModalComponent implements OnInit, OnChanges {
     const trimmedName = this.name.trim();
     if (!this.companyId || !trimmedName) return;
 
+    const leadName = this.leadId
+      ? (this.leadOptions().find((l) => Number(l.id) === Number(this.leadId))?.label ?? null)
+      : null;
+
     this.save.emit({
       companyId: Number(this.companyId),
       leadId: this.leadId,
+      leadName,
       name: trimmedName,
       gstNo: this.gstNo.trim(),
       phone: this.phone.trim(),

@@ -67,7 +67,7 @@ export class AuditLogsComponent implements OnInit {
 
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
-    { key: 'companyId', label: 'Company ID' },
+    { key: 'companyName', label: 'Company Name' },
     { key: 'userDisplay', label: 'User ID' },
     { key: 'entityType', label: 'Entity Type' },
     { key: 'entityId', label: 'Entity ID' },

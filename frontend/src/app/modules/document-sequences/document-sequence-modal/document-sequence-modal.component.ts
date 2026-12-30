@@ -280,8 +280,12 @@ export class DocumentSequenceModalComponent implements OnInit, OnChanges {
     const trimmedFyCode = this.fyCode.trim();
     if (!this.companyId || !trimmedDocType || !trimmedFyCode) return;
 
+    const companyName =
+      this.companyOptions().find((c) => Number(c.id) === Number(this.companyId))?.label ?? null;
+
     this.save.emit({
       companyId: Number(this.companyId),
+      companyName,
       docType: trimmedDocType,
       prefix: this.prefix.trim(),
       nextNumber: Math.max(1, Math.floor(Number(this.nextNumber || 1))),

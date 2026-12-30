@@ -308,11 +308,18 @@ export class PurchaseReturnModalComponent implements OnInit, OnChanges {
       return;
     }
 
+    const companyName =
+      this.companyOptions().find((c) => c.id === Number(this.companyId))?.label ?? null;
+    const invoiceNo =
+      this.invoiceOptions().find((i) => i.id === Number(this.purchaseInvoiceId))?.label ?? null;
+
     this.save.emit({
       debitNoteNo: trimmedDebitNote,
       returnDate: this.returnDate,
       companyId: Number(this.companyId),
+      companyName,
       purchaseInvoiceId: Number(this.purchaseInvoiceId),
+      invoiceNo,
       totalAmount: Number(this.totalAmount || 0),
       reason: this.reason.trim(),
     });

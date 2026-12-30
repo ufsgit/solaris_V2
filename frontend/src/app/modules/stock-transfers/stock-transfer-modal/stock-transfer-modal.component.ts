@@ -282,10 +282,17 @@ export class StockTransferModalComponent implements OnInit, OnChanges {
     const trimmedNo = this.transferNo.trim();
     if (!trimmedNo || !this.fromWarehouseId || !this.toWarehouseId) return;
 
+    const fromWarehouseName =
+      this.warehouseOptions().find((w) => Number(w.id) === Number(this.fromWarehouseId))?.label ?? null;
+    const toWarehouseName =
+      this.warehouseOptions().find((w) => Number(w.id) === Number(this.toWarehouseId))?.label ?? null;
+
     this.save.emit({
       transferNo: trimmedNo,
       fromWarehouseId: Number(this.fromWarehouseId),
+      fromWarehouseName,
       toWarehouseId: Number(this.toWarehouseId),
+      toWarehouseName,
       status: this.status,
       isActive: this.isActive,
     });

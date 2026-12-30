@@ -1,7 +1,9 @@
 export interface PurchaseReturn {
   id: number;
   companyId: number;
+  companyName?: string | null;
   purchaseInvoiceId: number;
+  invoiceNo?: string | null;
   debitNoteNo: string;
   returnDate: string;
   returnDateDisplay: string;
@@ -11,7 +13,9 @@ export interface PurchaseReturn {
 
 export interface SavePurchaseReturnPayload {
   companyId: number;
+  companyName?: string | null;
   purchaseInvoiceId: number;
+  invoiceNo?: string | null;
   debitNoteNo: string;
   returnDate: string;
   totalAmount: number;

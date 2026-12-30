@@ -393,10 +393,19 @@ export class PaymentModalComponent implements OnInit, OnChanges {
     const trimmedMode = this.paymentMode.trim();
     if (!this.companyId || !this.partyId || !trimmedMode || !this.paymentDate) return;
 
+    const companyName =
+      this.companyOptions().find((c) => Number(c.id) === Number(this.companyId))?.label ?? null;
+    const partyList =
+      this.partyType === 'customer' ? this.customerOptions() : this.supplierOptions();
+    const partyName =
+      partyList.find((p) => Number(p.id) === Number(this.partyId))?.label ?? null;
+
     this.save.emit({
       companyId: Number(this.companyId),
+      companyName,
       partyType: this.partyType,
       partyId: Number(this.partyId),
+      partyName,
       paymentType: this.paymentType,
       amount: Number(this.amount || 0),
       paymentMode: trimmedMode,

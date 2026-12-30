@@ -1,7 +1,19 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PurchaseOrder, SavePurchaseOrderPayload } from '../../../models/purchase-order.model';
+import { SupplierService } from '../../../services/supplier.service';
+import { WarehouseService } from '../../../services/warehouse.service';
 import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { DatePickerComponent } from '../../../shared/components/date-picker/date-picker.component';
 import {
@@ -47,41 +59,35 @@ import {
                 <app-date-picker [(ngModel)]="orderDate" name="orderDate" />
               </label>
 
-              <label class="po-field">
-                <span>Company ID *</span>
-                <input
-                  type="number"
-                  [(ngModel)]="companyId"
-                  name="companyId"
-                  min="1"
-                  placeholder="Company ID"
-                  required
+              <div class="po-field">
+                <span>Company *</span>
+                <app-dropdown
+                  type="company"
+                  placeholder="Select Company"
+                  [selectedItems]="selectedCompanyItems"
+                  (selectionChange)="onCompanyChange($event)"
                 />
-              </label>
+              </div>
 
-              <label class="po-field">
-                <span>Warehouse ID *</span>
-                <input
-                  type="number"
-                  [(ngModel)]="warehouseId"
-                  name="warehouseId"
-                  min="1"
-                  placeholder="Warehouse ID"
-                  required
+              <div class="po-field">
+                <span>Warehouse *</span>
+                <app-dropdown
+                  [staticOptions]="warehouseOptions()"
+                  placeholder="Select Warehouse"
+                  [selectedItems]="selectedWarehouseItems"
+                  (selectionChange)="onWarehouseChange($event)"
                 />
-              </label>
+              </div>
 
-              <label class="po-field">
-                <span>Supplier ID *</span>
-                <input
-                  type="number"
-                  [(ngModel)]="supplierId"
-                  name="supplierId"
-                  min="1"
-                  placeholder="Supplier ID"
-                  required
+              <div class="po-field">
+                <span>Supplier *</span>
+                <app-dropdown
+                  [staticOptions]="supplierOptions()"
+                  placeholder="Select Supplier"
+                  [selectedItems]="selectedSupplierItems"
+                  (selectionChange)="onSupplierChange($event)"
                 />
-              </label>
+              </div>
 
               <label class="po-field">
                 <span>Total Amount</span>
@@ -206,13 +212,19 @@ import {
     `,
   ],
 })
-export class PurchaseOrderModalComponent implements OnChanges {
+export class PurchaseOrderModalComponent implements OnInit, OnChanges {
+  private readonly warehouseService = inject(WarehouseService);
+  private readonly supplierService = inject(SupplierService);
+
   @Input() open = false;
   @Input() saving = false;
   @Input() purchaseOrder: PurchaseOrder | null = null;
 
   @Output() close = new EventEmitter<void>();
   @Output() save = new EventEmitter<SavePurchaseOrderPayload>();
+
+  readonly warehouseOptions = signal<SingleDropdownOption[]>([]);
+  readonly supplierOptions = signal<SingleDropdownOption[]>([]);
 
   readonly statusOptions: SingleDropdownOption[] = [
     { id: 1, label: 'DRAFT' },
@@ -227,12 +239,35 @@ export class PurchaseOrderModalComponent implements OnChanges {
   orderDate = this.getTodayIso();
   companyId: number | null = null;
   warehouseId: number | null = null;
+  warehouseName: string | null = null;
   supplierId: number | null = null;
+  supplierName: string | null = null;
   totalAmount = 0;
   status = 'DRAFT';
 
+  selectedCompanyItems: SingleDropdownOption[] = [];
+  selectedWarehouseItems: SingleDropdownOption[] = [];
+  selectedSupplierItems: SingleDropdownOption[] = [];
+
   get selectedStatusItems(): SingleDropdownOption[] {
     return this.statusOptions.filter((o) => o.label === this.status);
+  }
+
+  ngOnInit(): void {
+    this.warehouseService.getWarehouses({ status: 'active', limit: 200 }).subscribe({
+      next: (res) => {
+        this.warehouseOptions.set(
+          (res.data ?? []).map((w) => ({ id: w.id, label: w.name }))
+        );
+      },
+    });
+    this.supplierService.getSuppliers({ status: 'active', limit: 200 }).subscribe({
+      next: (res) => {
+        this.supplierOptions.set(
+          (res.data ?? []).map((s) => ({ id: s.id, label: s.name }))
+        );
+      },
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -242,19 +277,55 @@ export class PurchaseOrderModalComponent implements OnChanges {
         this.orderDate = this.purchaseOrder.orderDate || this.getTodayIso();
         this.companyId = this.purchaseOrder.companyId;
         this.warehouseId = this.purchaseOrder.warehouseId;
+        this.warehouseName = this.purchaseOrder.warehouseName ?? null;
         this.supplierId = this.purchaseOrder.supplierId;
+        this.supplierName = this.purchaseOrder.supplierName ?? null;
         this.totalAmount = Number(this.purchaseOrder.totalAmount ?? 0);
         this.status = this.purchaseOrder.status || 'DRAFT';
+
+        this.selectedCompanyItems = this.companyId
+          ? [{ id: this.companyId, label: `Company #${this.companyId}` }]
+          : [];
+        const matchedWh = this.warehouseOptions().find((w) => Number(w.id) === this.warehouseId);
+        this.selectedWarehouseItems = this.warehouseId
+          ? [matchedWh ?? { id: this.warehouseId, label: this.warehouseName || `Warehouse #${this.warehouseId}` }]
+          : [];
+        const matchedSup = this.supplierOptions().find((s) => Number(s.id) === this.supplierId);
+        this.selectedSupplierItems = this.supplierId
+          ? [matchedSup ?? { id: this.supplierId, label: this.supplierName || `Supplier #${this.supplierId}` }]
+          : [];
       } else if (this.open) {
         this.poNumber = '';
         this.orderDate = this.getTodayIso();
         this.companyId = null;
         this.warehouseId = null;
+        this.warehouseName = null;
         this.supplierId = null;
+        this.supplierName = null;
         this.totalAmount = 0;
         this.status = 'DRAFT';
+        this.selectedCompanyItems = [];
+        this.selectedWarehouseItems = [];
+        this.selectedSupplierItems = [];
       }
     }
+  }
+
+  onCompanyChange(items: SingleDropdownOption[]): void {
+    this.selectedCompanyItems = items;
+    this.companyId = items[0] ? Number(items[0].id) : null;
+  }
+
+  onWarehouseChange(items: SingleDropdownOption[]): void {
+    this.selectedWarehouseItems = items;
+    this.warehouseId = items[0] ? Number(items[0].id) : null;
+    this.warehouseName = items[0]?.label ?? null;
+  }
+
+  onSupplierChange(items: SingleDropdownOption[]): void {
+    this.selectedSupplierItems = items;
+    this.supplierId = items[0] ? Number(items[0].id) : null;
+    this.supplierName = items[0]?.label ?? null;
   }
 
   onStatusChange(items: SingleDropdownOption[]): void {
@@ -272,7 +343,9 @@ export class PurchaseOrderModalComponent implements OnChanges {
       orderDate: this.orderDate,
       companyId: Number(this.companyId),
       warehouseId: Number(this.warehouseId),
+      warehouseName: this.warehouseName,
       supplierId: Number(this.supplierId),
+      supplierName: this.supplierName,
       totalAmount: Number(this.totalAmount || 0),
       status: this.status || 'DRAFT',
     });

@@ -25,7 +25,9 @@ function mapStockTransferRow(row) {
   return {
     id: row.id,
     fromWarehouseId: Number(row.from_warehouse_id),
+    fromWarehouseName: row.from_warehouse_name || '',
     toWarehouseId: Number(row.to_warehouse_id),
+    toWarehouseName: row.to_warehouse_name || '',
     transferNo: row.transfer_no,
     status: row.status || 'requested',
     dispatchedAt: row.dispatched_at || null,
@@ -59,8 +61,8 @@ async function getStockTransfers({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(transfer_no LIKE ? OR status LIKE ?)');
-    params.push(term, term);
+    conditions.push('(transfer_no LIKE ? OR status LIKE ? OR from_warehouse_name LIKE ? OR to_warehouse_name LIKE ?)');
+    params.push(term, term, term, term);
   }
 
   if (status && VALID_STATUSES.includes(String(status).trim().toLowerCase())) {
@@ -96,7 +98,9 @@ async function getStockTransfers({
     `SELECT
       id,
       from_warehouse_id,
+      from_warehouse_name,
       to_warehouse_id,
+      to_warehouse_name,
       transfer_no,
       status,
       dispatched_at,
@@ -130,7 +134,9 @@ async function getStockTransferById(id) {
     `SELECT
       id,
       from_warehouse_id,
+      from_warehouse_name,
       to_warehouse_id,
+      to_warehouse_name,
       transfer_no,
       status,
       dispatched_at,
@@ -148,7 +154,15 @@ async function getStockTransferById(id) {
 
 function normalizeAndValidatePayload(payload = {}, existing = null) {
   const fromWarehouseId = Number(payload.fromWarehouseId);
+  const fromWarehouseName =
+    typeof payload.fromWarehouseName === 'string' && payload.fromWarehouseName.trim()
+      ? payload.fromWarehouseName.trim()
+      : null;
   const toWarehouseId = Number(payload.toWarehouseId);
+  const toWarehouseName =
+    typeof payload.toWarehouseName === 'string' && payload.toWarehouseName.trim()
+      ? payload.toWarehouseName.trim()
+      : null;
   const transferNo = String(payload.transferNo || '').trim();
   const status = String(payload.status || 'requested').trim().toLowerCase();
   const isActive = payload.isActive !== undefined ? (payload.isActive ? 1 : 0) : 1;
@@ -199,7 +213,9 @@ function normalizeAndValidatePayload(payload = {}, existing = null) {
 
   return {
     fromWarehouseId,
+    fromWarehouseName,
     toWarehouseId,
+    toWarehouseName,
     transferNo,
     status,
     dispatchedAt,
@@ -240,7 +256,9 @@ async function createStockTransfer(payload = {}) {
           `UPDATE stock_transfers
            SET
             from_warehouse_id = ?,
+            from_warehouse_name = ?,
             to_warehouse_id = ?,
+            to_warehouse_name = ?,
             status = ?,
             dispatched_at = ?,
             received_at = ?,
@@ -249,7 +267,9 @@ async function createStockTransfer(payload = {}) {
            WHERE id = ?`,
           [
             data.fromWarehouseId,
+            data.fromWarehouseName,
             data.toWarehouseId,
+            data.toWarehouseName,
             data.status,
             data.dispatchedAt,
             data.receivedAt,
@@ -267,17 +287,21 @@ async function createStockTransfer(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO stock_transfers (
         from_warehouse_id,
+        from_warehouse_name,
         to_warehouse_id,
+        to_warehouse_name,
         transfer_no,
         status,
         dispatched_at,
         received_at,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.fromWarehouseId,
+        data.fromWarehouseName,
         data.toWarehouseId,
+        data.toWarehouseName,
         data.transferNo,
         data.status,
         data.dispatchedAt,
@@ -315,7 +339,9 @@ async function updateStockTransfer(id, payload = {}) {
       `UPDATE stock_transfers
        SET
         from_warehouse_id = ?,
+        from_warehouse_name = ?,
         to_warehouse_id = ?,
+        to_warehouse_name = ?,
         transfer_no = ?,
         status = ?,
         dispatched_at = ?,
@@ -324,7 +350,9 @@ async function updateStockTransfer(id, payload = {}) {
        WHERE id = ? AND is_deleted = 0`,
       [
         data.fromWarehouseId,
+        data.fromWarehouseName,
         data.toWarehouseId,
+        data.toWarehouseName,
         data.transferNo,
         data.status,
         data.dispatchedAt,

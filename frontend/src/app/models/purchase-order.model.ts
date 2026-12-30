@@ -10,7 +10,9 @@ export interface PurchaseOrder {
   id: number;
   companyId: number;
   warehouseId: number;
+  warehouseName?: string | null;
   supplierId: number;
+  supplierName?: string | null;
   poNumber: string;
   orderDate: string;
   orderDateDisplay: string;
@@ -23,7 +25,9 @@ export interface PurchaseOrder {
 export interface SavePurchaseOrderPayload {
   companyId: number;
   warehouseId: number;
+  warehouseName?: string | null;
   supplierId: number;
+  supplierName?: string | null;
   poNumber: string;
   orderDate: string;
   totalAmount: number;

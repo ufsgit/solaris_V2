@@ -6,6 +6,7 @@ function mapItemRow(row) {
     companyId: Number(row.company_id),
     companyName: row.company_name || '',
     categoryId: row.category_id !== null && row.category_id !== undefined ? Number(row.category_id) : null,
+    categoryName: row.category_name || '',
     sku: row.sku || '',
     name: row.name || '',
     unit: row.unit || '',
@@ -57,6 +58,7 @@ async function listItems({ companyId } = {}) {
        i.company_id,
        c.company_name,
        i.category_id,
+       i.category_name,
        i.sku,
        i.name,
        i.unit,
@@ -82,6 +84,7 @@ async function getItemById(id) {
        i.company_id,
        c.company_name,
        i.category_id,
+       i.category_name,
        i.sku,
        i.name,
        i.unit,
@@ -107,6 +110,7 @@ async function createItem(payload) {
     payload.categoryId !== null && payload.categoryId !== undefined && payload.categoryId !== ''
       ? Number(payload.categoryId)
       : null;
+  const categoryName = cleanStr(payload.categoryName);
   const sku = cleanStr(payload.sku) || '';
   const name = cleanStr(payload.name) || '';
   const unit = cleanStr(payload.unit) || '';
@@ -131,6 +135,7 @@ async function createItem(payload) {
     `INSERT INTO items (
        company_id,
        category_id,
+       category_name,
        sku,
        name,
        unit,
@@ -140,10 +145,11 @@ async function createItem(payload) {
        selling_price,
        is_active,
        is_deleted
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
     [
       companyId,
       categoryId,
+      categoryName,
       sku,
       name,
       unit,
@@ -171,6 +177,7 @@ async function updateItem(id, payload) {
     payload.categoryId !== null && payload.categoryId !== undefined && payload.categoryId !== ''
       ? Number(payload.categoryId)
       : null;
+  const categoryName = cleanStr(payload.categoryName);
   const sku = cleanStr(payload.sku) || '';
   const name = cleanStr(payload.name) || '';
   const unit = cleanStr(payload.unit) || '';
@@ -196,6 +203,7 @@ async function updateItem(id, payload) {
      SET
        company_id = ?,
        category_id = ?,
+       category_name = ?,
        sku = ?,
        name = ?,
        unit = ?,
@@ -208,6 +216,7 @@ async function updateItem(id, payload) {
     [
       companyId,
       categoryId,
+      categoryName,
       sku,
       name,
       unit,

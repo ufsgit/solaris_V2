@@ -1,7 +1,9 @@
 export interface UserWarehousePermission {
   id: number;
   userId: number;
+  userName?: string | null;
   warehouseId: number;
+  warehouseName?: string | null;
   canView: boolean;
   canEdit: boolean;
   canApprove: boolean;
@@ -12,7 +14,9 @@ export interface UserWarehousePermission {
 
 export interface SaveUserWarehousePermissionPayload {
   userId: number;
+  userName?: string | null;
   warehouseId: number;
+  warehouseName?: string | null;
   canView: boolean;
   canEdit: boolean;
   canApprove: boolean;

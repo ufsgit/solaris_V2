@@ -67,8 +67,8 @@ export class SolarBundleItemsComponent implements OnInit {
 
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
-    { key: 'bundleId', label: 'Bundle ID' },
-    { key: 'itemId', label: 'Item ID' },
+    { key: 'bundleName', label: 'Bundle' },
+    { key: 'itemName', label: 'Item' },
     { key: 'qty', label: 'Quantity' },
     { key: 'statusLabel', label: 'Status', type: 'badge' },
   ];

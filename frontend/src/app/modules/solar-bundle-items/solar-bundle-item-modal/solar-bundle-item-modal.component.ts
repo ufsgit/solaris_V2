@@ -273,9 +273,16 @@ export class SolarBundleItemModalComponent implements OnInit, OnChanges {
   onSubmit(): void {
     if (!this.bundleId || !this.itemId) return;
 
+    const bundleName =
+      this.bundleOptions().find((b) => Number(b.id) === Number(this.bundleId))?.label ?? null;
+    const itemName =
+      this.itemOptions().find((i) => Number(i.id) === Number(this.itemId))?.label ?? null;
+
     this.save.emit({
       bundleId: Number(this.bundleId),
+      bundleName,
       itemId: Number(this.itemId),
+      itemName,
       qty: Number(this.qty || 0),
       isActive: this.isActive,
     });

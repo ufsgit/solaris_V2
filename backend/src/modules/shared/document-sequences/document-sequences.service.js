@@ -5,6 +5,7 @@ function mapDocumentSequenceRow(row) {
   return {
     id: row.id,
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     docType: row.doc_type,
     prefix: row.prefix ?? '',
     nextNumber: Number(row.next_number ?? 1),
@@ -34,8 +35,8 @@ async function getDocumentSequences({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(doc_type LIKE ? OR prefix LIKE ? OR fy_code LIKE ?)');
-    params.push(term, term, term);
+    conditions.push('(doc_type LIKE ? OR company_name LIKE ? OR prefix LIKE ? OR fy_code LIKE ?)');
+    params.push(term, term, term, term);
   }
 
   if (isActive !== null && isActive !== undefined) {
@@ -61,6 +62,7 @@ async function getDocumentSequences({
     `SELECT
       id,
       company_id,
+      company_name,
       doc_type,
       prefix,
       next_number,
@@ -94,6 +96,7 @@ async function getDocumentSequenceById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       doc_type,
       prefix,
       next_number,
@@ -111,6 +114,10 @@ async function getDocumentSequenceById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    typeof payload.companyName === 'string' && payload.companyName.trim()
+      ? payload.companyName.trim()
+      : null;
   const docType = String(payload.docType || '').trim();
   const prefix =
     payload.prefix !== undefined && payload.prefix !== null ? String(payload.prefix).trim() : '';
@@ -149,6 +156,7 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     companyId,
+    companyName,
     docType,
     prefix,
     nextNumber,
@@ -190,9 +198,9 @@ async function createDocumentSequence(payload = {}) {
       if (Number(existing[0].is_deleted) === 1) {
         await pool.query(
           `UPDATE document_sequences
-           SET prefix = ?, next_number = ?, is_active = ?, is_deleted = 0
+           SET company_name = ?, prefix = ?, next_number = ?, is_active = ?, is_deleted = 0
            WHERE id = ?`,
-          [data.prefix, data.nextNumber, data.isActive, existing[0].id]
+          [data.companyName, data.prefix, data.nextNumber, data.isActive, existing[0].id]
         );
         return getDocumentSequenceById(existing[0].id);
       }
@@ -206,15 +214,17 @@ async function createDocumentSequence(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO document_sequences (
         company_id,
+        company_name,
         doc_type,
         prefix,
         next_number,
         fy_code,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.companyId,
+        data.companyName,
         data.docType,
         data.prefix,
         data.nextNumber,
@@ -257,6 +267,7 @@ async function updateDocumentSequence(id, payload = {}) {
       `UPDATE document_sequences
        SET
         company_id = ?,
+        company_name = ?,
         doc_type = ?,
         prefix = ?,
         next_number = ?,
@@ -265,6 +276,7 @@ async function updateDocumentSequence(id, payload = {}) {
        WHERE id = ? AND is_deleted = 0`,
       [
         data.companyId,
+        data.companyName,
         data.docType,
         data.prefix,
         data.nextNumber,

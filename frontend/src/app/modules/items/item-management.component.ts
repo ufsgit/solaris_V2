@@ -17,6 +17,7 @@ import {
   ManagedItem,
 } from '../../models/item.model';
 import { AlertService } from '../../services/alert.service';
+import { ItemCategoryService } from '../../services/item-category.service';
 import { ItemService } from '../../services/item.service';
 
 interface ItemFormModel {
@@ -51,10 +52,12 @@ interface ItemFormModel {
 })
 export class ItemManagementComponent implements OnInit {
   private readonly alertService = inject(AlertService);
+  private readonly itemCategoryService = inject(ItemCategoryService);
   private readonly itemService = inject(ItemService);
 
   readonly items = signal<ManagedItem[]>([]);
   readonly companies = signal<ItemCompanyOption[]>([]);
+  readonly categoryOptions = signal<SingleDropdownOption[]>([]);
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly togglingItemId = signal<number | null>(null);
@@ -64,6 +67,7 @@ export class ItemManagementComponent implements OnInit {
   readonly selectedCompany = signal<string>('All');
   readonly selectedCompanyFilterItems = signal<SingleDropdownOption[]>([]);
   selectedFormCompanyItems: SingleDropdownOption[] = [];
+  selectedFormCategoryItems: SingleDropdownOption[] = [];
 
   readonly currentPage = signal(1);
   readonly pageSizeOptions = [5, 10, 20, 50];
@@ -117,6 +121,7 @@ export class ItemManagementComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCompanies();
+    this.loadCategories();
     this.loadItems();
   }
 
@@ -124,6 +129,21 @@ export class ItemManagementComponent implements OnInit {
     this.itemService.getCompanies().subscribe({
       next: (companies) => this.companies.set(companies),
       error: () => this.alertService.error('Failed to load companies.'),
+    });
+  }
+
+  loadCategories(): void {
+    this.itemCategoryService.getItemCategories({ status: 'active', limit: 200 }).subscribe({
+      next: (res) => {
+        const list = res.data ?? [];
+        this.categoryOptions.set(
+          list.map((cat) => ({
+            id: cat.id,
+            label: cat.name,
+          }))
+        );
+      },
+      error: () => this.alertService.error('Failed to load item categories.'),
     });
   }
 
@@ -156,6 +176,12 @@ export class ItemManagementComponent implements OnInit {
     this.formModel.companyId = first ? Number(first.id) : null;
   }
 
+  onFormCategoryDropdownChange(selected: SingleDropdownOption[]): void {
+    this.selectedFormCategoryItems = selected;
+    const first = selected[0];
+    this.formModel.categoryId = first ? Number(first.id) : null;
+  }
+
   onStatusFilterChange(status: 'All' | 'Active' | 'Inactive'): void {
     this.selectedStatus.set(status);
     this.currentPage.set(1);
@@ -175,6 +201,7 @@ export class ItemManagementComponent implements OnInit {
     this.formSubmitted.set(false);
     this.formModel = this.createEmptyForm();
     this.selectedFormCompanyItems = [];
+    this.selectedFormCategoryItems = [];
     this.isModalOpen.set(true);
   }
 
@@ -196,6 +223,12 @@ export class ItemManagementComponent implements OnInit {
     };
     this.selectedFormCompanyItems = item.companyId
       ? [{ id: item.companyId, label: item.companyName || `Company #${item.companyId}` }]
+      : [];
+    const matchedCategory = item.categoryId
+      ? this.categoryOptions().find((opt) => Number(opt.id) === item.categoryId)
+      : undefined;
+    this.selectedFormCategoryItems = item.categoryId
+      ? [matchedCategory ?? { id: item.categoryId, label: `Category #${item.categoryId}` }]
       : [];
     this.isModalOpen.set(true);
   }
@@ -223,6 +256,7 @@ export class ItemManagementComponent implements OnInit {
         this.formModel.categoryId !== null && this.formModel.categoryId !== undefined
           ? Number(this.formModel.categoryId)
           : null,
+      categoryName: this.selectedFormCategoryItems[0]?.label ?? null,
       sku: this.formModel.sku.trim(),
       name: this.formModel.name.trim(),
       unit: this.formModel.unit.trim(),

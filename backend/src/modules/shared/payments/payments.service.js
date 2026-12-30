@@ -32,8 +32,10 @@ function mapPaymentRow(row) {
   return {
     id: row.id,
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     partyType: row.party_type,
     partyId: Number(row.party_id),
+    partyName: row.party_name || '',
     paymentType: row.payment_type,
     amount: Number(row.amount ?? 0).toFixed(2),
     paymentMode: row.payment_mode || '',
@@ -68,8 +70,8 @@ async function getPayments({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(payment_mode LIKE ? OR reference_no LIKE ?)');
-    params.push(term, term);
+    conditions.push('(payment_mode LIKE ? OR reference_no LIKE ? OR company_name LIKE ? OR party_name LIKE ?)');
+    params.push(term, term, term, term);
   }
 
   if (partyType && VALID_PARTY_TYPES.includes(String(partyType).trim().toLowerCase())) {
@@ -110,8 +112,10 @@ async function getPayments({
     `SELECT
       id,
       company_id,
+      company_name,
       party_type,
       party_id,
+      party_name,
       payment_type,
       amount,
       payment_mode,
@@ -146,8 +150,10 @@ async function getPaymentById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       party_type,
       party_id,
+      party_name,
       payment_type,
       amount,
       payment_mode,
@@ -166,8 +172,16 @@ async function getPaymentById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    typeof payload.companyName === 'string' && payload.companyName.trim()
+      ? payload.companyName.trim()
+      : null;
   const partyType = String(payload.partyType || '').trim().toLowerCase();
   const partyId = Number(payload.partyId);
+  const partyName =
+    typeof payload.partyName === 'string' && payload.partyName.trim()
+      ? payload.partyName.trim()
+      : null;
   const paymentType = String(payload.paymentType || '').trim().toLowerCase();
   const amount =
     payload.amount !== undefined && payload.amount !== null && payload.amount !== ''
@@ -224,8 +238,10 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     companyId,
+    companyName,
     partyType,
     partyId,
+    partyName,
     paymentType,
     amount: Number(amount.toFixed(2)),
     paymentMode,
@@ -254,8 +270,10 @@ async function createPayment(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO payments (
         company_id,
+        company_name,
         party_type,
         party_id,
+        party_name,
         payment_type,
         amount,
         payment_mode,
@@ -263,11 +281,13 @@ async function createPayment(payload = {}) {
         reference_no,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.companyId,
+        data.companyName,
         data.partyType,
         data.partyId,
+        data.partyName,
         data.paymentType,
         data.amount,
         data.paymentMode,
@@ -296,8 +316,10 @@ async function updatePayment(id, payload = {}) {
       `UPDATE payments
        SET
         company_id = ?,
+        company_name = ?,
         party_type = ?,
         party_id = ?,
+        party_name = ?,
         payment_type = ?,
         amount = ?,
         payment_mode = ?,
@@ -307,8 +329,10 @@ async function updatePayment(id, payload = {}) {
        WHERE id = ? AND is_deleted = 0`,
       [
         data.companyId,
+        data.companyName,
         data.partyType,
         data.partyId,
+        data.partyName,
         data.paymentType,
         data.amount,
         data.paymentMode,

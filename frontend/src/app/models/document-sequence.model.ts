@@ -1,6 +1,7 @@
 export interface DocumentSequence {
   id: number;
   companyId: number;
+  companyName?: string | null;
   docType: string;
   prefix: string;
   nextNumber: number;
@@ -12,6 +13,7 @@ export interface DocumentSequence {
 
 export interface SaveDocumentSequencePayload {
   companyId: number;
+  companyName?: string | null;
   docType: string;
   prefix: string;
   nextNumber: number;

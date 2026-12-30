@@ -29,7 +29,9 @@ function mapPurchaseReturnRow(row) {
   return {
     id: row.id,
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     purchaseInvoiceId: Number(row.purchase_invoice_id),
+    invoiceNo: row.invoice_no || '',
     debitNoteNo: row.debit_note_no,
     returnDate: formatDateIso(row.return_date),
     returnDateDisplay: formatDateDisplay(row.return_date),
@@ -57,8 +59,8 @@ async function getPurchaseReturns({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(debit_note_no LIKE ? OR reason LIKE ?)');
-    params.push(term, term);
+    conditions.push('(debit_note_no LIKE ? OR reason LIKE ? OR company_name LIKE ? OR invoice_no LIKE ?)');
+    params.push(term, term, term, term);
   }
 
   if (companyId !== null && companyId !== undefined && companyId !== '') {
@@ -84,7 +86,9 @@ async function getPurchaseReturns({
     `SELECT
       id,
       company_id,
+      company_name,
       purchase_invoice_id,
+      invoice_no,
       debit_note_no,
       return_date,
       total_amount,
@@ -115,7 +119,9 @@ async function getPurchaseReturnById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       purchase_invoice_id,
+      invoice_no,
       debit_note_no,
       return_date,
       total_amount,
@@ -130,7 +136,15 @@ async function getPurchaseReturnById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    typeof payload.companyName === 'string' && payload.companyName.trim()
+      ? payload.companyName.trim()
+      : null;
   const purchaseInvoiceId = Number(payload.purchaseInvoiceId);
+  const invoiceNo =
+    typeof payload.invoiceNo === 'string' && payload.invoiceNo.trim()
+      ? payload.invoiceNo.trim()
+      : null;
   const debitNoteNo = String(payload.debitNoteNo || '').trim();
   const returnDate = formatDateIso(payload.returnDate);
   const totalAmount =
@@ -168,7 +182,9 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     companyId,
+    companyName,
     purchaseInvoiceId,
+    invoiceNo,
     debitNoteNo,
     returnDate,
     totalAmount: Number(totalAmount.toFixed(2)),
@@ -195,15 +211,19 @@ async function createPurchaseReturn(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO purchase_returns (
         company_id,
+        company_name,
         purchase_invoice_id,
+        invoice_no,
         debit_note_no,
         return_date,
         total_amount,
         reason
-      ) VALUES (?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         data.companyId,
+        data.companyName,
         data.purchaseInvoiceId,
+        data.invoiceNo,
         data.debitNoteNo,
         data.returnDate,
         data.totalAmount,
@@ -230,7 +250,9 @@ async function updatePurchaseReturn(id, payload = {}) {
       `UPDATE purchase_returns
        SET
         company_id = ?,
+        company_name = ?,
         purchase_invoice_id = ?,
+        invoice_no = ?,
         debit_note_no = ?,
         return_date = ?,
         total_amount = ?,
@@ -238,7 +260,9 @@ async function updatePurchaseReturn(id, payload = {}) {
        WHERE id = ?`,
       [
         data.companyId,
+        data.companyName,
         data.purchaseInvoiceId,
+        data.invoiceNo,
         data.debitNoteNo,
         data.returnDate,
         data.totalAmount,

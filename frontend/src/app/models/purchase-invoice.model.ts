@@ -3,7 +3,9 @@ export type PurchaseInvoiceStatus = 'pending' | 'partial' | 'paid' | 'overdue' |
 export interface PurchaseInvoice {
   id: number;
   companyId: number;
+  companyName?: string | null;
   supplierId: number;
+  supplierName?: string | null;
   grnId: number | null;
   invoiceNo: string;
   invoiceDate: string;
@@ -18,7 +20,9 @@ export interface PurchaseInvoice {
 
 export interface SavePurchaseInvoicePayload {
   companyId: number;
+  companyName?: string | null;
   supplierId: number;
+  supplierName?: string | null;
   grnId: number | null;
   invoiceNo: string;
   invoiceDate: string;

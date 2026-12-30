@@ -26,7 +26,9 @@ function mapAuditLogRow(row) {
   return {
     id: Number(row.id),
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     userId: row.user_id !== null && row.user_id !== undefined ? Number(row.user_id) : null,
+    userName: row.user_name || '',
     entityType: row.entity_type,
     entityId: Number(row.entity_id),
     action: row.action,
@@ -61,8 +63,8 @@ async function getAuditLogs({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(entity_type LIKE ? OR action LIKE ? OR CAST(entity_id AS CHAR) LIKE ?)');
-    params.push(term, term, term);
+    conditions.push('(entity_type LIKE ? OR action LIKE ? OR company_name LIKE ? OR user_name LIKE ? OR CAST(entity_id AS CHAR) LIKE ?)');
+    params.push(term, term, term, term, term);
   }
 
   if (entityType && String(entityType).trim()) {
@@ -103,7 +105,9 @@ async function getAuditLogs({
     `SELECT
       id,
       company_id,
+      company_name,
       user_id,
+      user_name,
       entity_type,
       entity_id,
       action,
@@ -138,7 +142,9 @@ async function getAuditLogById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       user_id,
+      user_name,
       entity_type,
       entity_id,
       action,
@@ -179,11 +185,19 @@ function normalizeJsonInput(value, fieldName) {
 
 function normalizeAndValidatePayload(payload = {}, user = null) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    typeof payload.companyName === 'string' && payload.companyName.trim()
+      ? payload.companyName.trim()
+      : null;
   const rawUserId = payload.userId !== undefined ? payload.userId : (user?.userId ?? user?.id ?? null);
   const userId =
     rawUserId !== undefined && rawUserId !== null && rawUserId !== '' && Number(rawUserId) !== 0
       ? Number(rawUserId)
       : null;
+  const rawUserName =
+    payload.userName !== undefined ? payload.userName : (user?.userName ?? user?.user_name ?? null);
+  const userName =
+    typeof rawUserName === 'string' && rawUserName.trim() ? rawUserName.trim() : null;
   const entityType = String(payload.entityType || '').trim();
   const entityId = Number(payload.entityId);
   const action = String(payload.action || '').trim();
@@ -219,7 +233,9 @@ function normalizeAndValidatePayload(payload = {}, user = null) {
 
   return {
     companyId,
+    companyName,
     userId,
+    userName,
     entityType,
     entityId,
     action,
@@ -248,7 +264,9 @@ async function createAuditLog(payload = {}, user = null) {
     const [result] = await pool.query(
       `INSERT INTO audit_logs (
         company_id,
+        company_name,
         user_id,
+        user_name,
         entity_type,
         entity_id,
         action,
@@ -256,10 +274,12 @@ async function createAuditLog(payload = {}, user = null) {
         new_data_json,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.companyId,
+        data.companyName,
         data.userId,
+        data.userName,
         data.entityType,
         data.entityId,
         data.action,
@@ -288,7 +308,9 @@ async function updateAuditLog(id, payload = {}, user = null) {
       `UPDATE audit_logs
        SET
         company_id = ?,
+        company_name = ?,
         user_id = ?,
+        user_name = ?,
         entity_type = ?,
         entity_id = ?,
         action = ?,
@@ -298,7 +320,9 @@ async function updateAuditLog(id, payload = {}, user = null) {
        WHERE id = ? AND is_deleted = 0`,
       [
         data.companyId,
+        data.companyName,
         data.userId,
+        data.userName,
         data.entityType,
         data.entityId,
         data.action,

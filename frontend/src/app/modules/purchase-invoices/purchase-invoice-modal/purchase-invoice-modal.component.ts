@@ -1,10 +1,21 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   PurchaseInvoice,
   SavePurchaseInvoicePayload,
 } from '../../../models/purchase-invoice.model';
+import { SupplierService } from '../../../services/supplier.service';
 import { ActionButtonComponent } from '../../../shared/components/action-button/action-button.component';
 import { DatePickerComponent } from '../../../shared/components/date-picker/date-picker.component';
 import {
@@ -50,29 +61,25 @@ import {
                 <app-date-picker [(ngModel)]="invoiceDate" name="invoiceDate" />
               </label>
 
-              <label class="pi-field">
-                <span>Company ID *</span>
-                <input
-                  type="number"
-                  [(ngModel)]="companyId"
-                  name="companyId"
-                  min="1"
-                  placeholder="Company ID"
-                  required
+              <div class="pi-field">
+                <span>Company *</span>
+                <app-dropdown
+                  type="company"
+                  placeholder="Select Company"
+                  [selectedItems]="selectedCompanyItems"
+                  (selectionChange)="onCompanyChange($event)"
                 />
-              </label>
+              </div>
 
-              <label class="pi-field">
-                <span>Supplier ID *</span>
-                <input
-                  type="number"
-                  [(ngModel)]="supplierId"
-                  name="supplierId"
-                  min="1"
-                  placeholder="Supplier ID"
-                  required
+              <div class="pi-field">
+                <span>Supplier *</span>
+                <app-dropdown
+                  [staticOptions]="supplierOptions()"
+                  placeholder="Select Supplier"
+                  [selectedItems]="selectedSupplierItems"
+                  (selectionChange)="onSupplierChange($event)"
                 />
-              </label>
+              </div>
 
               <label class="pi-field">
                 <span>GRN ID</span>
@@ -232,13 +239,17 @@ import {
     `,
   ],
 })
-export class PurchaseInvoiceModalComponent implements OnChanges {
+export class PurchaseInvoiceModalComponent implements OnInit, OnChanges {
+  private readonly supplierService = inject(SupplierService);
+
   @Input() open = false;
   @Input() saving = false;
   @Input() purchaseInvoice: PurchaseInvoice | null = null;
 
   @Output() close = new EventEmitter<void>();
   @Output() save = new EventEmitter<SavePurchaseInvoicePayload>();
+
+  readonly supplierOptions = signal<SingleDropdownOption[]>([]);
 
   readonly statusOptions: SingleDropdownOption[] = [
     { id: 1, label: 'pending' },
@@ -251,15 +262,30 @@ export class PurchaseInvoiceModalComponent implements OnChanges {
   invoiceNo = '';
   invoiceDate = this.getTodayIso();
   companyId: number | null = null;
+  companyName: string | null = null;
   supplierId: number | null = null;
+  supplierName: string | null = null;
   grnId: number | null = null;
   taxAmount = 0;
   totalAmount = 0;
   paidAmount = 0;
   status = 'pending';
 
+  selectedCompanyItems: SingleDropdownOption[] = [];
+  selectedSupplierItems: SingleDropdownOption[] = [];
+
   get selectedStatusItems(): SingleDropdownOption[] {
     return this.statusOptions.filter((o) => o.label === this.status);
+  }
+
+  ngOnInit(): void {
+    this.supplierService.getSuppliers({ status: 'active', limit: 200 }).subscribe({
+      next: (res) => {
+        this.supplierOptions.set(
+          (res.data ?? []).map((s) => ({ id: s.id, label: s.name }))
+        );
+      },
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -268,24 +294,50 @@ export class PurchaseInvoiceModalComponent implements OnChanges {
         this.invoiceNo = this.purchaseInvoice.invoiceNo;
         this.invoiceDate = this.purchaseInvoice.invoiceDate || this.getTodayIso();
         this.companyId = this.purchaseInvoice.companyId;
+        this.companyName = this.purchaseInvoice.companyName ?? null;
         this.supplierId = this.purchaseInvoice.supplierId;
+        this.supplierName = this.purchaseInvoice.supplierName ?? null;
         this.grnId = this.purchaseInvoice.grnId ?? null;
         this.taxAmount = Number(this.purchaseInvoice.taxAmount ?? 0);
         this.totalAmount = Number(this.purchaseInvoice.totalAmount ?? 0);
         this.paidAmount = Number(this.purchaseInvoice.paidAmount ?? 0);
         this.status = this.purchaseInvoice.status || 'pending';
+
+        this.selectedCompanyItems = this.companyId
+          ? [{ id: this.companyId, label: this.companyName || `Company #${this.companyId}` }]
+          : [];
+        const matchedSup = this.supplierOptions().find((s) => Number(s.id) === this.supplierId);
+        this.selectedSupplierItems = this.supplierId
+          ? [matchedSup ?? { id: this.supplierId, label: this.supplierName || `Supplier #${this.supplierId}` }]
+          : [];
       } else if (this.open) {
         this.invoiceNo = '';
         this.invoiceDate = this.getTodayIso();
         this.companyId = null;
+        this.companyName = null;
         this.supplierId = null;
+        this.supplierName = null;
         this.grnId = null;
         this.taxAmount = 0;
         this.totalAmount = 0;
         this.paidAmount = 0;
         this.status = 'pending';
+        this.selectedCompanyItems = [];
+        this.selectedSupplierItems = [];
       }
     }
+  }
+
+  onCompanyChange(items: SingleDropdownOption[]): void {
+    this.selectedCompanyItems = items;
+    this.companyId = items[0] ? Number(items[0].id) : null;
+    this.companyName = items[0]?.label ?? null;
+  }
+
+  onSupplierChange(items: SingleDropdownOption[]): void {
+    this.selectedSupplierItems = items;
+    this.supplierId = items[0] ? Number(items[0].id) : null;
+    this.supplierName = items[0]?.label ?? null;
   }
 
   onStatusChange(items: SingleDropdownOption[]): void {
@@ -302,7 +354,9 @@ export class PurchaseInvoiceModalComponent implements OnChanges {
       invoiceNo: trimmedInvoiceNo,
       invoiceDate: this.invoiceDate,
       companyId: Number(this.companyId),
+      companyName: this.companyName,
       supplierId: Number(this.supplierId),
+      supplierName: this.supplierName,
       grnId: this.grnId !== null && this.grnId !== undefined && this.grnId !== ('' as unknown as number)
         ? Number(this.grnId)
         : null,

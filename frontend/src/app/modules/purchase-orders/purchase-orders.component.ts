@@ -68,8 +68,8 @@ export class PurchaseOrdersComponent implements OnInit {
     { key: 'poNumber', label: 'PO Number' },
     { key: 'orderDateDisplay', label: 'Order Date' },
     { key: 'companyId', label: 'Company ID' },
-    { key: 'warehouseId', label: 'Warehouse ID' },
-    { key: 'supplierId', label: 'Supplier ID' },
+    { key: 'warehouseName', label: 'Warehouse' },
+    { key: 'supplierName', label: 'Supplier' },
     { key: 'totalAmount', label: 'Total Amount' },
     { key: 'status', label: 'Status', type: 'badge' },
   ];

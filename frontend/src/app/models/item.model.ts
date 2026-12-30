@@ -3,6 +3,7 @@ export interface ManagedItem {
   companyId: number;
   companyName: string;
   categoryId: number | null;
+  categoryName?: string | null;
   sku: string;
   name: string;
   unit: string;
@@ -22,6 +23,7 @@ export interface ItemCompanyOption {
 export interface ItemSavePayload {
   companyId: number;
   categoryId: number | null;
+  categoryName?: string | null;
   sku: string;
   name: string;
   unit: string;

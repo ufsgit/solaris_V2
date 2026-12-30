@@ -5,7 +5,9 @@ function mapWarehouseStockRow(row) {
   return {
     id: row.id,
     warehouseId: Number(row.warehouse_id),
+    warehouseName: row.warehouse_name || '',
     itemId: Number(row.item_id),
+    itemName: row.item_name || '',
     qtyOnHand: Number(row.qty_on_hand ?? 0).toFixed(3),
     qtyReserved: Number(row.qty_reserved ?? 0).toFixed(3),
     reorderLevel: Number(row.reorder_level ?? 0).toFixed(3),
@@ -60,7 +62,9 @@ async function getWarehouseStocks({
     `SELECT
       id,
       warehouse_id,
+      warehouse_name,
       item_id,
+      item_name,
       qty_on_hand,
       qty_reserved,
       reorder_level,
@@ -93,7 +97,9 @@ async function getWarehouseStockById(id) {
     `SELECT
       id,
       warehouse_id,
+      warehouse_name,
       item_id,
+      item_name,
       qty_on_hand,
       qty_reserved,
       reorder_level,
@@ -110,7 +116,15 @@ async function getWarehouseStockById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const warehouseId = Number(payload.warehouseId);
+  const warehouseName =
+    typeof payload.warehouseName === 'string' && payload.warehouseName.trim()
+      ? payload.warehouseName.trim()
+      : null;
   const itemId = Number(payload.itemId);
+  const itemName =
+    typeof payload.itemName === 'string' && payload.itemName.trim()
+      ? payload.itemName.trim()
+      : null;
   const qtyOnHand =
     payload.qtyOnHand !== undefined && payload.qtyOnHand !== null && payload.qtyOnHand !== ''
       ? Number(payload.qtyOnHand)
@@ -155,7 +169,9 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     warehouseId,
+    warehouseName,
     itemId,
+    itemName,
     qtyOnHand: Number(qtyOnHand.toFixed(3)),
     qtyReserved: Number(qtyReserved.toFixed(3)),
     reorderLevel: Number(reorderLevel.toFixed(3)),
@@ -193,9 +209,11 @@ async function createWarehouseStock(payload = {}) {
       if (Number(existing[0].is_deleted) === 1) {
         await pool.query(
           `UPDATE warehouse_stock
-           SET qty_on_hand = ?, qty_reserved = ?, reorder_level = ?, is_active = ?, is_deleted = 0
+           SET warehouse_name = ?, item_name = ?, qty_on_hand = ?, qty_reserved = ?, reorder_level = ?, is_active = ?, is_deleted = 0
            WHERE id = ?`,
           [
+            data.warehouseName,
+            data.itemName,
             data.qtyOnHand,
             data.qtyReserved,
             data.reorderLevel,
@@ -213,16 +231,20 @@ async function createWarehouseStock(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO warehouse_stock (
         warehouse_id,
+        warehouse_name,
         item_id,
+        item_name,
         qty_on_hand,
         qty_reserved,
         reorder_level,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.warehouseId,
+        data.warehouseName,
         data.itemId,
+        data.itemName,
         data.qtyOnHand,
         data.qtyReserved,
         data.reorderLevel,
@@ -259,7 +281,9 @@ async function updateWarehouseStock(id, payload = {}) {
       `UPDATE warehouse_stock
        SET
         warehouse_id = ?,
+        warehouse_name = ?,
         item_id = ?,
+        item_name = ?,
         qty_on_hand = ?,
         qty_reserved = ?,
         reorder_level = ?,
@@ -267,7 +291,9 @@ async function updateWarehouseStock(id, payload = {}) {
        WHERE id = ? AND is_deleted = 0`,
       [
         data.warehouseId,
+        data.warehouseName,
         data.itemId,
+        data.itemName,
         data.qtyOnHand,
         data.qtyReserved,
         data.reorderLevel,

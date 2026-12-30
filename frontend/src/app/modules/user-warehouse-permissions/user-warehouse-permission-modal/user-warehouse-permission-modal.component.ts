@@ -282,9 +282,16 @@ export class UserWarehousePermissionModalComponent implements OnInit, OnChanges 
   onSubmit(): void {
     if (!this.userId || !this.warehouseId) return;
 
+    const userName =
+      this.userOptions().find((u) => Number(u.id) === Number(this.userId))?.label ?? null;
+    const warehouseName =
+      this.warehouseOptions().find((w) => Number(w.id) === Number(this.warehouseId))?.label ?? null;
+
     this.save.emit({
       userId: Number(this.userId),
+      userName,
       warehouseId: Number(this.warehouseId),
+      warehouseName,
       canView: this.canView,
       canEdit: this.canEdit,
       canApprove: this.canApprove,

@@ -70,7 +70,7 @@ export class DocumentSequencesComponent implements OnInit {
 
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
-    { key: 'companyId', label: 'Company ID' },
+    { key: 'companyName', label: 'Company Name' },
     { key: 'docType', label: 'Doc Type' },
     { key: 'prefixDisplay', label: 'Prefix' },
     { key: 'nextNumber', label: 'Next Number' },

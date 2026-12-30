@@ -32,7 +32,9 @@ function mapPurchaseOrderRow(row) {
     id: row.id,
     companyId: Number(row.company_id),
     warehouseId: Number(row.warehouse_id),
+    warehouseName: row.warehouse_name || '',
     supplierId: Number(row.supplier_id),
+    supplierName: row.supplier_name || '',
     poNumber: row.po_number,
     orderDate: formatDateIso(row.order_date),
     orderDateDisplay: formatDateDisplay(row.order_date),
@@ -64,8 +66,8 @@ async function getPurchaseOrders({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(po_number LIKE ? OR status LIKE ?)');
-    params.push(term, term);
+    conditions.push('(po_number LIKE ? OR status LIKE ? OR warehouse_name LIKE ? OR supplier_name LIKE ?)');
+    params.push(term, term, term, term);
   }
 
   if (status && String(status).trim() && String(status).trim().toUpperCase() !== 'ALL') {
@@ -102,7 +104,9 @@ async function getPurchaseOrders({
       id,
       company_id,
       warehouse_id,
+      warehouse_name,
       supplier_id,
+      supplier_name,
       po_number,
       order_date,
       total_amount,
@@ -136,7 +140,9 @@ async function getPurchaseOrderById(id) {
       id,
       company_id,
       warehouse_id,
+      warehouse_name,
       supplier_id,
+      supplier_name,
       po_number,
       order_date,
       total_amount,
@@ -154,7 +160,15 @@ async function getPurchaseOrderById(id) {
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
   const warehouseId = Number(payload.warehouseId);
+  const warehouseName =
+    typeof payload.warehouseName === 'string' && payload.warehouseName.trim()
+      ? payload.warehouseName.trim()
+      : null;
   const supplierId = Number(payload.supplierId);
+  const supplierName =
+    typeof payload.supplierName === 'string' && payload.supplierName.trim()
+      ? payload.supplierName.trim()
+      : null;
   const poNumber = String(payload.poNumber || '').trim();
   const orderDate = formatDateIso(payload.orderDate);
   const totalAmount =
@@ -202,7 +216,9 @@ function normalizeAndValidatePayload(payload = {}) {
   return {
     companyId,
     warehouseId,
+    warehouseName,
     supplierId,
+    supplierName,
     poNumber,
     orderDate,
     totalAmount: Number(totalAmount.toFixed(2)),
@@ -230,16 +246,20 @@ async function createPurchaseOrder(payload = {}) {
     `INSERT INTO purchase_orders (
       company_id,
       warehouse_id,
+      warehouse_name,
       supplier_id,
+      supplier_name,
       po_number,
       order_date,
       total_amount,
       status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.companyId,
       data.warehouseId,
+      data.warehouseName,
       data.supplierId,
+      data.supplierName,
       data.poNumber,
       data.orderDate,
       data.totalAmount,
@@ -274,7 +294,9 @@ async function updatePurchaseOrder(id, payload = {}) {
      SET
       company_id = ?,
       warehouse_id = ?,
+      warehouse_name = ?,
       supplier_id = ?,
+      supplier_name = ?,
       po_number = ?,
       order_date = ?,
       total_amount = ?,
@@ -283,7 +305,9 @@ async function updatePurchaseOrder(id, payload = {}) {
     [
       data.companyId,
       data.warehouseId,
+      data.warehouseName,
       data.supplierId,
+      data.supplierName,
       data.poNumber,
       data.orderDate,
       data.totalAmount,

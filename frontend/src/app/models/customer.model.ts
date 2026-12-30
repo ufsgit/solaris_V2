@@ -2,6 +2,7 @@ export interface Customer {
   id: number;
   companyId: number;
   leadId: number | null;
+  leadName?: string | null;
   name: string;
   gstNo: string;
   phone: string;
@@ -17,6 +18,7 @@ export interface Customer {
 export interface SaveCustomerPayload {
   companyId: number;
   leadId: number | null;
+  leadName?: string | null;
   name: string;
   gstNo: string;
   phone: string;

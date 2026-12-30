@@ -1,7 +1,9 @@
 export interface WarehouseStock {
   id: number;
   warehouseId: number;
+  warehouseName?: string | null;
   itemId: number;
+  itemName?: string | null;
   qtyOnHand: string;
   qtyReserved: string;
   reorderLevel: string;
@@ -12,7 +14,9 @@ export interface WarehouseStock {
 
 export interface SaveWarehouseStockPayload {
   warehouseId: number;
+  warehouseName?: string | null;
   itemId: number;
+  itemName?: string | null;
   qtyOnHand: number;
   qtyReserved: number;
   reorderLevel: number;

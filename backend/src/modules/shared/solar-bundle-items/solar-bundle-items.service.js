@@ -5,7 +5,9 @@ function mapBundleItemRow(row) {
   return {
     id: row.id,
     bundleId: Number(row.bundle_id),
+    bundleName: row.bundle_name || '',
     itemId: Number(row.item_id),
+    itemName: row.item_name || '',
     qty: Number(row.qty ?? 0).toFixed(3),
     isActive: Boolean(row.is_active),
     createdAt: row.created_at,
@@ -58,7 +60,9 @@ async function getSolarBundleItems({
     `SELECT
       id,
       bundle_id,
+      bundle_name,
       item_id,
+      item_name,
       qty,
       is_active,
       created_at,
@@ -89,7 +93,9 @@ async function getSolarBundleItemById(id) {
     `SELECT
       id,
       bundle_id,
+      bundle_name,
       item_id,
+      item_name,
       qty,
       is_active,
       created_at,
@@ -104,7 +110,15 @@ async function getSolarBundleItemById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const bundleId = Number(payload.bundleId);
+  const bundleName =
+    typeof payload.bundleName === 'string' && payload.bundleName.trim()
+      ? payload.bundleName.trim()
+      : null;
   const itemId = Number(payload.itemId);
+  const itemName =
+    typeof payload.itemName === 'string' && payload.itemName.trim()
+      ? payload.itemName.trim()
+      : null;
   const qty =
     payload.qty !== undefined && payload.qty !== null && payload.qty !== ''
       ? Number(payload.qty)
@@ -129,7 +143,9 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     bundleId,
+    bundleName,
     itemId,
+    itemName,
     qty: Number(qty.toFixed(3)),
     isActive,
   };
@@ -165,9 +181,9 @@ async function createSolarBundleItem(payload = {}) {
       if (Number(existing[0].is_deleted) === 1) {
         await pool.query(
           `UPDATE solar_bundle_items
-           SET qty = ?, is_active = ?, is_deleted = 0
+           SET bundle_name = ?, item_name = ?, qty = ?, is_active = ?, is_deleted = 0
            WHERE id = ?`,
-          [data.qty, data.isActive, existing[0].id]
+          [data.bundleName, data.itemName, data.qty, data.isActive, existing[0].id]
         );
         return getSolarBundleItemById(existing[0].id);
       }
@@ -179,12 +195,14 @@ async function createSolarBundleItem(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO solar_bundle_items (
         bundle_id,
+        bundle_name,
         item_id,
+        item_name,
         qty,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, 0)`,
-      [data.bundleId, data.itemId, data.qty, data.isActive]
+      ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      [data.bundleId, data.bundleName, data.itemId, data.itemName, data.qty, data.isActive]
     );
     return getSolarBundleItemById(result.insertId);
   } catch (error) {
@@ -216,11 +234,13 @@ async function updateSolarBundleItem(id, payload = {}) {
       `UPDATE solar_bundle_items
        SET
         bundle_id = ?,
+        bundle_name = ?,
         item_id = ?,
+        item_name = ?,
         qty = ?,
         is_active = ?
        WHERE id = ? AND is_deleted = 0`,
-      [data.bundleId, data.itemId, data.qty, data.isActive, Number(id)]
+      [data.bundleId, data.bundleName, data.itemId, data.itemName, data.qty, data.isActive, Number(id)]
     );
     return getSolarBundleItemById(id);
   } catch (error) {

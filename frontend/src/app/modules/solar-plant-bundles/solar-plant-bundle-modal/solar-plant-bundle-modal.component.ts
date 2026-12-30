@@ -265,8 +265,12 @@ export class SolarPlantBundleModalComponent implements OnInit, OnChanges {
     const trimmedName = this.bundleName.trim();
     if (!this.companyId || !trimmedName || !this.capacityKw || this.capacityKw <= 0) return;
 
+    const companyName =
+      this.companyOptions().find((c) => Number(c.id) === Number(this.companyId))?.label ?? null;
+
     this.save.emit({
       companyId: Number(this.companyId),
+      companyName,
       bundleName: trimmedName,
       capacityKw: Number(this.capacityKw),
       totalCost: Number(this.totalCost || 0),

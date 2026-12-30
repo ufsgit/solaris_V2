@@ -5,7 +5,9 @@ function mapPermissionRow(row) {
   return {
     id: row.id,
     userId: Number(row.user_id),
+    userName: row.user_name || '',
     warehouseId: Number(row.warehouse_id),
+    warehouseName: row.warehouse_name || '',
     canView: Boolean(row.can_view),
     canEdit: Boolean(row.can_edit),
     canApprove: Boolean(row.can_approve),
@@ -60,7 +62,9 @@ async function getUserWarehousePermissions({
     `SELECT
       id,
       user_id,
+      user_name,
       warehouse_id,
+      warehouse_name,
       can_view,
       can_edit,
       can_approve,
@@ -93,7 +97,9 @@ async function getUserWarehousePermissionById(id) {
     `SELECT
       id,
       user_id,
+      user_name,
       warehouse_id,
+      warehouse_name,
       can_view,
       can_edit,
       can_approve,
@@ -110,7 +116,15 @@ async function getUserWarehousePermissionById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const userId = Number(payload.userId);
+  const userName =
+    typeof payload.userName === 'string' && payload.userName.trim()
+      ? payload.userName.trim()
+      : null;
   const warehouseId = Number(payload.warehouseId);
+  const warehouseName =
+    typeof payload.warehouseName === 'string' && payload.warehouseName.trim()
+      ? payload.warehouseName.trim()
+      : null;
   const canView = payload.canView ? 1 : 0;
   const canEdit = payload.canEdit ? 1 : 0;
   const canApprove = payload.canApprove ? 1 : 0;
@@ -129,7 +143,9 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     userId,
+    userName,
     warehouseId,
+    warehouseName,
     canView,
     canEdit,
     canApprove,
@@ -167,9 +183,9 @@ async function createUserWarehousePermission(payload = {}) {
       if (Number(existing[0].is_deleted) === 1) {
         await pool.query(
           `UPDATE user_warehouse_permissions
-           SET can_view = ?, can_edit = ?, can_approve = ?, is_active = ?, is_deleted = 0
+           SET user_name = ?, warehouse_name = ?, can_view = ?, can_edit = ?, can_approve = ?, is_active = ?, is_deleted = 0
            WHERE id = ?`,
-          [data.canView, data.canEdit, data.canApprove, data.isActive, existing[0].id]
+          [data.userName, data.warehouseName, data.canView, data.canEdit, data.canApprove, data.isActive, existing[0].id]
         );
         return getUserWarehousePermissionById(existing[0].id);
       }
@@ -181,16 +197,20 @@ async function createUserWarehousePermission(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO user_warehouse_permissions (
         user_id,
+        user_name,
         warehouse_id,
+        warehouse_name,
         can_view,
         can_edit,
         can_approve,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.userId,
+        data.userName,
         data.warehouseId,
+        data.warehouseName,
         data.canView,
         data.canEdit,
         data.canApprove,
@@ -227,7 +247,9 @@ async function updateUserWarehousePermission(id, payload = {}) {
       `UPDATE user_warehouse_permissions
        SET
         user_id = ?,
+        user_name = ?,
         warehouse_id = ?,
+        warehouse_name = ?,
         can_view = ?,
         can_edit = ?,
         can_approve = ?,
@@ -235,7 +257,9 @@ async function updateUserWarehousePermission(id, payload = {}) {
        WHERE id = ? AND is_deleted = 0`,
       [
         data.userId,
+        data.userName,
         data.warehouseId,
+        data.warehouseName,
         data.canView,
         data.canEdit,
         data.canApprove,

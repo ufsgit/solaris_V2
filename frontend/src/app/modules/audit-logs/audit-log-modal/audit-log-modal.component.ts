@@ -345,9 +345,17 @@ export class AuditLogModalComponent implements OnInit, OnChanges {
     const trimmedAction = this.action.trim();
     if (!this.companyId || !trimmedEntityType || !this.entityId || !trimmedAction) return;
 
+    const companyName =
+      this.companyOptions().find((c) => Number(c.id) === Number(this.companyId))?.label ?? null;
+    const userName = this.userId
+      ? (this.userOptions().find((u) => Number(u.id) === Number(this.userId))?.label ?? null)
+      : null;
+
     this.save.emit({
       companyId: Number(this.companyId),
+      companyName,
       userId: this.userId,
+      userName,
       entityType: trimmedEntityType,
       entityId: Number(this.entityId),
       action: trimmedAction,
