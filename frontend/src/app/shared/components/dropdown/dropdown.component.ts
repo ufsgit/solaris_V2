@@ -56,7 +56,7 @@ interface DropdownApiResponse {
       </div>
 
       @if (open()) {
-        <div class="dd-menu" [class.open-up]="openUp" (click)="$event.stopPropagation()">
+        <div class="dd-menu" [class.open-up]="openUp || autoOpenUp()" (click)="$event.stopPropagation()">
           <div class="dd-search-row">
             <input
               #searchInput
@@ -70,7 +70,7 @@ interface DropdownApiResponse {
             }
           </div>
 
-          <div class="dd-list" (scroll)="onListScroll($event)">
+          <div class="dd-list" data-lenis-prevent (scroll)="onListScroll($event)">
             @if (loading() && options().length === 0) {
               <div class="dd-empty">Loading...</div>
             } @else if (options().length === 0) {
@@ -325,6 +325,7 @@ export class DropdownComponent implements OnInit, OnChanges {
   @Output() readonly selectionChange = new EventEmitter<SingleDropdownOption[]>();
 
   readonly open = signal(false);
+  readonly autoOpenUp = signal(false);
   readonly loading = signal(false);
   readonly options = signal<SingleDropdownOption[]>([]);
   readonly page = signal(1);
@@ -377,6 +378,12 @@ export class DropdownComponent implements OnInit, OnChanges {
   toggleOpen(): void {
     if (this.disabled) return;
     const next = !this.open();
+    if (next) {
+      const rect = this.elRef.nativeElement.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      this.autoOpenUp.set(spaceBelow < 280 && spaceAbove > spaceBelow);
+    }
     this.open.set(next);
     if (next) {
       setTimeout(() => this.searchInput?.nativeElement?.focus(), 0);

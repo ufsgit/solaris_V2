@@ -435,7 +435,7 @@ export class AppNavbarComponent {
         { id: 'goods-receipts', label: 'Goods Receipts', route: '/goods-receipts' },
         { id: 'purchase-invoices', label: 'Purchase Invoices', route: '/purchase-invoices' },
         { id: 'purchase-returns', label: 'Purchase Returns', route: '/purchase-returns' },
-        { id: 'company-setting', label: 'Company Setting', route: '/company-setting' },
+        // { id: 'company-setting', label: 'Company Setting', route: '/company-setting' },
         { id: 'lead-import-export-logs', label: 'Import / Export Logs', route: '/lead-import-export-logs' },
         { id: 'warehouses', label: 'Warehouses', route: '/warehouses' },
         { id: 'warehouse-stock', label: 'Warehouse Stock', route: '/warehouse-stock' },
