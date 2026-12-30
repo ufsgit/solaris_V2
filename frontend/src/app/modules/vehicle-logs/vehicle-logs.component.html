@@ -1,0 +1,83 @@
+<div class="vl-page">
+  <app-navbar activeId="vehicle-logs" />
+
+  <main class="vl-shell">
+    <header class="vl-header">
+      <h1>Vehicle Logs</h1>
+      <app-action-button
+        label="+ Add Vehicle Log"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="vl-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="vl-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No vehicle logs found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="vl-toolbar">
+          <app-debounced-search
+            placeholder="Search vehicle, ticket no, or notes..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="logTypeOptions"
+            placeholder="All Types"
+            [selectedItems]="selectedLogTypeItems"
+            (selectionChange)="onLogTypeDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-vehicle-log-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [log]="editingLog()"
+    (close)="closeModal()"
+    (save)="saveLog($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingLog()"
+    [loading]="saving()"
+    title="Delete Vehicle Log"
+    [message]="'Are you sure you want to delete this ' + (deletingLog()?.logType || '') + ' log for ' + (deletingLog()?.vehicleRegNumber || 'Vehicle #' + deletingLog()?.vehicleId) + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

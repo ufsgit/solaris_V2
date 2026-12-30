@@ -1,0 +1,83 @@
+<div class="ds-page">
+  <app-navbar activeId="document-sequences" />
+
+  <main class="ds-shell">
+    <header class="ds-header">
+      <h1>Document Sequences</h1>
+      <app-action-button
+        label="+ Add Sequence"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="ds-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="ds-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No document sequences found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="ds-toolbar">
+          <app-debounced-search
+            placeholder="Search doc type, prefix, FY code..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-document-sequence-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [documentSequence]="editingSequence()"
+    (close)="closeModal()"
+    (save)="saveDocumentSequence($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingSequence()"
+    [loading]="saving()"
+    title="Delete Document Sequence"
+    [message]="'Are you sure you want to delete ' + (deletingSequence()?.docType || '') + ' (' + (deletingSequence()?.fyCode || '') + ')?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

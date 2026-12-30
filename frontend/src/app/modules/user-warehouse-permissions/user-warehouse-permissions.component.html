@@ -1,0 +1,77 @@
+<div class="uwp-page">
+  <app-navbar activeId="user-warehouse-permissions" />
+
+  <main class="uwp-shell">
+    <header class="uwp-header">
+      <h1>User Warehouse Permissions</h1>
+      <app-action-button
+        label="+ Add Permission"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="uwp-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="uwp-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No user warehouse permissions found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="uwp-toolbar">
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-user-warehouse-permission-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [permission]="editingPermission()"
+    (close)="closeModal()"
+    (save)="savePermission($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingPermission()"
+    [loading]="saving()"
+    title="Delete Permission"
+    [message]="'Are you sure you want to delete permission #' + (deletingPermission()?.id || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

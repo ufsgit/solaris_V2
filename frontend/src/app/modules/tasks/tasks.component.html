@@ -59,6 +59,16 @@
                 (selectionChange)="onFollowFilterChange($event)"
               />
             </div>
+
+            @if (searchQuery() || isFollowFilter() !== null) {
+              <app-action-button
+                label="Reset"
+                variant="secondary"
+                size="sm"
+                [fullWidth]="false"
+                (pressed)="clearFilters()"
+              ></app-action-button>
+            }
           </div>
         </div>
 

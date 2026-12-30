@@ -1,0 +1,83 @@
+<div class="vh-page">
+  <app-navbar activeId="vehicles" />
+
+  <main class="vh-shell">
+    <header class="vh-header">
+      <h1>Vehicles</h1>
+      <app-action-button
+        label="+ Add Vehicle"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="vh-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="vh-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No vehicles found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="vh-toolbar">
+          <app-debounced-search
+            placeholder="Search reg number, model, company, or technician..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="activeOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedActiveItems"
+            (selectionChange)="onActiveDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-vehicle-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [vehicle]="editingVehicle()"
+    (close)="closeModal()"
+    (save)="saveVehicle($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingVehicle()"
+    [loading]="saving()"
+    title="Delete Vehicle"
+    [message]="'Are you sure you want to delete vehicle ' + (deletingVehicle()?.regNumber || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

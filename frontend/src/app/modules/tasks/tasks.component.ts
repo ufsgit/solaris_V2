@@ -14,6 +14,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AppNavbarComponent } from '../../../../centralized/app-navbar.component';
 import { AlertService } from '../../services/alert.service';
+import { ActionButtonComponent } from '../../shared/components/action-button/action-button.component';
 import {
   DataTableComponent,
   TableColumn,
@@ -39,6 +40,7 @@ export type { TaskRow } from './tasks-state.service';
     FormsModule,
     RouterOutlet,
     AppNavbarComponent,
+    ActionButtonComponent,
     DataTableComponent,
     DropdownComponent,
     CreateTaskComponent,
@@ -156,6 +158,16 @@ export class TasksComponent implements OnInit {
     const picked = items[0] ?? this.followFilterOptions[0];
     this.selectedFollow.set([picked]);
     this.isFollowFilter.set(picked.id === 0 || picked.id === 1 ? picked.id : null);
+    this.page.set(1);
+    if (!this.initialTasks) {
+      this.fetchTasks();
+    }
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.selectedFollow.set([this.followFilterOptions[0]]);
+    this.isFollowFilter.set(null);
     this.page.set(1);
     if (!this.initialTasks) {
       this.fetchTasks();

@@ -127,7 +127,7 @@ export class CustomFieldsComponent implements OnInit {
   }
 
   manageFields(section: CustomFieldSection): void {
-    sessionStorage.setItem(
+    localStorage.setItem(
       'selectedCustomFieldSection',
       JSON.stringify({ sectionId: section.sectionId, sectionName: section.sectionName })
     );

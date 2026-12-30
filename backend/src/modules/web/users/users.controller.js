@@ -92,11 +92,11 @@ async function getLookups(req, res) {
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 async function createUser(req, res) {
-  const { fullName, username, email, password, confirmPassword } = req.body || {};
-  if (!fullName?.trim() || !username?.trim() || !email?.trim() || !password) {
+  const { fullName, username, email, phone, password, confirmPassword } = req.body || {};
+  if (!fullName?.trim() || !username?.trim() || !email?.trim() || !phone?.trim() || !password) {
     return res.status(400).json({
       success: false,
-      message: 'fullName, username, email, and password are required.',
+      message: 'fullName, username, email, phone, and password are required.',
     });
   }
   if (!EMAIL_REGEX.test(email.trim())) {
@@ -141,11 +141,11 @@ async function updateUser(req, res) {
     return res.status(400).json({ success: false, message: 'Invalid user ID.' });
   }
 
-  const { fullName, username, email, password, confirmPassword } = req.body || {};
-  if (!fullName?.trim() || !username?.trim() || !email?.trim()) {
+  const { fullName, username, email, phone, password, confirmPassword } = req.body || {};
+  if (!fullName?.trim() || !username?.trim() || !email?.trim() || !phone?.trim()) {
     return res.status(400).json({
       success: false,
-      message: 'fullName, username, and email are required.',
+      message: 'fullName, username, email, and phone are required.',
     });
   }
   if (!EMAIL_REGEX.test(email.trim())) {

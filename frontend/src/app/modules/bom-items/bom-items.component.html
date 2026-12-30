@@ -1,0 +1,83 @@
+<div class="bi-page">
+  <app-navbar activeId="bom-items" />
+
+  <main class="bi-shell">
+    <header class="bi-header">
+      <h1>BOM Items</h1>
+      <app-action-button
+        label="+ Add BOM Item"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="bi-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="bi-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No BOM items found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="bi-toolbar">
+          <app-debounced-search
+            placeholder="Search unit..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-bom-item-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [bomItem]="editingBomItem()"
+    (close)="closeModal()"
+    (save)="saveBomItem($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingBomItem()"
+    [loading]="saving()"
+    title="Delete BOM Item"
+    [message]="'Are you sure you want to delete BOM item #' + (deletingBomItem()?.id || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

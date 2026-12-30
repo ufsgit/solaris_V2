@@ -1,0 +1,83 @@
+<div class="wh-page">
+  <app-navbar activeId="warehouses" />
+
+  <main class="wh-shell">
+    <header class="wh-header">
+      <h1>Warehouses</h1>
+      <app-action-button
+        label="+ Add Warehouse"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="wh-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="wh-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No warehouses found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="wh-toolbar">
+          <app-debounced-search
+            placeholder="Search name, code, address..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-warehouse-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [warehouse]="editingWarehouse()"
+    (close)="closeModal()"
+    (save)="saveWarehouse($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingWarehouse()"
+    [loading]="saving()"
+    title="Delete Warehouse"
+    [message]="'Are you sure you want to delete ' + (deletingWarehouse()?.name || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

@@ -1,0 +1,83 @@
+<div class="al-page">
+  <app-navbar activeId="audit-logs" />
+
+  <main class="al-shell">
+    <header class="al-header">
+      <h1>Audit Logs</h1>
+      <app-action-button
+        label="+ Add Audit Log"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="al-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="al-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No audit logs found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="al-toolbar">
+          <app-debounced-search
+            placeholder="Search entity type, entity ID, action..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-audit-log-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [auditLog]="editingAuditLog()"
+    (close)="closeModal()"
+    (save)="saveAuditLog($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingAuditLog()"
+    [loading]="saving()"
+    title="Delete Audit Log"
+    [message]="'Are you sure you want to delete audit log #' + (deletingAuditLog()?.id || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

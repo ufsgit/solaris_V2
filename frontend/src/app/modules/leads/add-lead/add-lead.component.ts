@@ -347,6 +347,7 @@ import { LeadService } from '../lead.service';
                         id="follow_up_date"
                         name="follow_up_date"
                         type="date"
+                        [min]="minFollowUpDate"
                         [(ngModel)]="followUpDate"
                       />
                     </div>
@@ -940,6 +941,7 @@ export class AddLeadComponent implements OnInit {
   }
   statusName: LeadStatus = '';
   followUpDate = '';
+  minFollowUpDate = this.getTodayIso();
   lossReason = '';
   isFollow = false;
 
@@ -991,6 +993,7 @@ export class AddLeadComponent implements OnInit {
           this.enquiryForName = existing.enquiryForName || '';
           this.statusName = existing.statusName || '';
           this.followUpDate = existing.followUpDate ? existing.followUpDate.slice(0, 10) : '';
+          this.minFollowUpDate = this.extractCreatedDateOnly(existing.createdAt) || this.getTodayIso();
           this.lossReason = existing.lossReason || existing.remarks || '';
           this.isFollow = Boolean(existing.isFollow);
           this.preservedPriority = existing.priorityName || existing.priority || '';
@@ -1089,6 +1092,11 @@ export class AddLeadComponent implements OnInit {
       }
     }
 
+    if (this.followUpDate && this.minFollowUpDate && this.followUpDate.slice(0, 10) < this.minFollowUpDate) {
+      void this.alertService.warning('Validation', 'Follow-up date cannot be before the lead created date.');
+      return;
+    }
+
     const isLossStatus = /loss/i.test(this.preservedStatusType || '');
     const payload = {
       leadName: this.leadName,
@@ -1157,5 +1165,21 @@ export class AddLeadComponent implements OnInit {
 
   onCancel(): void {
     void this.router.navigate(['/leads']);
+  }
+
+  private getTodayIso(): string {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  private extractCreatedDateOnly(raw: string | Date | null | undefined): string {
+    if (!raw) return '';
+    const dt = raw instanceof Date ? raw : new Date(raw);
+    if (!Number.isNaN(dt.getTime())) {
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+    }
+    return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : '';
   }
 }

@@ -102,6 +102,174 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'company-setting',
+    loadComponent: () =>
+      import('./modules/company-setting/company-setting.component').then(
+        (m) => m.CompanySettingComponent
+      ),
+  },
+  {
+    path: 'lead-import-export-logs',
+    loadComponent: () =>
+      import('./modules/lead-import-export-logs/lead-import-export-logs.component').then(
+        (m) => m.LeadImportExportLogsComponent
+      ),
+  },
+  {
+    path: 'warehouses',
+    loadComponent: () =>
+      import('./modules/warehouses/warehouses.component').then(
+        (m) => m.WarehousesComponent
+      ),
+  },
+  {
+    path: 'warehouse-stock',
+    loadComponent: () =>
+      import('./modules/warehouse-stock/warehouse-stock.component').then(
+        (m) => m.WarehouseStockComponent
+      ),
+  },
+  {
+    path: 'suppliers',
+    loadComponent: () =>
+      import('./modules/suppliers/suppliers.component').then(
+        (m) => m.SuppliersComponent
+      ),
+  },
+  {
+    path: 'customers',
+    loadComponent: () =>
+      import('./modules/customers/customers.component').then(
+        (m) => m.CustomersComponent
+      ),
+  },
+  {
+    path: 'stock-transfers',
+    loadComponent: () =>
+      import('./modules/stock-transfers/stock-transfers.component').then(
+        (m) => m.StockTransfersComponent
+      ),
+  },
+  {
+    path: 'bom-headers',
+    loadComponent: () =>
+      import('./modules/bom-headers/bom-headers.component').then(
+        (m) => m.BomHeadersComponent
+      ),
+  },
+  {
+    path: 'bom-items',
+    loadComponent: () =>
+      import('./modules/bom-items/bom-items.component').then(
+        (m) => m.BomItemsComponent
+      ),
+  },
+  {
+    path: 'production-orders',
+    loadComponent: () =>
+      import('./modules/production-orders/production-orders.component').then(
+        (m) => m.ProductionOrdersComponent
+      ),
+  },
+  {
+    path: 'payments',
+    loadComponent: () =>
+      import('./modules/payments/payments.component').then(
+        (m) => m.PaymentsComponent
+      ),
+  },
+  {
+    path: 'user-warehouse-permissions',
+    loadComponent: () =>
+      import('./modules/user-warehouse-permissions/user-warehouse-permissions.component').then(
+        (m) => m.UserWarehousePermissionsComponent
+      ),
+  },
+  {
+    path: 'document-sequences',
+    loadComponent: () =>
+      import('./modules/document-sequences/document-sequences.component').then(
+        (m) => m.DocumentSequencesComponent
+      ),
+  },
+  {
+    path: 'audit-logs',
+    loadComponent: () =>
+      import('./modules/audit-logs/audit-logs.component').then(
+        (m) => m.AuditLogsComponent
+      ),
+  },
+  {
+    path: 'solar-plant-bundles',
+    loadComponent: () =>
+      import('./modules/solar-plant-bundles/solar-plant-bundles.component').then(
+        (m) => m.SolarPlantBundlesComponent
+      ),
+  },
+  {
+    path: 'solar-bundle-items',
+    loadComponent: () =>
+      import('./modules/solar-bundle-items/solar-bundle-items.component').then(
+        (m) => m.SolarBundleItemsComponent
+      ),
+  },
+  {
+    path: 'service-requests',
+    loadComponent: () =>
+      import('./modules/service-requests/service-requests.component').then(
+        (m) => m.ServiceRequestsComponent
+      ),
+  },
+  {
+    path: 'job-cards',
+    loadComponent: () =>
+      import('./modules/job-cards/job-cards.component').then(
+        (m) => m.JobCardsComponent
+      ),
+  },
+  {
+    path: 'job-card-materials',
+    loadComponent: () =>
+      import('./modules/job-card-materials/job-card-materials.component').then(
+        (m) => m.JobCardMaterialsComponent
+      ),
+  },
+  {
+    path: 'job-card-photos',
+    loadComponent: () =>
+      import('./modules/job-card-photos/job-card-photos.component').then(
+        (m) => m.JobCardPhotosComponent
+      ),
+  },
+  {
+    path: 'item-media',
+    loadComponent: () =>
+      import('./modules/item-media/item-media.component').then(
+        (m) => m.ItemMediaComponent
+      ),
+  },
+  {
+    path: 'vehicles',
+    loadComponent: () =>
+      import('./modules/vehicles/vehicles.component').then(
+        (m) => m.VehiclesComponent
+      ),
+  },
+  {
+    path: 'vehicle-logs',
+    loadComponent: () =>
+      import('./modules/vehicle-logs/vehicle-logs.component').then(
+        (m) => m.VehicleLogsComponent
+      ),
+  },
+  {
+    path: 'zoho-sync-logs',
+    loadComponent: () =>
+      import('./modules/zoho-sync-logs/zoho-sync-logs.component').then(
+        (m) => m.ZohoSyncLogsComponent
+      ),
+  },
+  {
     path: 'item-categories',
     loadComponent: () =>
       import('./modules/item-categories/item-categories.component').then(

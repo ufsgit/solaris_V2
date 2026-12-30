@@ -58,18 +58,18 @@ export class AuthService {
   private readonly api = inject(ApiService);
   private readonly alertService = inject(AlertService);
 
-  private readonly initialCode = sessionStorage.getItem(COMPANY_STORAGE_KEY);
+  private readonly initialCode = localStorage.getItem(COMPANY_STORAGE_KEY);
 
   readonly companyCode = signal<string | null>(this.initialCode);
-  readonly companyUrl = signal<string | null>(sessionStorage.getItem(COMPANY_URL_STORAGE_KEY));
+  readonly companyUrl = signal<string | null>(localStorage.getItem(COMPANY_URL_STORAGE_KEY));
   readonly companyName = signal<string | null>(
-    sessionStorage.getItem(COMPANY_NAME_STORAGE_KEY) ?? null
+    localStorage.getItem(COMPANY_NAME_STORAGE_KEY) ?? null
   );
   readonly companyLogo = signal<string | null>(
-    sessionStorage.getItem(COMPANY_LOGO_STORAGE_KEY) ?? null
+    localStorage.getItem(COMPANY_LOGO_STORAGE_KEY) ?? null
   );
   readonly currentUser = signal<AuthUser | null>(this.readStoredUser());
-  readonly token = signal<string | null>(sessionStorage.getItem(TOKEN_STORAGE_KEY));
+  readonly token = signal<string | null>(localStorage.getItem(TOKEN_STORAGE_KEY));
 
   constructor() {
     this.initThemeOnStartup();
@@ -180,15 +180,15 @@ export class AuthService {
           this.companyLogo.set(logoUrl);
 
           if (name) {
-            sessionStorage.setItem(COMPANY_NAME_STORAGE_KEY, name);
+            localStorage.setItem(COMPANY_NAME_STORAGE_KEY, name);
           } else {
-            sessionStorage.removeItem(COMPANY_NAME_STORAGE_KEY);
+            localStorage.removeItem(COMPANY_NAME_STORAGE_KEY);
           }
 
           if (logoUrl) {
-            sessionStorage.setItem(COMPANY_LOGO_STORAGE_KEY, logoUrl);
+            localStorage.setItem(COMPANY_LOGO_STORAGE_KEY, logoUrl);
           } else {
-            sessionStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
+            localStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
           }
         },
         error: () => {
@@ -275,21 +275,21 @@ export class AuthService {
   }
 
   logout(): void {
-    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-    sessionStorage.removeItem(USER_STORAGE_KEY);
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(USER_STORAGE_KEY);
     this.token.set(null);
     this.currentUser.set(null);
   }
 
   private persistSession(data: LoginResponse): void {
-    sessionStorage.setItem(TOKEN_STORAGE_KEY, data.token);
-    sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
+    localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
     this.token.set(data.token);
     this.currentUser.set(data.user);
   }
 
   private readStoredUser(): AuthUser | null {
-    const raw = sessionStorage.getItem(USER_STORAGE_KEY);
+    const raw = localStorage.getItem(USER_STORAGE_KEY);
     if (!raw) return null;
     try {
       return JSON.parse(raw) as AuthUser;
@@ -304,21 +304,21 @@ export class AuthService {
     logoUrl: string | null = null,
     companyUrl: string | null = null
   ): void {
-    sessionStorage.setItem(COMPANY_STORAGE_KEY, code);
+    localStorage.setItem(COMPANY_STORAGE_KEY, code);
     if (companyUrl) {
-      sessionStorage.setItem(COMPANY_URL_STORAGE_KEY, companyUrl);
+      localStorage.setItem(COMPANY_URL_STORAGE_KEY, companyUrl);
     } else {
-      sessionStorage.removeItem(COMPANY_URL_STORAGE_KEY);
+      localStorage.removeItem(COMPANY_URL_STORAGE_KEY);
     }
     if (name) {
-      sessionStorage.setItem(COMPANY_NAME_STORAGE_KEY, name);
+      localStorage.setItem(COMPANY_NAME_STORAGE_KEY, name);
     } else {
-      sessionStorage.removeItem(COMPANY_NAME_STORAGE_KEY);
+      localStorage.removeItem(COMPANY_NAME_STORAGE_KEY);
     }
     if (logoUrl) {
-      sessionStorage.setItem(COMPANY_LOGO_STORAGE_KEY, logoUrl);
+      localStorage.setItem(COMPANY_LOGO_STORAGE_KEY, logoUrl);
     } else {
-      sessionStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
+      localStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
     }
     this.companyCode.set(code);
     this.companyUrl.set(companyUrl);
@@ -327,10 +327,10 @@ export class AuthService {
   }
 
   clearCompanyCode(): void {
-    sessionStorage.removeItem(COMPANY_STORAGE_KEY);
-    sessionStorage.removeItem(COMPANY_URL_STORAGE_KEY);
-    sessionStorage.removeItem(COMPANY_NAME_STORAGE_KEY);
-    sessionStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
+    localStorage.removeItem(COMPANY_STORAGE_KEY);
+    localStorage.removeItem(COMPANY_URL_STORAGE_KEY);
+    localStorage.removeItem(COMPANY_NAME_STORAGE_KEY);
+    localStorage.removeItem(COMPANY_LOGO_STORAGE_KEY);
     this.companyCode.set(null);
     this.companyUrl.set(null);
     this.companyName.set(null);

@@ -66,13 +66,18 @@
           </label>
 
           <label class="form-field">
-            <span>Phone Number</span>
+            <span>Phone Number *</span>
             <input
               type="text"
               name="phone"
               placeholder="Enter phone number"
               [(ngModel)]="formModel.phone"
+              [class.input-invalid]="isPhoneMissing()"
+              required
             />
+            @if (isPhoneMissing()) {
+              <span class="field-error">Phone number is required.</span>
+            }
           </label>
 
           <label class="form-field">

@@ -116,7 +116,7 @@ import { FormatPhonePipe } from '../../../shared/pipes/format-phone.pipe';
                   />
                 </svg>
                 <app-debounced-search
-                  placeholder="Search name, phone, email..."
+                  placeholder="Search lead name, phone..."
                   [value]="searchQuery()"
                   (searchChange)="onSearchChange($event)"
                 />

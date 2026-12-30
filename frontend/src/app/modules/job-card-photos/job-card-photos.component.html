@@ -1,0 +1,83 @@
+<div class="jcp-page">
+  <app-navbar activeId="job-card-photos" />
+
+  <main class="jcp-shell">
+    <header class="jcp-header">
+      <h1>Job Card Photos</h1>
+      <app-action-button
+        label="+ Add Photo"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="jcp-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="jcp-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No job card photos found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="jcp-toolbar">
+          <app-debounced-search
+            placeholder="Search job card no or photo URL..."
+            [debounceMs]="300"
+            [value]="search()"
+            (searchChange)="onSearchChange($event)"
+          />
+          <app-dropdown
+            [staticOptions]="activeOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedActiveItems"
+            (selectionChange)="onActiveDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-job-card-photo-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [photo]="editingPhoto()"
+    (close)="closeModal()"
+    (save)="savePhoto($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingPhoto()"
+    [loading]="saving()"
+    title="Delete Job Card Photo"
+    [message]="'Are you sure you want to delete this photo for ' + (deletingPhoto()?.jobCardNo || 'Job Card #' + deletingPhoto()?.jobCardId) + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

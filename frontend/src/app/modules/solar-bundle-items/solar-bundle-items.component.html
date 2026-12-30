@@ -1,0 +1,77 @@
+<div class="sbi-page">
+  <app-navbar activeId="solar-bundle-items" />
+
+  <main class="sbi-shell">
+    <header class="sbi-header">
+      <h1>Solar Bundle Items</h1>
+      <app-action-button
+        label="+ Add Bundle Item"
+        variant="primary"
+        [fullWidth]="false"
+        (pressed)="openAddModal()"
+      ></app-action-button>
+    </header>
+
+    @if (errorMessage()) {
+      <div class="sbi-alert">{{ errorMessage() }}</div>
+    }
+
+    <section class="sbi-card">
+      <app-data-table
+        [columns]="columns"
+        [rows]="tableRows()"
+        [loading]="loading()"
+        emptyText="No solar bundle items found."
+        [showPagination]="true"
+        [page]="page()"
+        [limit]="limit()"
+        [total]="total()"
+        [totalPages]="totalPages()"
+        (pageChange)="goToPage($event)"
+      >
+        <div table-toolbar class="sbi-toolbar">
+          <app-dropdown
+            [staticOptions]="statusOptions"
+            placeholder="All Status"
+            [selectedItems]="selectedStatusItems"
+            (selectionChange)="onStatusDropdownChange($event)"
+          />
+        </div>
+
+        <ng-template #actions let-row>
+          <app-action-button
+            variant="secondary"
+            size="sm"
+            label="Edit"
+            [fullWidth]="false"
+            (pressed)="openEditModal(row)"
+          ></app-action-button>
+          <app-action-button
+            variant="danger"
+            size="sm"
+            label="Delete"
+            [fullWidth]="false"
+            (pressed)="confirmDelete(row)"
+          ></app-action-button>
+        </ng-template>
+      </app-data-table>
+    </section>
+  </main>
+
+  <app-solar-bundle-item-modal
+    [open]="modalOpen()"
+    [saving]="saving()"
+    [bundleItem]="editingBundleItem()"
+    (close)="closeModal()"
+    (save)="saveBundleItem($event)"
+  />
+
+  <app-confirm-modal
+    [open]="!!deletingBundleItem()"
+    [loading]="saving()"
+    title="Delete Solar Bundle Item"
+    [message]="'Are you sure you want to delete bundle item #' + (deletingBundleItem()?.id || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="executeDelete()"
+  />
+</div>

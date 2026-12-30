@@ -52,6 +52,16 @@
             </button>
           </div>
 
+          @if (searchQuery || statusFilter() !== 'all') {
+            <app-action-button
+              label="Reset"
+              variant="secondary"
+              size="sm"
+              [fullWidth]="false"
+              (pressed)="resetFilters()"
+            ></app-action-button>
+          }
+
           <app-action-button
             variant="primary"
             [fullWidth]="false"
@@ -79,7 +89,8 @@
             </tr>
           </thead>
           <tbody>
-            @if (!loading() && companies().length === 0) {
+            @if (loading()) {
+            } @else if (companies().length === 0) {
             <tr class="empty-row">
               <td colspan="7" class="empty-cell">
                 <div class="empty-state">
