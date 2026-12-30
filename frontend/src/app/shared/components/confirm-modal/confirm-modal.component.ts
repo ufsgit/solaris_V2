@@ -38,7 +38,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
         display: flex;
         align-items: center;
         justify-content: center;
-        z-index: 120;
+        z-index: 1200;
         padding: 16px;
       }
       .cm-dialog {

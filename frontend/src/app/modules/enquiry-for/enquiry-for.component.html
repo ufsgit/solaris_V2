@@ -174,26 +174,12 @@
     </div>
   }
 
-  @if (itemPendingDelete(); as item) {
-    <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
-      <div
-        class="confirm-card"
-        role="alertdialog"
-        aria-modal="true"
-        aria-label="Confirm enquiry type deletion"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="confirm-icon">!</div>
-        <h2>Delete {{ item.name }}?</h2>
-        <p>This enquiry type will be removed from the list.</p>
-        @if (deleteError()) {
-          <p class="field-error" role="alert">{{ deleteError() }}</p>
-        }
-        <div class="confirm-actions">
-          <app-action-button label="Cancel" variant="secondary" [fullWidth]="false" [disabled]="saving()" (pressed)="cancelDelete()"></app-action-button>
-          <app-action-button label="Delete" loadingText="Deleting..." [loading]="saving()" variant="danger" [fullWidth]="false" [disabled]="saving()" (pressed)="confirmDelete()"></app-action-button>
-        </div>
-      </div>
-    </div>
-  }
+  <app-confirm-modal
+    [open]="!!itemPendingDelete()"
+    [loading]="saving()"
+    title="Delete Enquiry Type"
+    [message]="'Are you sure you want to delete ' + (itemPendingDelete()?.name || '') + '?'"
+    (cancel)="cancelDelete()"
+    (confirm)="confirmDelete()"
+  />
 </div>

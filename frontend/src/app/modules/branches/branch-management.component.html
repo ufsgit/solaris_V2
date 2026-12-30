@@ -287,10 +287,13 @@
             <label class="form-field">
               <span>Phone Number</span>
               <input
-                type="text"
+                type="tel"
+                inputmode="numeric"
+                maxlength="10"
                 name="phone"
-                placeholder="+91 98450 00000"
+                placeholder="Enter 10-digit phone number"
                 [(ngModel)]="formModel.phone"
+                (input)="onDigitsInput($event, 'phone', 10)"
               />
             </label>
 
@@ -312,9 +315,12 @@
               <span>Pincode</span>
               <input
                 type="text"
+                inputmode="numeric"
+                maxlength="6"
                 name="pincode"
                 placeholder="e.g. 682001"
                 [(ngModel)]="formModel.pincode"
+                (input)="onDigitsInput($event, 'pincode', 6)"
               />
             </label>
 
@@ -322,9 +328,11 @@
               <span>GST No</span>
               <input
                 type="text"
+                maxlength="15"
                 name="gstNo"
                 placeholder="e.g. 32AABCU9603R1ZM"
                 [(ngModel)]="formModel.gstNo"
+                (input)="onUpperAlnumInput($event, 'gstNo', 15)"
               />
             </label>
 
@@ -332,9 +340,11 @@
               <span>PAN Card No</span>
               <input
                 type="text"
+                maxlength="10"
                 name="panCardNo"
                 placeholder="e.g. AABCU9603R"
                 [(ngModel)]="formModel.panCardNo"
+                (input)="onUpperAlnumInput($event, 'panCardNo', 10)"
               />
             </label>
 
@@ -388,9 +398,11 @@
                   <span>IFSC Code</span>
                   <input
                     type="text"
+                    maxlength="11"
                     name="ifscCode"
                     placeholder="e.g. SBIN0001234"
                     [(ngModel)]="formModel.ifscCode"
+                    (input)="onUpperAlnumInput($event, 'ifscCode', 11)"
                   />
                 </label>
 
@@ -420,30 +432,13 @@
     </div>
   }
 
-  <!-- Delete Confirmation Modal -->
-  @if (branchPendingDelete(); as target) {
-    <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
-      <div
-        class="confirm-card"
-        role="alertdialog"
-        aria-modal="true"
-        aria-label="Confirm branch removal"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="confirm-icon">!</div>
-        <h2>Delete {{ target.branchName }}?</h2>
-        <p>
-          This will remove <strong>{{ target.branchName }}</strong> ({{ target.companyName }}) from the branch directory.
-        </p>
-        <div class="confirm-actions">
-          <app-action-button variant="secondary" [fullWidth]="false" [disabled]="saving()" (pressed)="cancelDelete()">
-            Cancel
-          </app-action-button>
-          <app-action-button variant="danger" [fullWidth]="false" [disabled]="saving()" [loading]="saving()" (pressed)="confirmDelete()">
-            {{ saving() ? 'Deleting...' : 'Delete Branch' }}
-          </app-action-button>
-        </div>
-      </div>
-    </div>
-  }
+  <app-confirm-modal
+    [open]="!!branchPendingDelete()"
+    [loading]="saving()"
+    title="Delete Branch"
+    [message]="'Are you sure you want to delete ' + (branchPendingDelete()?.branchName || '') + '?'"
+    confirmLabel="Delete Branch"
+    (cancel)="cancelDelete()"
+    (confirm)="confirmDelete()"
+  />
 </div>

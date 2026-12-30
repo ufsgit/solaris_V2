@@ -29,6 +29,7 @@ import {
 } from './create-task/create-task.component';
 import { TaskRow, TasksStateService } from './tasks-state.service';
 import { TaskFollowupComponent } from './task-followup/task-followup.component';
+import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 
 export type { TaskRow } from './tasks-state.service';
 
@@ -45,6 +46,7 @@ export type { TaskRow } from './tasks-state.service';
     DropdownComponent,
     CreateTaskComponent,
     TaskFollowupComponent,
+    ConfirmModalComponent,
   ],
   templateUrl: './tasks.component.html',
   styleUrl: './tasks.component.scss',

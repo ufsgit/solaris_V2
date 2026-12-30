@@ -36,16 +36,6 @@
           }
         </div>
 
-        <div class="tt-filter-dropdown">
-          <app-dropdown
-            type="enquiry_for"
-            defaultOptionLabel="All Enquiry For"
-            [selectedItems]="selectedEnquiryForItems()"
-            placeholder="All Enquiry For"
-            (selectionChange)="onEnquiryForFilterChange($event)"
-          />
-        </div>
-
         <app-action-button
           label="New Task Type"
           variant="primary"

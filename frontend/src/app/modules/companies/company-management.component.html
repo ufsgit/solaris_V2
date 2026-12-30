@@ -194,19 +194,42 @@
             </label>
             <label class="field">
               <span>GST Number</span>
-              <input name="gstNumber" [(ngModel)]="profileForm.gstNumber" placeholder="22AAAAA0000A1Z5" />
+              <input
+                name="gstNumber"
+                maxlength="15"
+                [(ngModel)]="profileForm.gstNumber"
+                (input)="onGstInput($event)"
+                placeholder="22AAAAA0000A1Z5"
+              />
             </label>
             <label class="field">
               <span>Email</span>
-              <input name="email" type="email" [(ngModel)]="profileForm.email" />
+              <input
+                name="email"
+                type="email"
+                [(ngModel)]="profileForm.email"
+                (input)="onNoSpaceInput($event, 'email')"
+              />
             </label>
             <label class="field">
               <span>Phone</span>
-              <input name="phone" [(ngModel)]="profileForm.phone" />
+              <input
+                name="phone"
+                type="tel"
+                inputmode="numeric"
+                maxlength="10"
+                [(ngModel)]="profileForm.phone"
+                (input)="onPhoneInput($event)"
+              />
             </label>
             <label class="field span-2">
               <span>Logo URL</span>
-              <input name="logo" [(ngModel)]="profileForm.logo" placeholder="https://... or /uploads/..." />
+              <input
+                name="logo"
+                [(ngModel)]="profileForm.logo"
+                (input)="onNoSpaceInput($event, 'logo')"
+                placeholder="https://... or /uploads/..."
+              />
             </label>
             <label class="field span-2">
               <span>Registered Address</span>
@@ -221,11 +244,11 @@
 
           <div class="form-actions">
             @if (selectedId()) {
-            <app-action-button variant="danger" [fullWidth]="false" [disabled]="saving()" (pressed)="deleteSelectedCompany()">
+            <app-action-button variant="danger" [fullWidth]="false" [disabled]="saving() || deleting()" (pressed)="deleteSelectedCompany()">
               Delete Company
             </app-action-button>
             }
-            <app-action-button type="submit" variant="primary" [fullWidth]="false" [disabled]="saving()" [loading]="saving()">
+            <app-action-button type="submit" variant="primary" [fullWidth]="false" [disabled]="saving() || deleting()" [loading]="saving()">
               {{ saving() ? 'Saving...' : isCreating() ? 'Register Company' : 'Save Profile' }}
             </app-action-button>
           </div>
@@ -380,7 +403,7 @@
             </label>
             <label class="field">
               <span>End Date *</span>
-              <input name="endDate" type="date" [(ngModel)]="fyForm.endDate" required />
+              <input name="endDate" type="date" [min]="fyForm.startDate" [(ngModel)]="fyForm.endDate" required />
             </label>
           </div>
 
@@ -462,4 +485,24 @@
     </div>
     }
   </main>
+
+  <app-confirm-modal
+    [open]="confirmDeleteOpen()"
+    [loading]="deleting()"
+    title="Delete Company"
+    [message]="'Are you sure you want to delete ' + (profileForm.companyName || 'this company') + '?'"
+    confirmLabel="Delete Company"
+    (cancel)="cancelDeleteCompany()"
+    (confirm)="confirmDeleteCompany()"
+  />
+
+  <app-confirm-modal
+    [open]="!!fyPendingDelete()"
+    [loading]="deleting()"
+    title="Delete Financial Year"
+    [message]="'Are you sure you want to delete ' + (fyPendingDelete()?.fyName || 'this financial year') + '?'"
+    confirmLabel="Delete"
+    (cancel)="cancelDeleteFy()"
+    (confirm)="confirmDeleteFy()"
+  />
 </div>
