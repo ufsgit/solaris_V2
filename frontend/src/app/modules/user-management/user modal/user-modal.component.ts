@@ -168,6 +168,13 @@ export class UserModalComponent implements OnChanges {
     this.closeModal.emit();
   }
 
+  onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const clean = input.value.replace(/[^0-9]/g, '').slice(0, 10);
+    input.value = clean;
+    this.formModel.phone = clean;
+  }
+
   onSubmit(): void {
     if (this.saving) {
       return;
@@ -191,6 +198,11 @@ export class UserModalComponent implements OnChanges {
       void this.alertService.error(
         'Please enter a valid email address (e.g. name@domain.com).'
       );
+      return;
+    }
+
+    if (phone && !/^\d{10}$/.test(phone)) {
+      void this.alertService.error('Phone number must be 10 digits.');
       return;
     }
 

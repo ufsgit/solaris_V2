@@ -132,21 +132,11 @@
   (created)="handleTaskSaved($event)"
 ></app-create-task>
 
-<!-- Delete Confirmation Modal -->
-@if (taskPendingDelete(); as target) {
-  <div class="overlay-backdrop centered" (click)="cancelDelete()" role="presentation">
-    <div class="modal-card sm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Delete Task">
-      <div class="modal-header">
-        <div>
-          <h2>Delete Task</h2>
-        </div>
-        <button type="button" class="modal-close-btn" (click)="cancelDelete()" aria-label="Close modal">×</button>
-      </div>
-      <p class="confirm-text">Are you sure you want to delete <strong>{{ target.taskName }}</strong>?</p>
-      <div class="modal-actions">
-        <button type="button" class="btn-sec" (click)="cancelDelete()">Cancel</button>
-        <button type="button" class="btn-danger" (click)="deleteConfirmed()">Delete</button>
-      </div>
-    </div>
-  </div>
-}
+<app-confirm-modal
+  [open]="!!taskPendingDelete()"
+  [loading]="saving()"
+  title="Delete Task"
+  [message]="'Are you sure you want to delete ' + (taskPendingDelete()?.taskName || '') + '?'"
+  (cancel)="cancelDelete()"
+  (confirm)="deleteConfirmed()"
+/>

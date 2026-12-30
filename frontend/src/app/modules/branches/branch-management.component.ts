@@ -10,6 +10,7 @@ import {
   DropdownComponent,
   SingleDropdownOption,
 } from '../../shared/components/dropdown/dropdown.component';
+import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 import {
   BranchCompanyOption,
   BranchSavePayload,
@@ -39,7 +40,7 @@ interface BranchFormModel {
 @Component({
   selector: 'app-branch-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, ActionButtonComponent, DataTableComponent, DebouncedSearchComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, ActionButtonComponent, DataTableComponent, DebouncedSearchComponent, DropdownComponent, ConfirmModalComponent],
   templateUrl: './branch-management.component.html',
   styleUrl: './branch-management.component.scss',
 })
@@ -239,12 +240,16 @@ export class BranchManagementComponent implements OnInit {
     this.editingBranchId.set(null);
     this.formSubmitted.set(false);
     this.formModel = this.createEmptyForm();
+    this.selectedFormCompanyItems = [];
     this.isModalOpen.set(true);
   }
 
   openEditModal(branch: ManagedBranch): void {
     this.editingBranchId.set(branch.id);
     this.formSubmitted.set(false);
+    this.selectedFormCompanyItems = branch.companyId
+      ? [{ id: branch.companyId, label: branch.companyName || '' }]
+      : [];
     this.formModel = {
       branchName: branch.branchName,
       companyId: branch.companyId,
@@ -270,6 +275,20 @@ export class BranchManagementComponent implements OnInit {
     this.isModalOpen.set(false);
     this.editingBranchId.set(null);
     this.formSubmitted.set(false);
+  }
+
+  onDigitsInput(event: Event, field: 'phone' | 'pincode', maxLen: number): void {
+    const input = event.target as HTMLInputElement;
+    const clean = input.value.replace(/[^0-9]/g, '').slice(0, maxLen);
+    input.value = clean;
+    this.formModel[field] = clean;
+  }
+
+  onUpperAlnumInput(event: Event, field: 'gstNo' | 'panCardNo' | 'ifscCode', maxLen: number): void {
+    const input = event.target as HTMLInputElement;
+    const clean = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, maxLen);
+    input.value = clean;
+    this.formModel[field] = clean;
   }
 
   isEmailInvalid(): boolean {
@@ -300,6 +319,36 @@ export class BranchManagementComponent implements OnInit {
       void this.alertService.error(
         'Please enter a valid email address (e.g. branch@company.com).'
       );
+      return;
+    }
+
+    const phone = this.formModel.phone.trim();
+    if (phone && !/^\d{10}$/.test(phone)) {
+      void this.alertService.error('Phone number must be 10 digits.');
+      return;
+    }
+
+    const pincode = this.formModel.pincode.trim();
+    if (pincode && !/^\d{6}$/.test(pincode)) {
+      void this.alertService.error('Pincode must be 6 digits.');
+      return;
+    }
+
+    const gstNo = this.formModel.gstNo.trim().toUpperCase();
+    if (gstNo && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstNo)) {
+      void this.alertService.error('Please enter a valid 15-character GSTIN.');
+      return;
+    }
+
+    const panCardNo = this.formModel.panCardNo.trim().toUpperCase();
+    if (panCardNo && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panCardNo)) {
+      void this.alertService.error('Please enter a valid 10-character PAN number.');
+      return;
+    }
+
+    const ifscCode = this.formModel.ifscCode.trim().toUpperCase();
+    if (ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
+      void this.alertService.error('Please enter a valid 11-character IFSC code.');
       return;
     }
 

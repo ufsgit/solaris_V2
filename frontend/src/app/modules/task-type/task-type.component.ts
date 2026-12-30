@@ -46,7 +46,6 @@ export interface ManageStatusOption {
     AppNavbarComponent,
     DataTableComponent,
     ActionButtonComponent,
-    DropdownComponent,
   ],
   templateUrl: './task-type.component.html',
   styleUrl: './task-type.component.scss',
@@ -73,11 +72,8 @@ export class TaskTypeComponent implements OnInit {
   readonly taskTypes = signal<TaskTypeRecord[]>([]);
 
   readonly searchQuery = signal('');
-  readonly selectedEnquiryForId = signal<number>(0);
   readonly currentPage = signal(1);
   readonly pageSize = signal(15);
-
-  readonly selectedEnquiryForItems = signal<SingleDropdownOption[]>([]);
 
   readonly filteredItems = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -149,12 +145,6 @@ export class TaskTypeComponent implements OnInit {
     this.searchQuery.set(value);
     this.currentPage.set(1);
     this.loadTaskTypes();
-  }
-
-  onEnquiryForFilterChange(selected: SingleDropdownOption[]): void {
-    this.selectedEnquiryForItems.set(selected);
-    this.selectedEnquiryForId.set(selected[0]?.id ?? 0);
-    this.currentPage.set(1);
   }
 
   onPageChange(page: number): void {

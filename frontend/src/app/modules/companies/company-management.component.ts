@@ -13,6 +13,7 @@ import {
   DropdownComponent,
   SingleDropdownOption,
 } from '../../shared/components/dropdown/dropdown.component';
+import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 import { AlertService } from '../../services/alert.service';
 import {
   CompaniesService,
@@ -88,7 +89,7 @@ function emptyFy(): CompanyFinancialYear {
 @Component({
   selector: 'app-company-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, AppNavbarComponent, ActionButtonComponent, DataTableComponent, DebouncedSearchComponent, DropdownComponent],
+  imports: [CommonModule, FormsModule, AppNavbarComponent, ActionButtonComponent, DataTableComponent, DebouncedSearchComponent, DropdownComponent, ConfirmModalComponent],
   templateUrl: './company-management.component.html',
   styleUrl: './company-management.component.scss',
 })
@@ -107,6 +108,9 @@ export class CompanyManagementComponent implements OnInit {
   readonly selectedId = signal<number | null>(null);
   readonly isCreating = signal(false);
   readonly showForm = signal(false);
+  readonly confirmDeleteOpen = signal(false);
+  readonly fyPendingDelete = signal<CompanyFinancialYear | null>(null);
+  readonly deleting = signal(false);
   readonly activeTab = signal<ConfigTab>('profile');
   readonly statusFilter = signal<'all' | 'active' | 'inactive'>('all');
   readonly page = signal(1);
@@ -284,9 +288,68 @@ export class CompanyManagementComponent implements OnInit {
     this.activeTab.set(tab);
   }
 
+  private readonly gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+  private readonly phoneRegex = /^\d{10}$/;
+  private readonly emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  onGstInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const clean = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+    input.value = clean;
+    this.profileForm.gstNumber = clean;
+  }
+
+  onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const clean = input.value.replace(/[^0-9]/g, '').slice(0, 10);
+    input.value = clean;
+    this.profileForm.phone = clean;
+  }
+
+  onNoSpaceInput(event: Event, field: 'email' | 'logo'): void {
+    const input = event.target as HTMLInputElement;
+    const clean = input.value.replace(/\s+/g, '');
+    input.value = clean;
+    this.profileForm[field] = clean;
+  }
+
+  private isValidLogoUrl(value: string): boolean {
+    if (value.startsWith('/uploads/')) return true;
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
   saveProfile(): void {
     if (!this.profileForm.companyName.trim() || !this.profileForm.companyCode.trim()) {
       void this.alertService.error('Company name and company code are required.');
+      return;
+    }
+
+    const gst = (this.profileForm.gstNumber || '').trim().toUpperCase();
+    if (gst && !this.gstRegex.test(gst)) {
+      void this.alertService.error('Please enter a valid 15-character GSTIN (e.g. 22AAAAA0000A1Z5).');
+      return;
+    }
+
+    const email = (this.profileForm.email || '').trim();
+    if (email && !this.emailRegex.test(email)) {
+      void this.alertService.error('Please enter a valid email address.');
+      return;
+    }
+
+    const phone = (this.profileForm.phone || '').trim();
+    if (phone && !this.phoneRegex.test(phone)) {
+      void this.alertService.error('Phone number must be 10 digits.');
+      return;
+    }
+
+    const logo = (this.profileForm.logo || '').trim();
+    if (logo && !this.isValidLogoUrl(logo)) {
+      void this.alertService.error('Logo URL must be a valid http(s) URL or /uploads/... path.');
       return;
     }
 
@@ -302,26 +365,36 @@ export class CompanyManagementComponent implements OnInit {
           res.message || (id ? 'Company updated.' : 'Company registered.')
         );
         this.isCreating.set(false);
-        this.applyDetail(res.data);
-        if (res.data.company.companyId) {
-          this.selectedId.set(res.data.company.companyId);
-        }
-        this.loadCompanies();
+        this.showForm.set(false);
+        this.selectedId.set(null);
+        this.profileForm = emptyProfile();
+        this.loadCompanies(false);
       },
       error: () => {},
     });
   }
 
   deleteSelectedCompany(): void {
-    const id = this.selectedId();
-    if (!id) return;
+    if (!this.selectedId()) return;
+    this.confirmDeleteOpen.set(true);
+  }
 
-    this.saving.set(true);
+  cancelDeleteCompany(): void {
+    if (this.deleting()) return;
+    this.confirmDeleteOpen.set(false);
+  }
+
+  confirmDeleteCompany(): void {
+    const id = this.selectedId();
+    if (!id || this.deleting()) return;
+
+    this.deleting.set(true);
     this.companiesService
       .remove(id)
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(finalize(() => this.deleting.set(false)))
       .subscribe({
         next: (res) => {
+          this.confirmDeleteOpen.set(false);
           void this.alertService.success(res.message || 'Company removed.');
           this.selectedId.set(null);
           this.showForm.set(false);
@@ -380,6 +453,11 @@ export class CompanyManagementComponent implements OnInit {
       return;
     }
 
+    if (this.fyForm.endDate <= this.fyForm.startDate) {
+      void this.alertService.error('End date must be after start date.');
+      return;
+    }
+
     this.saving.set(true);
     const fyId = this.editingFyId();
     const request$ = fyId
@@ -408,15 +486,27 @@ export class CompanyManagementComponent implements OnInit {
   }
 
   deleteFy(fy: CompanyFinancialYear): void {
-    const id = this.selectedId();
-    if (!id || !fy.fyId) return;
+    if (!this.selectedId() || !fy.fyId) return;
+    this.fyPendingDelete.set(fy);
+  }
 
-    this.saving.set(true);
+  cancelDeleteFy(): void {
+    if (this.deleting()) return;
+    this.fyPendingDelete.set(null);
+  }
+
+  confirmDeleteFy(): void {
+    const id = this.selectedId();
+    const fy = this.fyPendingDelete();
+    if (!id || !fy?.fyId || this.deleting()) return;
+
+    this.deleting.set(true);
     this.companiesService
       .deleteFinancialYear(id, fy.fyId)
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(finalize(() => this.deleting.set(false)))
       .subscribe({
         next: (res) => {
+          this.fyPendingDelete.set(null);
           void this.alertService.success(res.message || 'Financial year removed.');
           this.selectCompany(id);
           this.loadCompanies();
