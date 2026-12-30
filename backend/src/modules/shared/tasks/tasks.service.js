@@ -34,6 +34,7 @@ function mapTaskRow(row) {
     taskId: row.task_id,
     leadId: row.lead_id ?? null,
     leadName: row.lead_name || '',
+    phone: row.phone || '',
     enquiryForId: row.enquiry_for_id ?? null,
     enquiryForName: row.enquiry_for_name || '',
     taskName,
@@ -103,8 +104,8 @@ async function listTasks({ search = '', taskStatusId = null, isFollow = null, pa
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(task_type_name LIKE ? OR to_user_name LIKE ? OR lead_name LIKE ?)');
-    params.push(term, term, term);
+    conditions.push('(task_type_name LIKE ? OR to_user_name LIKE ? OR lead_name LIKE ? OR phone LIKE ?)');
+    params.push(term, term, term, term);
   }
 
   const parsedStatusId = Number(taskStatusId);
@@ -126,6 +127,7 @@ async function listTasks({ search = '', taskStatusId = null, isFollow = null, pa
         task_id,
         lead_id,
         lead_name,
+        phone,
         enquiry_for_id,
         enquiry_for_name,
         task_type_id,
@@ -186,6 +188,7 @@ async function listTasksByLeadId(leadId, { search = '', isFollow = null, page = 
         task_id,
         lead_id,
         lead_name,
+        phone,
         enquiry_for_id,
         enquiry_for_name,
         task_type_id,
@@ -217,6 +220,7 @@ async function listTasksByLeadId(leadId, { search = '', isFollow = null, page = 
       taskId: row.task_id,
       leadId: row.lead_id ?? null,
       leadName: row.lead_name || '',
+      phone: row.phone || '',
       enquiryForId: row.enquiry_for_id ?? null,
       enquiryForName: row.enquiry_for_name || '',
       taskName: row.task_type_name || row.description || `Task #${row.task_id}`,
@@ -259,6 +263,7 @@ async function getTaskById(taskId) {
       s.status_name AS resolved_task_status_name,
       t.lead_id,
       t.lead_name,
+      COALESCE(NULLIF(t.phone, ''), l.phone) AS phone,
       t.enquiry_for_id,
       t.enquiry_for_name,
       t.next_followup_date,
@@ -275,6 +280,7 @@ async function getTaskById(taskId) {
     FROM task t
     LEFT JOIN status s ON s.status_id = t.task_status_id
     LEFT JOIN users u ON u.user_id = t.to_user_id
+    LEFT JOIN leads l ON l.lead_id = t.lead_id
     WHERE t.task_id = ? AND t.is_deleted = 0
     LIMIT 1`,
     [taskId]
@@ -297,6 +303,11 @@ async function createTask(payload = {}, user = null) {
 
   const leadId = payload.leadId ? Number(payload.leadId) : null;
   const leadName = payload.leadName ? String(payload.leadName).trim() : null;
+  let phone = payload.phone
+    ? String(payload.phone).trim()
+    : payload.phoneNumber
+      ? String(payload.phoneNumber).trim()
+      : null;
   const taskTypeId = payload.taskTypeId ? Number(payload.taskTypeId) : null;
   let enquiryForId = payload.enquiryForId ? Number(payload.enquiryForId) : null;
   let enquiryFor = payload.enquiryForName
@@ -312,12 +323,13 @@ async function createTask(payload = {}, user = null) {
   let departmentId = payload.departmentId ? Number(payload.departmentId) : null;
   let departmentName = payload.departmentName ? String(payload.departmentName).trim() : null;
 
-  if (leadId && (!enquiryFor || !enquiryForId)) {
+  if (leadId && (!enquiryFor || !enquiryForId || !phone)) {
     const [[leadRow]] = await pool.query(
-      'SELECT enquiry_for_id, enquiry_for_name FROM leads WHERE lead_id = ? AND is_deleted = 0 LIMIT 1',
+      'SELECT phone, enquiry_for_id, enquiry_for_name FROM leads WHERE lead_id = ? AND is_deleted = 0 LIMIT 1',
       [leadId]
     );
     if (leadRow) {
+      if (!phone && leadRow.phone) phone = leadRow.phone;
       if (!enquiryForId && leadRow.enquiry_for_id) enquiryForId = leadRow.enquiry_for_id;
       if (!enquiryFor && leadRow.enquiry_for_name) enquiryFor = leadRow.enquiry_for_name;
     }
@@ -372,6 +384,7 @@ async function createTask(payload = {}, user = null) {
     `INSERT INTO task (
       lead_id,
       lead_name,
+      phone,
       enquiry_for_id,
       enquiry_for_name,
       task_type_id,
@@ -397,10 +410,11 @@ async function createTask(payload = {}, user = null) {
       task_start_time,
       is_active,
       is_deleted
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURTIME(), ?, CURTIME(), 1, 0)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURTIME(), ?, CURTIME(), 1, 0)`,
     [
       leadId,
       leadName,
+      phone,
       enquiryForId,
       enquiryFor,
       taskTypeId,
@@ -511,6 +525,7 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
 
   const nextFollowupDate = payload.nextFollowupDate || null;
   const remark = payload.remark ?? null;
+  const phone = (payload.phone ? String(payload.phone).trim() : '') || existingTask.phone || null;
   const location = payload.location ?? existingTask.location ?? null;
   const description = payload.description ?? existingTask.description ?? null;
   const byUserId = user?.userId ?? user?.user_id ?? payload.byUserId ?? null;
@@ -518,15 +533,16 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
 
   const [followupResult] = await pool.query(
     `INSERT INTO task_followup (
-      task_id, lead_id, lead_name, enquiry_for_id, enquiry_for_name,
+      task_id, lead_id, lead_name, phone, enquiry_for_id, enquiry_for_name,
       task_type_id, task_type_name, task_status_id, task_status_name,
       company_id, company_name, branch_id, branch_name, department_id, department_name,
       by_user_id, by_user_name, date_time, next_followup_date, location, description, remark, is_deleted
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, 0)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, 0)`,
     [
       existingTask.taskId,
       existingTask.leadId ?? null,
       existingTask.leadName ?? '',
+      phone,
       existingTask.enquiryForId ?? null,
       existingTask.enquiryForName ?? '',
       existingTask.taskTypeId ?? null,
@@ -566,9 +582,10 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
          task_status_name = ?,
          is_follow = ?,
          remark = ?,
-         next_followup_date = ?
+         next_followup_date = ?,
+         phone = COALESCE(NULLIF(phone, ''), ?)
      WHERE task_id = ? AND is_deleted = 0`,
-    [taskStatusId, taskStatusName ?? '', followupIsFollow, remark, nextFollowupDate, taskId]
+    [taskStatusId, taskStatusName ?? '', followupIsFollow, remark, nextFollowupDate, phone, taskId]
   );
 
   if (existingTask.leadId) {
@@ -632,6 +649,7 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
       {
         leadId: existingTask.leadId ?? null,
         leadName: existingTask.leadName ?? '',
+        phone,
         enquiryForId: existingTask.enquiryForId ?? null,
         enquiryFor: existingTask.enquiryForName ?? '',
         taskName: nt.taskName ?? nt.taskTypeName ?? '',

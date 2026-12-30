@@ -15,6 +15,8 @@ const sharedFollowupRoutes = require('./modules/shared/followup/followup.routes'
 const sharedLeadDocumentRoutes = require('./modules/shared/lead_document/lead_document.routes');
 const sharedTaskProcessFlowRoutes = require('./modules/shared/task-process-flow/task-process-flow.routes');
 const sharedTaskTypeRoutes = require('./modules/shared/task-type/task-type.routes');
+const sharedDocumentsRoutes = require('./modules/shared/documents/documents.routes');
+const sharedTasksRoutes = require('./modules/shared/tasks/tasks.routes');
 
 // Web routes
 const webAuthRoutes = require('./modules/web/auth/auth.routes');
@@ -33,7 +35,6 @@ const webEfMappingsRoutes = require('./modules/web/ef-mappings/ef-mappings.route
 const webDepartmentsRoutes = require('./modules/web/departments/departments.routes');
 const webProcessFlowRoutes = require('./modules/web/process-flow/process-flow.routes');
 const webTaskTypeRoutes = require('./modules/web/task-type/task-type.routes');
-const webDocumentsRoutes = require('./modules/web/documents/documents.routes');
 const webDocumentCategoryRoutes = require('./modules/web/document-category/document-category.routes');
 const webBranchesRoutes = require('./modules/web/branches/branches.routes');
 const webItemsRoutes = require('./modules/web/items/items.routes');
@@ -45,7 +46,6 @@ const webCampaignRoutes = require('./modules/web/campaign/campaign.routes');
 const webCampaignCustomFieldsRoutes = require('./modules/web/campaign-custom-fields/campaign-custom-fields.routes');
 const webLeadChatbotRoutes = require('./modules/web/lead-chatbot/lead-chatbot.routes');
 const webIntegrationRoutes = require('./modules/web/integration/integration.routes');
-const webTasksRoutes = require('./modules/web/tasks/tasks.routes');
 const webPurchaseOrdersRoutes = require('./modules/web/purchase-orders/purchase-orders.routes');
 const webPurchaseInvoicesRoutes = require('./modules/web/purchase-invoices/purchase-invoices.routes');
 const webPurchaseReturnsRoutes = require('./modules/web/purchase-returns/purchase-returns.routes');
@@ -173,6 +173,8 @@ app.use('/api/shared/followup', sharedFollowupRoutes);
 app.use('/api/shared/lead-document', sharedLeadDocumentRoutes);
 app.use('/api/shared/task-process-flow', sharedTaskProcessFlowRoutes);
 app.use('/api/shared/task-type', sharedTaskTypeRoutes);
+app.use('/api/shared/documents', sharedDocumentsRoutes);
+app.use('/api/shared/tasks', sharedTasksRoutes);
 
 // Web routes
 app.use('/api', authMiddleware);
@@ -187,7 +189,7 @@ app.use('/api/web/enquiry-for', webEnquiryForRoutes);
 app.use('/api/web/departments', webDepartmentsRoutes);
 app.use('/api/web/process-flow', webProcessFlowRoutes);
 app.use('/api/web/task-type', webTaskTypeRoutes);
-app.use('/api/web/documents', webDocumentsRoutes);
+app.use('/api/web/documents', sharedDocumentsRoutes);
 app.use('/api/web/document-category', webDocumentCategoryRoutes);
 app.use('/api/web/branches', webBranchesRoutes);
 app.use('/api/web/items', webItemsRoutes);
@@ -203,7 +205,7 @@ app.use('/api/web/campaign', webCampaignRoutes);
 app.use('/api/web/campaign-custom-fields', webCampaignCustomFieldsRoutes);
 app.use('/api/web/lead-chatbot', webLeadChatbotRoutes);
 app.use('/api/web/integrations', webIntegrationRoutes);
-app.use('/api/web/tasks', webTasksRoutes);
+app.use('/api/web/tasks', sharedTasksRoutes);
 app.use('/api/web/purchase-orders', webPurchaseOrdersRoutes);
 app.use('/api/web/purchase-invoices', webPurchaseInvoicesRoutes);
 app.use('/api/web/purchase-returns', webPurchaseReturnsRoutes);
