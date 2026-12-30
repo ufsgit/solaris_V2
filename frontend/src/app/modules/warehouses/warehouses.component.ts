@@ -69,7 +69,7 @@ export class WarehousesComponent implements OnInit {
     { key: 'rowNo', label: '#' },
     { key: 'name', label: 'Warehouse Name' },
     { key: 'code', label: 'Code' },
-    { key: 'companyId', label: 'Company ID' },
+    { key: 'companyName', label: 'Company Name' },
     { key: 'addressDisplay', label: 'Address' },
     { key: 'statusLabel', label: 'Status', type: 'badge' },
   ];

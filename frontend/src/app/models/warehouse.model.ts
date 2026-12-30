@@ -1,6 +1,7 @@
 export interface Warehouse {
   id: number;
   companyId: number;
+  companyName?: string | null;
   name: string;
   code: string;
   address: string;
@@ -11,6 +12,7 @@ export interface Warehouse {
 
 export interface SaveWarehousePayload {
   companyId: number;
+  companyName?: string | null;
   name: string;
   code: string;
   address: string;

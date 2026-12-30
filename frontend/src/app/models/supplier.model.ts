@@ -1,6 +1,7 @@
 export interface Supplier {
   id: number;
   companyId: number;
+  companyName?: string | null;
   name: string;
   gstNo: string;
   phone: string;
@@ -15,6 +16,7 @@ export interface Supplier {
 
 export interface SaveSupplierPayload {
   companyId: number;
+  companyName?: string | null;
   name: string;
   gstNo: string;
   phone: string;

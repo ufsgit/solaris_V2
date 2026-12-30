@@ -5,6 +5,7 @@ function mapSupplierRow(row) {
   return {
     id: row.id,
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     name: row.name,
     gstNo: row.gst_no || '',
     phone: row.phone || '',
@@ -37,8 +38,8 @@ async function getSuppliers({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(name LIKE ? OR gst_no LIKE ? OR phone LIKE ? OR email LIKE ?)');
-    params.push(term, term, term, term);
+    conditions.push('(name LIKE ? OR company_name LIKE ? OR gst_no LIKE ? OR phone LIKE ? OR email LIKE ?)');
+    params.push(term, term, term, term, term);
   }
 
   if (isActive !== null && isActive !== undefined) {
@@ -64,6 +65,7 @@ async function getSuppliers({
     `SELECT
       id,
       company_id,
+      company_name,
       name,
       gst_no,
       phone,
@@ -100,6 +102,7 @@ async function getSupplierById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       name,
       gst_no,
       phone,
@@ -120,6 +123,10 @@ async function getSupplierById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    typeof payload.companyName === 'string' && payload.companyName.trim()
+      ? payload.companyName.trim()
+      : null;
   const name = String(payload.name || '').trim();
   const gstNo =
     payload.gstNo !== undefined && payload.gstNo !== null ? String(payload.gstNo).trim() : '';
@@ -183,6 +190,7 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     companyId,
+    companyName,
     name,
     gstNo: gstNo || null,
     phone: phone || null,
@@ -213,6 +221,7 @@ async function createSupplier(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO suppliers (
         company_id,
+        company_name,
         name,
         gst_no,
         phone,
@@ -222,9 +231,10 @@ async function createSupplier(payload = {}) {
         current_balance,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.companyId,
+        data.companyName,
         data.name,
         data.gstNo,
         data.phone,
@@ -255,6 +265,7 @@ async function updateSupplier(id, payload = {}) {
       `UPDATE suppliers
        SET
         company_id = ?,
+        company_name = ?,
         name = ?,
         gst_no = ?,
         phone = ?,
@@ -266,6 +277,7 @@ async function updateSupplier(id, payload = {}) {
        WHERE id = ? AND is_deleted = 0`,
       [
         data.companyId,
+        data.companyName,
         data.name,
         data.gstNo,
         data.phone,

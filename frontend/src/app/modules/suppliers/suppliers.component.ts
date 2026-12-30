@@ -68,7 +68,7 @@ export class SuppliersComponent implements OnInit {
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
     { key: 'name', label: 'Supplier Name' },
-    { key: 'companyId', label: 'Company ID' },
+    { key: 'companyName', label: 'Company Name' },
     { key: 'gstDisplay', label: 'GST No' },
     { key: 'phoneDisplay', label: 'Phone' },
     { key: 'emailDisplay', label: 'Email' },

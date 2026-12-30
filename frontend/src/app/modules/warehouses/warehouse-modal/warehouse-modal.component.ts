@@ -263,8 +263,12 @@ export class WarehouseModalComponent implements OnInit, OnChanges {
     const trimmedCode = this.code.trim();
     if (!this.companyId || !trimmedName || !trimmedCode) return;
 
+    const companyName =
+      this.companyOptions().find((c) => Number(c.id) === Number(this.companyId))?.label ?? null;
+
     this.save.emit({
       companyId: Number(this.companyId),
+      companyName,
       name: trimmedName,
       code: trimmedCode,
       address: this.address.trim(),

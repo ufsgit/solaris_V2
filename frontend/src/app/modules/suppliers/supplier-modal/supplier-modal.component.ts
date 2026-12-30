@@ -322,8 +322,12 @@ export class SupplierModalComponent implements OnInit, OnChanges {
     const trimmedName = this.name.trim();
     if (!this.companyId || !trimmedName) return;
 
+    const companyName =
+      this.companyOptions().find((c) => Number(c.id) === Number(this.companyId))?.label ?? null;
+
     this.save.emit({
       companyId: Number(this.companyId),
+      companyName,
       name: trimmedName,
       gstNo: this.gstNo.trim(),
       phone: this.phone.trim(),

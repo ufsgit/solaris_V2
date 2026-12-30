@@ -5,6 +5,7 @@ function mapWarehouseRow(row) {
   return {
     id: row.id,
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     name: row.name,
     code: row.code,
     address: row.address || '',
@@ -33,8 +34,8 @@ async function getWarehouses({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(name LIKE ? OR code LIKE ? OR address LIKE ?)');
-    params.push(term, term, term);
+    conditions.push('(name LIKE ? OR code LIKE ? OR address LIKE ? OR company_name LIKE ?)');
+    params.push(term, term, term, term);
   }
 
   if (isActive !== null && isActive !== undefined) {
@@ -60,6 +61,7 @@ async function getWarehouses({
     `SELECT
       id,
       company_id,
+      company_name,
       name,
       code,
       address,
@@ -92,6 +94,7 @@ async function getWarehouseById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       name,
       code,
       address,
@@ -108,6 +111,10 @@ async function getWarehouseById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    typeof payload.companyName === 'string' && payload.companyName.trim()
+      ? payload.companyName.trim()
+      : null;
   const name = String(payload.name || '').trim();
   const code = String(payload.code || '').trim();
   const address =
@@ -134,6 +141,7 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     companyId,
+    companyName,
     name,
     code,
     address: address || null,
@@ -171,9 +179,9 @@ async function createWarehouse(payload = {}) {
       if (Number(existing[0].is_deleted) === 1) {
         await pool.query(
           `UPDATE warehouses
-           SET name = ?, address = ?, is_active = ?, is_deleted = 0
+           SET company_name = ?, name = ?, address = ?, is_active = ?, is_deleted = 0
            WHERE id = ?`,
-          [data.name, data.address, data.isActive, existing[0].id]
+          [data.companyName, data.name, data.address, data.isActive, existing[0].id]
         );
         return getWarehouseById(existing[0].id);
       }
@@ -185,13 +193,14 @@ async function createWarehouse(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO warehouses (
         company_id,
+        company_name,
         name,
         code,
         address,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, 0)`,
-      [data.companyId, data.name, data.code, data.address, data.isActive]
+      ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      [data.companyId, data.companyName, data.name, data.code, data.address, data.isActive]
     );
     return getWarehouseById(result.insertId);
   } catch (error) {
@@ -223,12 +232,13 @@ async function updateWarehouse(id, payload = {}) {
       `UPDATE warehouses
        SET
         company_id = ?,
+        company_name = ?,
         name = ?,
         code = ?,
         address = ?,
         is_active = ?
        WHERE id = ? AND is_deleted = 0`,
-      [data.companyId, data.name, data.code, data.address, data.isActive, Number(id)]
+      [data.companyId, data.companyName, data.name, data.code, data.address, data.isActive, Number(id)]
     );
     return getWarehouseById(id);
   } catch (error) {
