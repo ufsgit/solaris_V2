@@ -70,7 +70,7 @@ export class BomHeadersComponent implements OnInit {
     { key: 'bomName', label: 'BOM Name' },
     { key: 'version', label: 'Version' },
     { key: 'companyId', label: 'Company ID' },
-    { key: 'finishedItemId', label: 'Finished Item ID' },
+    { key: 'finishedItemDisplay', label: 'Finished Item' },
     { key: 'statusLabel', label: 'Status', type: 'badge' },
   ];
 
@@ -79,6 +79,7 @@ export class BomHeadersComponent implements OnInit {
     return this.bomHeaders().map((bh, idx) => ({
       ...bh,
       rowNo: start + idx + 1,
+      finishedItemDisplay: bh.finishedItemName || `#${bh.finishedItemId}`,
       statusLabel: bh.isActive ? 'Active' : 'Inactive',
       statusLabelVariant: bh.isActive ? 'success' : 'neutral',
     }));

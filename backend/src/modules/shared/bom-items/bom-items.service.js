@@ -5,7 +5,9 @@ function mapBomItemRow(row) {
   return {
     id: row.id,
     bomId: Number(row.bom_id),
+    bomName: row.bom_name || '',
     rawItemId: Number(row.raw_item_id),
+    rawItemName: row.raw_item_name || '',
     qtyRequired: Number(row.qty_required ?? 0).toFixed(3),
     unit: row.unit || '',
     isActive: Boolean(row.is_active),
@@ -34,8 +36,8 @@ async function getBomItems({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('unit LIKE ?');
-    params.push(term);
+    conditions.push('(unit LIKE ? OR bom_name LIKE ? OR raw_item_name LIKE ?)');
+    params.push(term, term, term);
   }
 
   if (isActive !== null && isActive !== undefined) {
@@ -66,7 +68,9 @@ async function getBomItems({
     `SELECT
       id,
       bom_id,
+      bom_name,
       raw_item_id,
+      raw_item_name,
       qty_required,
       unit,
       is_active,
@@ -98,7 +102,9 @@ async function getBomItemById(id) {
     `SELECT
       id,
       bom_id,
+      bom_name,
       raw_item_id,
+      raw_item_name,
       qty_required,
       unit,
       is_active,
@@ -114,7 +120,15 @@ async function getBomItemById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const bomId = Number(payload.bomId);
+  const bomName =
+    payload.bomName !== undefined && payload.bomName !== null
+      ? String(payload.bomName).trim().slice(0, 255) || null
+      : null;
   const rawItemId = Number(payload.rawItemId);
+  const rawItemName =
+    payload.rawItemName !== undefined && payload.rawItemName !== null
+      ? String(payload.rawItemName).trim().slice(0, 255) || null
+      : null;
   const qtyRequired =
     payload.qtyRequired !== undefined && payload.qtyRequired !== null && payload.qtyRequired !== ''
       ? Number(payload.qtyRequired)
@@ -145,11 +159,31 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     bomId,
+    bomName,
     rawItemId,
+    rawItemName,
     qtyRequired: Number(qtyRequired.toFixed(3)),
     unit,
     isActive,
   };
+}
+
+async function resolveBomAndItemNames(bomId, providedBomName, rawItemId, providedRawItemName) {
+  let bomName = providedBomName || null;
+  let rawItemName = providedRawItemName || null;
+  if (!bomName) {
+    const [bRows] = await pool.query('SELECT bom_name FROM bom_headers WHERE id = ? LIMIT 1', [
+      Number(bomId),
+    ]);
+    bomName = bRows[0]?.bom_name ? String(bRows[0].bom_name).trim().slice(0, 255) : null;
+  }
+  if (!rawItemName) {
+    const [iRows] = await pool.query('SELECT name FROM items WHERE id = ? LIMIT 1', [
+      Number(rawItemId),
+    ]);
+    rawItemName = iRows[0]?.name ? String(iRows[0].name).trim().slice(0, 255) : null;
+  }
+  return { bomName, rawItemName };
 }
 
 function wrapDbError(error) {
@@ -171,6 +205,12 @@ function wrapDbError(error) {
  */
 async function createBomItem(payload = {}) {
   const data = normalizeAndValidatePayload(payload);
+  const { bomName, rawItemName } = await resolveBomAndItemNames(
+    data.bomId,
+    data.bomName,
+    data.rawItemId,
+    data.rawItemName
+  );
 
   const [existing] = await pool.query(
     'SELECT id, is_deleted FROM bom_items WHERE bom_id = ? AND raw_item_id = ? LIMIT 1',
@@ -182,9 +222,9 @@ async function createBomItem(payload = {}) {
       if (Number(existing[0].is_deleted) === 1) {
         await pool.query(
           `UPDATE bom_items
-           SET qty_required = ?, unit = ?, is_active = ?, is_deleted = 0
+           SET bom_name = ?, raw_item_name = ?, qty_required = ?, unit = ?, is_active = ?, is_deleted = 0
            WHERE id = ?`,
-          [data.qtyRequired, data.unit, data.isActive, existing[0].id]
+          [bomName, rawItemName, data.qtyRequired, data.unit, data.isActive, existing[0].id]
         );
         return getBomItemById(existing[0].id);
       }
@@ -196,13 +236,23 @@ async function createBomItem(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO bom_items (
         bom_id,
+        bom_name,
         raw_item_id,
+        raw_item_name,
         qty_required,
         unit,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, 0)`,
-      [data.bomId, data.rawItemId, data.qtyRequired, data.unit, data.isActive]
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 0)`,
+      [
+        data.bomId,
+        bomName,
+        data.rawItemId,
+        rawItemName,
+        data.qtyRequired,
+        data.unit,
+        data.isActive,
+      ]
     );
     return getBomItemById(result.insertId);
   } catch (error) {
@@ -218,6 +268,12 @@ async function updateBomItem(id, payload = {}) {
   if (!existing) return null;
 
   const data = normalizeAndValidatePayload(payload);
+  const { bomName, rawItemName } = await resolveBomAndItemNames(
+    data.bomId,
+    data.bomName,
+    data.rawItemId,
+    data.rawItemName
+  );
 
   const [dups] = await pool.query(
     'SELECT id FROM bom_items WHERE bom_id = ? AND raw_item_id = ? AND id <> ? LIMIT 1',
@@ -234,12 +290,23 @@ async function updateBomItem(id, payload = {}) {
       `UPDATE bom_items
        SET
         bom_id = ?,
+        bom_name = ?,
         raw_item_id = ?,
+        raw_item_name = ?,
         qty_required = ?,
         unit = ?,
         is_active = ?
        WHERE id = ? AND is_deleted = 0`,
-      [data.bomId, data.rawItemId, data.qtyRequired, data.unit, data.isActive, Number(id)]
+      [
+        data.bomId,
+        bomName,
+        data.rawItemId,
+        rawItemName,
+        data.qtyRequired,
+        data.unit,
+        data.isActive,
+        Number(id),
+      ]
     );
     return getBomItemById(id);
   } catch (error) {

@@ -343,8 +343,11 @@ export class ProductionOrderModalComponent implements OnInit, OnChanges {
       if (this.productionOrder) {
         this.orderNo = this.productionOrder.orderNo;
         this.companyId = this.productionOrder.companyId;
+        this.companyName = this.productionOrder.companyName || '';
         this.warehouseId = this.productionOrder.warehouseId;
+        this.warehouseName = this.productionOrder.warehouseName || '';
         this.bomId = this.productionOrder.bomId;
+        this.bomName = this.productionOrder.bomName || '';
         this.qtyPlanned = Number(this.productionOrder.qtyPlanned ?? 0);
         this.qtyProduced = Number(this.productionOrder.qtyProduced ?? 0);
         this.productionCost = Number(this.productionOrder.productionCost ?? 0);
@@ -353,8 +356,11 @@ export class ProductionOrderModalComponent implements OnInit, OnChanges {
       } else if (this.open) {
         this.orderNo = '';
         this.companyId = null;
+        this.companyName = '';
         this.warehouseId = null;
+        this.warehouseName = '';
         this.bomId = null;
+        this.bomName = '';
         this.qtyPlanned = 0;
         this.qtyProduced = 0;
         this.productionCost = 0;
@@ -364,20 +370,27 @@ export class ProductionOrderModalComponent implements OnInit, OnChanges {
     }
   }
 
+  companyName = '';
+  warehouseName = '';
+  bomName = '';
+
   onStatusChange(items: SingleDropdownOption[]): void {
     this.status = items[0]?.label || 'DRAFT';
   }
 
   onCompanyChange(items: SingleDropdownOption[]): void {
     this.companyId = items[0]?.id ?? null;
+    this.companyName = items[0]?.label ?? '';
   }
 
   onWarehouseChange(items: SingleDropdownOption[]): void {
     this.warehouseId = items[0]?.id ?? null;
+    this.warehouseName = items[0]?.label ?? '';
   }
 
   onBomChange(items: SingleDropdownOption[]): void {
     this.bomId = items[0]?.id ?? null;
+    this.bomName = items[0]?.label ?? '';
   }
 
   onSubmit(): void {
@@ -387,8 +400,11 @@ export class ProductionOrderModalComponent implements OnInit, OnChanges {
     this.save.emit({
       orderNo: trimmedOrderNo,
       companyId: Number(this.companyId),
+      companyName: this.companyName || undefined,
       warehouseId: Number(this.warehouseId),
+      warehouseName: this.warehouseName || undefined,
       bomId: Number(this.bomId),
+      bomName: this.bomName || undefined,
       qtyPlanned: Number(this.qtyPlanned || 0),
       qtyProduced: Number(this.qtyProduced || 0),
       productionCost: Number(this.productionCost || 0),

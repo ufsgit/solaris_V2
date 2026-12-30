@@ -67,8 +67,8 @@ export class BomItemsComponent implements OnInit {
 
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
-    { key: 'bomId', label: 'BOM ID' },
-    { key: 'rawItemId', label: 'Raw Item ID' },
+    { key: 'bomDisplay', label: 'BOM' },
+    { key: 'rawItemDisplay', label: 'Raw Item Name' },
     { key: 'qtyRequired', label: 'Qty Required' },
     { key: 'unit', label: 'Unit' },
     { key: 'statusLabel', label: 'Status', type: 'badge' },
@@ -79,6 +79,8 @@ export class BomItemsComponent implements OnInit {
     return this.bomItems().map((bi, idx) => ({
       ...bi,
       rowNo: start + idx + 1,
+      bomDisplay: bi.bomName || `#${bi.bomId}`,
+      rawItemDisplay: bi.rawItemName || `#${bi.rawItemId}`,
       statusLabel: bi.isActive ? 'Active' : 'Inactive',
       statusLabelVariant: bi.isActive ? 'success' : 'neutral',
     }));

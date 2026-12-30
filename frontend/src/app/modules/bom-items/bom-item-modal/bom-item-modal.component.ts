@@ -266,13 +266,17 @@ export class BomItemModalComponent implements OnInit, OnChanges {
     if (changes['open'] || changes['bomItem']) {
       if (this.bomItem) {
         this.bomId = this.bomItem.bomId;
+        this.bomName = this.bomItem.bomName || '';
         this.rawItemId = this.bomItem.rawItemId;
+        this.rawItemName = this.bomItem.rawItemName || '';
         this.qtyRequired = Number(this.bomItem.qtyRequired ?? 0);
         this.unit = this.bomItem.unit || '';
         this.isActive = this.bomItem.isActive;
       } else if (this.open) {
         this.bomId = null;
+        this.bomName = '';
         this.rawItemId = null;
+        this.rawItemName = '';
         this.qtyRequired = 0;
         this.unit = '';
         this.isActive = true;
@@ -280,13 +284,18 @@ export class BomItemModalComponent implements OnInit, OnChanges {
     }
   }
 
+  bomName = '';
+  rawItemName = '';
+
   onBomChange(items: SingleDropdownOption[]): void {
     this.bomId = items[0]?.id ?? null;
+    this.bomName = items[0]?.label ?? '';
   }
 
   onItemChange(items: SingleDropdownOption[]): void {
     const id = items[0]?.id ?? null;
     this.rawItemId = id;
+    this.rawItemName = items[0]?.label ?? '';
     if (id && !this.unit.trim()) {
       const defaultUnit = this.itemUnits.get(id);
       if (defaultUnit) this.unit = defaultUnit;
@@ -299,7 +308,9 @@ export class BomItemModalComponent implements OnInit, OnChanges {
 
     this.save.emit({
       bomId: Number(this.bomId),
+      bomName: this.bomName || undefined,
       rawItemId: Number(this.rawItemId),
+      rawItemName: this.rawItemName || undefined,
       qtyRequired: Number(this.qtyRequired || 0),
       unit: trimmedUnit,
       isActive: this.isActive,

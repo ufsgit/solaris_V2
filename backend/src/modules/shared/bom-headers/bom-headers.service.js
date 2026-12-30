@@ -6,6 +6,7 @@ function mapBomHeaderRow(row) {
     id: row.id,
     companyId: Number(row.company_id),
     finishedItemId: Number(row.finished_item_id),
+    finishedItemName: row.finished_item_name || '',
     bomName: row.bom_name,
     version: row.version || '1.0',
     isActive: Boolean(row.is_active),
@@ -34,8 +35,8 @@ async function getBomHeaders({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(bom_name LIKE ? OR version LIKE ?)');
-    params.push(term, term);
+    conditions.push('(bom_name LIKE ? OR version LIKE ? OR finished_item_name LIKE ?)');
+    params.push(term, term, term);
   }
 
   if (isActive !== null && isActive !== undefined) {
@@ -67,6 +68,7 @@ async function getBomHeaders({
       id,
       company_id,
       finished_item_id,
+      finished_item_name,
       bom_name,
       version,
       is_active,
@@ -99,6 +101,7 @@ async function getBomHeaderById(id) {
       id,
       company_id,
       finished_item_id,
+      finished_item_name,
       bom_name,
       version,
       is_active,
@@ -115,6 +118,10 @@ async function getBomHeaderById(id) {
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
   const finishedItemId = Number(payload.finishedItemId);
+  const finishedItemName =
+    payload.finishedItemName !== undefined && payload.finishedItemName !== null
+      ? String(payload.finishedItemName).trim().slice(0, 255) || null
+      : null;
   const bomName = String(payload.bomName || '').trim();
   const version =
     payload.version !== undefined && payload.version !== null && String(payload.version).trim()
@@ -146,10 +153,19 @@ function normalizeAndValidatePayload(payload = {}) {
   return {
     companyId,
     finishedItemId,
+    finishedItemName,
     bomName,
     version,
     isActive,
   };
+}
+
+async function resolveFinishedItemName(finishedItemId, providedName) {
+  if (providedName) return providedName;
+  const [rows] = await pool.query('SELECT name FROM items WHERE id = ? LIMIT 1', [
+    Number(finishedItemId),
+  ]);
+  return rows[0]?.name ? String(rows[0].name).trim().slice(0, 255) : null;
 }
 
 function wrapDbError(error) {
@@ -171,6 +187,10 @@ function wrapDbError(error) {
  */
 async function createBomHeader(payload = {}) {
   const data = normalizeAndValidatePayload(payload);
+  const finishedItemName = await resolveFinishedItemName(
+    data.finishedItemId,
+    data.finishedItemName
+  );
 
   const [existing] = await pool.query(
     `SELECT id, is_deleted
@@ -185,9 +205,9 @@ async function createBomHeader(payload = {}) {
       if (Number(existing[0].is_deleted) === 1) {
         await pool.query(
           `UPDATE bom_headers
-           SET bom_name = ?, is_active = ?, is_deleted = 0
+           SET finished_item_name = ?, bom_name = ?, is_active = ?, is_deleted = 0
            WHERE id = ?`,
-          [data.bomName, data.isActive, existing[0].id]
+          [finishedItemName, data.bomName, data.isActive, existing[0].id]
         );
         return getBomHeaderById(existing[0].id);
       }
@@ -200,12 +220,20 @@ async function createBomHeader(payload = {}) {
       `INSERT INTO bom_headers (
         company_id,
         finished_item_id,
+        finished_item_name,
         bom_name,
         version,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, 0)`,
-      [data.companyId, data.finishedItemId, data.bomName, data.version, data.isActive]
+      ) VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      [
+        data.companyId,
+        data.finishedItemId,
+        finishedItemName,
+        data.bomName,
+        data.version,
+        data.isActive,
+      ]
     );
     return getBomHeaderById(result.insertId);
   } catch (error) {
@@ -221,6 +249,10 @@ async function updateBomHeader(id, payload = {}) {
   if (!existing) return null;
 
   const data = normalizeAndValidatePayload(payload);
+  const finishedItemName = await resolveFinishedItemName(
+    data.finishedItemId,
+    data.finishedItemName
+  );
 
   const [dups] = await pool.query(
     `SELECT id
@@ -241,11 +273,20 @@ async function updateBomHeader(id, payload = {}) {
        SET
         company_id = ?,
         finished_item_id = ?,
+        finished_item_name = ?,
         bom_name = ?,
         version = ?,
         is_active = ?
        WHERE id = ? AND is_deleted = 0`,
-      [data.companyId, data.finishedItemId, data.bomName, data.version, data.isActive, Number(id)]
+      [
+        data.companyId,
+        data.finishedItemId,
+        finishedItemName,
+        data.bomName,
+        data.version,
+        data.isActive,
+        Number(id),
+      ]
     );
     return getBomHeaderById(id);
   } catch (error) {

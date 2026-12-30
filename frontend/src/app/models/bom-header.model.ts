@@ -2,6 +2,7 @@ export interface BomHeader {
   id: number;
   companyId: number;
   finishedItemId: number;
+  finishedItemName?: string;
   bomName: string;
   version: string;
   isActive: boolean;
@@ -12,6 +13,7 @@ export interface BomHeader {
 export interface SaveBomHeaderPayload {
   companyId: number;
   finishedItemId: number;
+  finishedItemName?: string;
   bomName: string;
   version: string;
   isActive: boolean;

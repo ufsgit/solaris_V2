@@ -8,8 +8,11 @@ export type ProductionOrderStatus =
 export interface ProductionOrder {
   id: number;
   companyId: number;
+  companyName?: string;
   warehouseId: number;
+  warehouseName?: string;
   bomId: number;
+  bomName?: string;
   orderNo: string;
   qtyPlanned: string;
   qtyProduced: string;
@@ -22,8 +25,11 @@ export interface ProductionOrder {
 
 export interface SaveProductionOrderPayload {
   companyId: number;
+  companyName?: string;
   warehouseId: number;
+  warehouseName?: string;
   bomId: number;
+  bomName?: string;
   orderNo: string;
   qtyPlanned: number;
   qtyProduced: number;

@@ -7,8 +7,11 @@ function mapProductionOrderRow(row) {
   return {
     id: row.id,
     companyId: Number(row.company_id),
+    companyName: row.company_name || '',
     warehouseId: Number(row.warehouse_id),
+    warehouseName: row.warehouse_name || '',
     bomId: Number(row.bom_id),
+    bomName: row.bom_name || '',
     orderNo: row.order_no,
     qtyPlanned: Number(row.qty_planned ?? 0).toFixed(3),
     qtyProduced: Number(row.qty_produced ?? 0).toFixed(3),
@@ -42,8 +45,10 @@ async function getProductionOrders({
 
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
-    conditions.push('(order_no LIKE ? OR status LIKE ?)');
-    params.push(term, term);
+    conditions.push(
+      '(order_no LIKE ? OR status LIKE ? OR company_name LIKE ? OR warehouse_name LIKE ? OR bom_name LIKE ?)'
+    );
+    params.push(term, term, term, term, term);
   }
 
   if (status && String(status).trim() && String(status).trim().toUpperCase() !== 'ALL') {
@@ -84,8 +89,11 @@ async function getProductionOrders({
     `SELECT
       id,
       company_id,
+      company_name,
       warehouse_id,
+      warehouse_name,
       bom_id,
+      bom_name,
       order_no,
       qty_planned,
       qty_produced,
@@ -120,8 +128,11 @@ async function getProductionOrderById(id) {
     `SELECT
       id,
       company_id,
+      company_name,
       warehouse_id,
+      warehouse_name,
       bom_id,
+      bom_name,
       order_no,
       qty_planned,
       qty_produced,
@@ -140,8 +151,20 @@ async function getProductionOrderById(id) {
 
 function normalizeAndValidatePayload(payload = {}) {
   const companyId = Number(payload.companyId);
+  const companyName =
+    payload.companyName !== undefined && payload.companyName !== null
+      ? String(payload.companyName).trim().slice(0, 150) || null
+      : null;
   const warehouseId = Number(payload.warehouseId);
+  const warehouseName =
+    payload.warehouseName !== undefined && payload.warehouseName !== null
+      ? String(payload.warehouseName).trim().slice(0, 255) || null
+      : null;
   const bomId = Number(payload.bomId);
+  const bomName =
+    payload.bomName !== undefined && payload.bomName !== null
+      ? String(payload.bomName).trim().slice(0, 255) || null
+      : null;
   const orderNo = String(payload.orderNo || '').trim();
   const qtyPlanned =
     payload.qtyPlanned !== undefined && payload.qtyPlanned !== null && payload.qtyPlanned !== ''
@@ -203,8 +226,11 @@ function normalizeAndValidatePayload(payload = {}) {
 
   return {
     companyId,
+    companyName,
     warehouseId,
+    warehouseName,
     bomId,
+    bomName,
     orderNo,
     qtyPlanned: Number(qtyPlanned.toFixed(3)),
     qtyProduced: Number(qtyProduced.toFixed(3)),
@@ -212,6 +238,35 @@ function normalizeAndValidatePayload(payload = {}) {
     status,
     isActive,
   };
+}
+
+async function resolveOrderNames(data) {
+  let companyName = data.companyName || null;
+  let warehouseName = data.warehouseName || null;
+  let bomName = data.bomName || null;
+
+  if (!companyName) {
+    const [cRows] = await pool.query(
+      'SELECT company_name FROM companies WHERE company_id = ? LIMIT 1',
+      [data.companyId]
+    );
+    companyName = cRows[0]?.company_name
+      ? String(cRows[0].company_name).trim().slice(0, 150)
+      : null;
+  }
+  if (!warehouseName) {
+    const [wRows] = await pool.query('SELECT name FROM warehouses WHERE id = ? LIMIT 1', [
+      data.warehouseId,
+    ]);
+    warehouseName = wRows[0]?.name ? String(wRows[0].name).trim().slice(0, 255) : null;
+  }
+  if (!bomName) {
+    const [bRows] = await pool.query('SELECT bom_name FROM bom_headers WHERE id = ? LIMIT 1', [
+      data.bomId,
+    ]);
+    bomName = bRows[0]?.bom_name ? String(bRows[0].bom_name).trim().slice(0, 255) : null;
+  }
+  return { companyName, warehouseName, bomName };
 }
 
 function wrapDbError(error) {
@@ -233,6 +288,7 @@ function wrapDbError(error) {
  */
 async function createProductionOrder(payload = {}) {
   const data = normalizeAndValidatePayload(payload);
+  const { companyName, warehouseName, bomName } = await resolveOrderNames(data);
 
   const [existing] = await pool.query(
     'SELECT id, is_deleted FROM production_orders WHERE company_id = ? AND order_no = ? LIMIT 1',
@@ -245,8 +301,11 @@ async function createProductionOrder(payload = {}) {
         await pool.query(
           `UPDATE production_orders
            SET
+            company_name = ?,
             warehouse_id = ?,
+            warehouse_name = ?,
             bom_id = ?,
+            bom_name = ?,
             qty_planned = ?,
             qty_produced = ?,
             production_cost = ?,
@@ -255,8 +314,11 @@ async function createProductionOrder(payload = {}) {
             is_deleted = 0
            WHERE id = ?`,
           [
+            companyName,
             data.warehouseId,
+            warehouseName,
             data.bomId,
+            bomName,
             data.qtyPlanned,
             data.qtyProduced,
             data.productionCost,
@@ -275,8 +337,11 @@ async function createProductionOrder(payload = {}) {
     const [result] = await pool.query(
       `INSERT INTO production_orders (
         company_id,
+        company_name,
         warehouse_id,
+        warehouse_name,
         bom_id,
+        bom_name,
         order_no,
         qty_planned,
         qty_produced,
@@ -284,11 +349,14 @@ async function createProductionOrder(payload = {}) {
         status,
         is_active,
         is_deleted
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
       [
         data.companyId,
+        companyName,
         data.warehouseId,
+        warehouseName,
         data.bomId,
+        bomName,
         data.orderNo,
         data.qtyPlanned,
         data.qtyProduced,
@@ -311,6 +379,7 @@ async function updateProductionOrder(id, payload = {}) {
   if (!existing) return null;
 
   const data = normalizeAndValidatePayload(payload);
+  const { companyName, warehouseName, bomName } = await resolveOrderNames(data);
 
   const [dups] = await pool.query(
     'SELECT id FROM production_orders WHERE company_id = ? AND order_no = ? AND id <> ? LIMIT 1',
@@ -327,8 +396,11 @@ async function updateProductionOrder(id, payload = {}) {
       `UPDATE production_orders
        SET
         company_id = ?,
+        company_name = ?,
         warehouse_id = ?,
+        warehouse_name = ?,
         bom_id = ?,
+        bom_name = ?,
         order_no = ?,
         qty_planned = ?,
         qty_produced = ?,
@@ -338,8 +410,11 @@ async function updateProductionOrder(id, payload = {}) {
        WHERE id = ? AND is_deleted = 0`,
       [
         data.companyId,
+        companyName,
         data.warehouseId,
+        warehouseName,
         data.bomId,
+        bomName,
         data.orderNo,
         data.qtyPlanned,
         data.qtyProduced,

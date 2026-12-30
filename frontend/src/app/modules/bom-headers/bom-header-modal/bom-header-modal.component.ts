@@ -262,12 +262,14 @@ export class BomHeaderModalComponent implements OnInit, OnChanges {
       if (this.bomHeader) {
         this.companyId = this.bomHeader.companyId;
         this.finishedItemId = this.bomHeader.finishedItemId;
+        this.finishedItemName = this.bomHeader.finishedItemName || '';
         this.bomName = this.bomHeader.bomName;
         this.version = this.bomHeader.version || '1.0';
         this.isActive = this.bomHeader.isActive;
       } else if (this.open) {
         this.companyId = null;
         this.finishedItemId = null;
+        this.finishedItemName = '';
         this.bomName = '';
         this.version = '1.0';
         this.isActive = true;
@@ -275,12 +277,15 @@ export class BomHeaderModalComponent implements OnInit, OnChanges {
     }
   }
 
+  finishedItemName = '';
+
   onCompanyChange(items: SingleDropdownOption[]): void {
     this.companyId = items[0]?.id ?? null;
   }
 
   onItemChange(items: SingleDropdownOption[]): void {
     this.finishedItemId = items[0]?.id ?? null;
+    this.finishedItemName = items[0]?.label ?? '';
   }
 
   onSubmit(): void {
@@ -291,6 +296,7 @@ export class BomHeaderModalComponent implements OnInit, OnChanges {
     this.save.emit({
       companyId: Number(this.companyId),
       finishedItemId: Number(this.finishedItemId),
+      finishedItemName: this.finishedItemName || undefined,
       bomName: trimmedName,
       version: trimmedVersion,
       isActive: this.isActive,

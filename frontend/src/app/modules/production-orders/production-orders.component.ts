@@ -68,9 +68,9 @@ export class ProductionOrdersComponent implements OnInit {
   readonly columns: TableColumn[] = [
     { key: 'rowNo', label: '#' },
     { key: 'orderNo', label: 'Order No' },
-    { key: 'companyId', label: 'Company ID' },
-    { key: 'warehouseId', label: 'Warehouse ID' },
-    { key: 'bomId', label: 'BOM ID' },
+    { key: 'companyDisplay', label: 'Company' },
+    { key: 'warehouseDisplay', label: 'Warehouse' },
+    { key: 'bomDisplay', label: 'BOM' },
     { key: 'qtyPlanned', label: 'Qty Planned' },
     { key: 'qtyProduced', label: 'Qty Produced' },
     { key: 'productionCost', label: 'Cost' },
@@ -83,6 +83,9 @@ export class ProductionOrdersComponent implements OnInit {
     return this.productionOrders().map((po, idx) => ({
       ...po,
       rowNo: start + idx + 1,
+      companyDisplay: po.companyName || `#${po.companyId}`,
+      warehouseDisplay: po.warehouseName || `#${po.warehouseId}`,
+      bomDisplay: po.bomName || `#${po.bomId}`,
       statusVariant: this.getStatusVariant(po.status),
       activeLabel: po.isActive ? 'Active' : 'Inactive',
       activeLabelVariant: po.isActive ? 'success' : 'neutral',
