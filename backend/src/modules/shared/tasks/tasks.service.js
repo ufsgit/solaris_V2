@@ -593,8 +593,73 @@ async function saveTaskFollowup(taskId, payload = {}, user = null) {
     const leadParams = [];
 
     if (Number(payload.updateInLeadStatus) === 1 && payload.leadStatusId) {
+      const leadStatusId = Number(payload.leadStatusId);
+      const [[leadStatusRow]] = await pool.query(
+        `SELECT s.status_id, s.status_name, s.is_follow, COALESCE(NULLIF(s.color, ''), '#000000') AS color,
+                s.status_type_id, st.status_type_name
+         FROM status s
+         LEFT JOIN status_types st ON st.status_type_id = s.status_type_id
+         WHERE s.status_id = ? AND s.is_deleted = 0
+         LIMIT 1`,
+        [leadStatusId]
+      );
+
       leadUpdates.push('status_id = ?', 'status_name = ?');
-      leadParams.push(Number(payload.leadStatusId), payload.leadStatusName ?? '');
+      leadParams.push(leadStatusId, leadStatusRow?.status_name || payload.leadStatusName || '');
+
+      if (leadStatusRow) {
+        const statusTypeId = leadStatusRow.status_type_id ?? null;
+        const statusTypeName = leadStatusRow.status_type_name ?? null;
+        leadUpdates.push('is_follow = ?', 'color = ?', 'status_type_id = ?', 'status_type_name = ?');
+        leadParams.push(
+          Number(Boolean(Number(leadStatusRow.is_follow ?? 0))),
+          leadStatusRow.color || '#000000',
+          statusTypeId,
+          statusTypeName
+        );
+
+        const typeNum = Number(statusTypeId) || 0;
+        const actorId = byUserId ?? null;
+        const actorName = byUserName || '';
+        if (typeNum === 1) {
+          leadUpdates.push(
+            'sale_won_date = NOW()',
+            'sale_won_by_id = ?',
+            'sale_won_by_name = ?',
+            'current_sale_status = ?',
+            'current_sale_status_by_id = ?',
+            'current_sale_status_by_name = ?'
+          );
+          leadParams.push(actorId, actorName, '1', actorId, actorName);
+        } else if (typeNum === 2) {
+          leadUpdates.push(
+            'sale_lost_date = NOW()',
+            'sale_lost_by_id = ?',
+            'sale_lost_by_name = ?',
+            'current_sale_status = ?',
+            'current_sale_status_by_id = ?',
+            'current_sale_status_by_name = ?'
+          );
+          leadParams.push(actorId, actorName, '2', actorId, actorName);
+        } else if (typeNum === 3) {
+          leadUpdates.push(
+            'sale_completed_date = NOW()',
+            'sale_completed_by_id = ?',
+            'sale_completed_by_name = ?',
+            'current_sale_status = ?',
+            'current_sale_status_by_id = ?',
+            'current_sale_status_by_name = ?'
+          );
+          leadParams.push(actorId, actorName, '3', actorId, actorName);
+        } else {
+          leadUpdates.push(
+            'current_sale_status = ?',
+            'current_sale_status_by_id = ?',
+            'current_sale_status_by_name = ?'
+          );
+          leadParams.push('0', actorId, actorName);
+        }
+      }
     }
 
     const customFieldUpdates = Array.isArray(payload.customFieldUpdates)
