@@ -161,6 +161,7 @@ export class JobCardPhotosComponent implements OnInit {
   }
 
   savePhoto(payload: SaveJobCardPhotoPayload): void {
+    if (this.saving()) return;
     this.saving.set(true);
     const current = this.editingPhoto();
     const req$ = current

@@ -167,6 +167,7 @@ export class VehicleLogsComponent implements OnInit {
   }
 
   saveLog(payload: SaveVehicleLogPayload): void {
+    if (this.saving()) return;
     this.saving.set(true);
     const current = this.editingLog();
     const req$ = current

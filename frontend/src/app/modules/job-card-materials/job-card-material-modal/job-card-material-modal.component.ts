@@ -122,8 +122,8 @@ interface ItemOptionRaw {
                 type="submit"
                 [label]="material ? 'Update Material' : 'Add Material'"
                 [fullWidth]="false"
+                [disabled]="saving"
                 [loading]="saving"
-                (pressed)="submitForm()"
               ></app-action-button>
             </div>
           </form>
@@ -363,6 +363,7 @@ export class JobCardMaterialModalComponent implements OnInit, OnChanges {
   }
 
   submitForm(): void {
+    if (this.saving) return;
     this.validationError = '';
     if (!this.jobCardId) {
       this.validationError = 'Please select a Job Card.';

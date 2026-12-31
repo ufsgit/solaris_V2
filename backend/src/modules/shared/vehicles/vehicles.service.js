@@ -63,7 +63,7 @@ async function getVehicles({
   if (search && String(search).trim()) {
     const term = `%${String(search).trim()}%`;
     conditions.push(
-      '(v.reg_number LIKE ? OR v.model LIKE ? OR c.company_name LIKE ? OR u.full_name LIKE ? OR u.username LIKE ?)'
+      '(v.reg_number LIKE ? OR v.model LIKE ? OR c.company_name LIKE ? OR u.user_name LIKE ? OR u.username LIKE ?)'
     );
     params.push(term, term, term, term, term);
   }
@@ -106,7 +106,7 @@ async function getVehicles({
       v.insurance_expiry,
       v.rc_doc_url,
       v.assigned_tech_id,
-      COALESCE(NULLIF(TRIM(u.full_name), ''), u.username, '') AS assigned_tech_name,
+      COALESCE(NULLIF(TRIM(u.user_name), ''), u.username, '') AS assigned_tech_name,
       v.is_active,
       v.created_at,
       v.updated_at
@@ -144,7 +144,7 @@ async function getVehicleById(id) {
       v.insurance_expiry,
       v.rc_doc_url,
       v.assigned_tech_id,
-      COALESCE(NULLIF(TRIM(u.full_name), ''), u.username, '') AS assigned_tech_name,
+      COALESCE(NULLIF(TRIM(u.user_name), ''), u.username, '') AS assigned_tech_name,
       v.is_active,
       v.created_at,
       v.updated_at

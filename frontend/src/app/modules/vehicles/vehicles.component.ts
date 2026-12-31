@@ -157,6 +157,7 @@ export class VehiclesComponent implements OnInit {
   }
 
   saveVehicle(payload: SaveVehiclePayload): void {
+    if (this.saving()) return;
     this.saving.set(true);
     const current = this.editingVehicle();
     const req$ = current

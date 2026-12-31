@@ -165,6 +165,7 @@ export class ItemMediaComponent implements OnInit {
   }
 
   saveMedia(payload: SaveItemMediaPayload): void {
+    if (this.saving()) return;
     this.saving.set(true);
     const current = this.editingMedia();
     const req$ = current

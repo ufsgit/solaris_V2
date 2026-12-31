@@ -142,6 +142,19 @@ async function assertJobCardExists(jobCardId) {
   }
 }
 
+async function assertNoDuplicatePhoto(jobCardId, photoUrl, excludeId = null) {
+  const query = excludeId
+    ? 'SELECT id FROM job_card_photos WHERE job_card_id = ? AND photo_url = ? AND is_deleted = 0 AND id <> ? LIMIT 1'
+    : 'SELECT id FROM job_card_photos WHERE job_card_id = ? AND photo_url = ? AND is_deleted = 0 LIMIT 1';
+  const params = excludeId ? [jobCardId, photoUrl, Number(excludeId)] : [jobCardId, photoUrl];
+  const [rows] = await pool.query(query, params);
+  if (rows.length > 0) {
+    const err = new Error('This photo URL is already attached to the selected job card.');
+    err.statusCode = 409;
+    throw err;
+  }
+}
+
 /**
  * Creates a new job card photo record.
  */
@@ -168,6 +181,7 @@ async function createJobCardPhoto(payload = {}) {
   }
 
   await assertJobCardExists(jobCardId);
+  await assertNoDuplicatePhoto(jobCardId, photoUrl);
 
   let insertRes;
   if (uploadedAt) {
@@ -222,6 +236,7 @@ async function updateJobCardPhoto(id, payload = {}) {
   }
 
   await assertJobCardExists(jobCardId);
+  await assertNoDuplicatePhoto(jobCardId, photoUrl, id);
 
   await pool.query(
     `UPDATE job_card_photos

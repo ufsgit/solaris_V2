@@ -157,6 +157,19 @@ async function assertReferencesExist(jobCardId, itemId) {
   }
 }
 
+async function assertNoDuplicateMaterial(jobCardId, itemId, excludeId = null) {
+  const query = excludeId
+    ? 'SELECT id FROM job_card_materials WHERE job_card_id = ? AND item_id = ? AND is_deleted = 0 AND id <> ? LIMIT 1'
+    : 'SELECT id FROM job_card_materials WHERE job_card_id = ? AND item_id = ? AND is_deleted = 0 LIMIT 1';
+  const params = excludeId ? [jobCardId, itemId, Number(excludeId)] : [jobCardId, itemId];
+  const [rows] = await pool.query(query, params);
+  if (rows.length > 0) {
+    const err = new Error('This item is already added to the selected job card.');
+    err.statusCode = 409;
+    throw err;
+  }
+}
+
 /**
  * Creates a new job card material record.
  */
@@ -189,6 +202,7 @@ async function createJobCardMaterial(payload = {}) {
   }
 
   await assertReferencesExist(jobCardId, itemId);
+  await assertNoDuplicateMaterial(jobCardId, itemId);
 
   const [insertRes] = await pool.query(
     `INSERT INTO job_card_materials (job_card_id, item_id, qty_used, unit_price, is_active, is_deleted)
@@ -243,6 +257,7 @@ async function updateJobCardMaterial(id, payload = {}) {
   }
 
   await assertReferencesExist(jobCardId, itemId);
+  await assertNoDuplicateMaterial(jobCardId, itemId, id);
 
   await pool.query(
     `UPDATE job_card_materials

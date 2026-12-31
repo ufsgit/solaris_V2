@@ -166,6 +166,7 @@ export class JobCardMaterialsComponent implements OnInit {
   }
 
   saveMaterial(payload: SaveJobCardMaterialPayload): void {
+    if (this.saving()) return;
     this.saving.set(true);
     const current = this.editingMaterial();
     const req$ = current

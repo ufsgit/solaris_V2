@@ -140,6 +140,21 @@ async function assertItemExists(itemId) {
   }
 }
 
+async function assertNoDuplicateMedia(itemId, mediaType, fileUrl, excludeId = null) {
+  const query = excludeId
+    ? 'SELECT id FROM item_media WHERE item_id = ? AND media_type = ? AND file_url = ? AND is_deleted = 0 AND id <> ? LIMIT 1'
+    : 'SELECT id FROM item_media WHERE item_id = ? AND media_type = ? AND file_url = ? AND is_deleted = 0 LIMIT 1';
+  const params = excludeId
+    ? [itemId, mediaType, fileUrl, Number(excludeId)]
+    : [itemId, mediaType, fileUrl];
+  const [rows] = await pool.query(query, params);
+  if (rows.length > 0) {
+    const err = new Error('This media file already exists for the selected item.');
+    err.statusCode = 409;
+    throw err;
+  }
+}
+
 /**
  * Creates a new item media record.
  */
@@ -183,6 +198,7 @@ async function createItemMedia(payload = {}) {
   }
 
   await assertItemExists(itemId);
+  await assertNoDuplicateMedia(itemId, mediaType, fileUrl);
 
   if (isPrimary) {
     await pool.query(
@@ -251,6 +267,7 @@ async function updateItemMedia(id, payload = {}) {
   }
 
   await assertItemExists(itemId);
+  await assertNoDuplicateMedia(itemId, mediaType, fileUrl, id);
 
   if (isPrimary) {
     await pool.query(

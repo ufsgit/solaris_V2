@@ -132,8 +132,8 @@ import {
                 type="submit"
                 [label]="log ? 'Update Log' : 'Add Log'"
                 [fullWidth]="false"
+                [disabled]="saving"
                 [loading]="saving"
-                (pressed)="submitForm()"
               ></app-action-button>
             </div>
           </form>
@@ -394,6 +394,7 @@ export class VehicleLogModalComponent implements OnInit, OnChanges {
   }
 
   submitForm(): void {
+    if (this.saving) return;
     this.validationError = '';
     if (!this.vehicleId) {
       this.validationError = 'Please select a Vehicle.';

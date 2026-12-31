@@ -144,8 +144,8 @@ interface UserOptionRaw {
                 type="submit"
                 [label]="jobCard ? 'Update Job Card' : 'Create Job Card'"
                 [fullWidth]="false"
+                [disabled]="saving"
                 [loading]="saving"
-                (pressed)="submitForm()"
               ></app-action-button>
             </div>
           </form>
@@ -397,6 +397,7 @@ export class JobCardModalComponent implements OnInit, OnChanges {
   }
 
   submitForm(): void {
+    if (this.saving) return;
     this.validationError = '';
     if (!this.jobCardNo.trim()) {
       this.validationError = 'Job Card No is required.';

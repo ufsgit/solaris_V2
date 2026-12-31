@@ -128,8 +128,8 @@ interface ItemOptionRaw {
                 type="submit"
                 [label]="media ? 'Update Media' : 'Add Media'"
                 [fullWidth]="false"
+                [disabled]="saving"
                 [loading]="saving"
-                (pressed)="submitForm()"
               ></app-action-button>
             </div>
           </form>
@@ -369,6 +369,7 @@ export class ItemMediaModalComponent implements OnInit, OnChanges {
   }
 
   submitForm(): void {
+    if (this.saving) return;
     this.validationError = '';
     if (!this.itemId) {
       this.validationError = 'Please select an Item.';

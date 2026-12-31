@@ -156,6 +156,7 @@ export class JobCardsComponent implements OnInit {
   }
 
   saveJobCard(payload: SaveJobCardPayload): void {
+    if (this.saving()) return;
     this.saving.set(true);
     const current = this.editingJobCard();
     const req$ = current

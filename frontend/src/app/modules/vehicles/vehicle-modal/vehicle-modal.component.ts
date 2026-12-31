@@ -140,8 +140,8 @@ interface UserOptionRaw {
                 type="submit"
                 [label]="vehicle ? 'Update Vehicle' : 'Add Vehicle'"
                 [fullWidth]="false"
+                [disabled]="saving"
                 [loading]="saving"
-                (pressed)="submitForm()"
               ></app-action-button>
             </div>
           </form>
@@ -376,6 +376,7 @@ export class VehicleModalComponent implements OnInit, OnChanges {
   }
 
   submitForm(): void {
+    if (this.saving) return;
     this.validationError = '';
     if (!this.companyId) {
       this.validationError = 'Please select a Company.';
